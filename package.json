@@ -1,0 +1,22 @@
+{
+  "name": "plastic",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "devEngines": {
+    "runtime": { "name": "node", "version": "24.x", "onFail": "download" }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && pnpm -r --parallel typecheck",
+    "test:unit": "vitest run --project unit --project web",
+    "test:db": "vitest run --project db",
+    "lint:layers": "depcruise --config .dependency-cruiser.cjs apps packages",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "dependency-cruiser": "18.9.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
