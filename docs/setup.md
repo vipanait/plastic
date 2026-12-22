@@ -191,6 +191,13 @@ alter role plastic_api password 'ПАРОЛЬ_ИЗ_ШАГА_6';
 
 **Готово, если** `https://<сайт>/api/v1/health` показывает `{"status":"ok"}`, а сайт — страницу входа.
 
+После первого выпуска закройте прямой пуш в `main`: **Settings → Rules → Rulesets → New branch ruleset**, цель —
+ветка по умолчанию, список исключений пустой. Включите **Restrict deletions**, **Block force pushes**, **Require a pull
+request before merging** (одобрений 0: свой pull request одобрить нельзя) и **Require status checks to pass** с
+проверками `unit` и `db`. В приватном репозитории правило действует только на платном тарифе GitHub.
+
+**Сделано 22.12.2026**, правило называется `main`.
+
 ## Шаг 9. Вход
 
 1. Supabase, **Authentication → URL Configuration**: **Site URL** — `https://<сайт>`, в **Redirect URLs** —
