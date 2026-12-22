@@ -75,7 +75,8 @@ email сотрудников и файлы Excel фабрики.
      для разработки на вашем компьютере.
 4. Нажмите **Create**. Сразу сохраните Client ID и Client Secret в менеджере паролей.
 5. Вернитесь на страницу Google в Supabase, вставьте Client ID и Client Secret, включите провайдера и сохраните.
-6. В Google откройте **Audience** и нажмите **Publish app**. Без этого войдут
+6. В Google откройте **Audience** и нажмите **Publish app**. Кнопка включится, когда на странице **Branding** заполнены
+   адрес сайта и политика конфиденциальности. До этого добавляйте людей в **Test users**. Без публикации войдут
    [только тестовые пользователи, до 100](https://support.google.com/cloud/answer/15549945).
 
 На экране входа Google может показывать адрес Supabase вместо названия приложения. Для показа названия Google просит
@@ -156,6 +157,10 @@ email сотрудников и файлы Excel фабрики.
 | `DATABASE_URL` в Vercel | **Transaction pooler**, порт 6543 | `postgres.<код>` на `plastic_api.<код>`, пароль — новый |
 | `MIGRATIONS_DATABASE_URL` в GitHub | **Session pooler**, порт 5432 | только `[YOUR-PASSWORD]` на пароль базы из шага 2 |
 
+В обеих строках после `@` должен стоять адрес `….pooler.supabase.com`. **Direct connection** (`db.<код>.supabase.co`) не
+подходит, хотя порт у неё тоже 5432: серверы GitHub до него не достают. Новое значение в Vercel начинает действовать
+только со следующего выпуска.
+
 ## Шаг 7. Секреты GitHub
 
 1. На vercel.com в настройках аккаунта откройте **Tokens** и создайте токен со сроком действия, например 90 дней.
@@ -216,4 +221,7 @@ alter role plastic_api password 'ПАРОЛЬ_ИЗ_ШАГА_6';
 | Google: `redirect_uri_mismatch` | Callback URL в Google отличается от показанного в Supabase, хотя бы одним символом |
 | Google: доступ заблокирован, приложение тестируется | Не нажата кнопка **Publish app** (шаг 3.6) |
 | После входа открывается не тот адрес | Адрес сайта не добавлен в **Redirect URLs** |
+| Сайт после входа: «Server error» | API не подключился к базе: проверьте `DATABASE_URL` в Vercel (шаг 6) и пароль роли (шаг 8). Код ошибки — в журнале проекта `plastic-api` |
+| Выпуск упал на `migrate` с `ECONNREFUSED` | В `MIGRATIONS_DATABASE_URL` строка Direct connection вместо Session pooler |
+| Выпуск упал на `deploy-api` или `deploy-web` через несколько месяцев | Истёк токен Vercel, создайте новый (шаг 7) |
 | Supabase: проект приостановлен | На бесплатном тарифе проект [засыпает при низкой активности](https://supabase.com/docs/guides/platform/free-project-pausing), восстановите его в панели |
