@@ -49,7 +49,8 @@ export const handleError =
       method: c.req.method,
       path: c.req.path,
       error: error.name,
-      cause: (error.cause as { code?: unknown } | undefined)?.code,
+      // Ошибка запроса лежит в cause, ошибка подключения приходит сама.
+      code: (error as { code?: unknown }).code ?? (error.cause as { code?: unknown } | undefined)?.code,
       stack: error.stack?.split('\n').filter((line) => line.startsWith('    at ')).slice(0, 8),
     })
     return failure(c, 500, 'INTERNAL_ERROR')

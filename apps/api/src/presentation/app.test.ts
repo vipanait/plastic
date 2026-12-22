@@ -61,7 +61,7 @@ it('внутренняя ошибка не раскрывает подробно
   expect(response.status).toBe(500)
   expect(await response.json()).toEqual({ error: { code: 'INTERNAL_ERROR' } })
   expect(log).toHaveBeenCalledOnce()
-  expect(log).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: '/v1/members', error: 'DrizzleQueryError', cause: '08006' }))
+  expect(log).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: '/v1/members', error: 'DrizzleQueryError', code: '08006' }))
   expect(JSON.stringify(log.mock.calls)).not.toMatch(/boss@example\.com|secret-token/)
 })
 
@@ -74,4 +74,15 @@ it('app.all() тоже не даёт добавить маршрут без ро
   const app = createApp(deps())
   app.all('/v1/secret', (c) => c.text('секрет'))
   expect(() => assertAllDeclared(app)).toThrowError('ALL /v1/secret')
+})
+
+it.each([
+  ['ошибка подключения к базе', Object.assign(new Error('secret'), { code: 'XX000' })],
+  ['ошибка запроса', new Error('secret', { cause: Object.assign(new Error('secret'), { code: 'XX000' }) })],
+])('%s: код попадает в лог, текст нет', async (_, error) => {
+  const log = vi.fn()
+  const app = createApp(deps({ log, getCurrentMember: () => Promise.reject(error) }))
+  expect((await app.request('/v1/me', auth)).status).toBe(500)
+  expect(log).toHaveBeenCalledWith(expect.objectContaining({ code: 'XX000' }))
+  expect(JSON.stringify(log.mock.calls)).not.toContain('secret')
 })
