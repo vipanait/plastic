@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "openapi": "node scripts/write-openapi.ts",
-    "build": "node scripts/build.ts"
+    "build": "node scripts/build.ts",
+    "add-first-admin": "node scripts/add-first-admin.ts"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.5",
