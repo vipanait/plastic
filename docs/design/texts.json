@@ -4,6 +4,11 @@
     "id": "Catatan Produksi",
     "en": "Production Log"
   },
+  "app.short": {
+    "ru": "TSA",
+    "id": "TSA",
+    "en": "TSA"
+  },
   "nav.home": {
     "ru": "Главная",
     "id": "Beranda",
