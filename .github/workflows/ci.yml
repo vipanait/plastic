@@ -77,7 +77,9 @@ jobs:
       - run: pnpm dlx vercel@69.6.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
         env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }
       # Адрес тот же, по которому к API обращается сайт. Не отвечает — сайт не публикуем.
-      - run: curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 20 "$(jq -r '.rewrites[0].destination | sub(":path[*]$"; "v1/health")' ../web/vercel.json)"
+      - run: |
+          url=$(jq -r '.rewrites[0].destination | sub(":path[*]$"; "v1/health")' ../web/vercel.json)
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 20 "$url" | jq -e '.status == "ok"'
 
   deploy-web:
     needs: deploy-api

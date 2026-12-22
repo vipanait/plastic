@@ -72,6 +72,8 @@ it('сайт публикуется, только если новый API отв
   expect(steps.at(-2)?.run).toContain('deploy --prebuilt --prod')
   expect(steps.at(-1)?.run).toMatch(/curl .*--fail/)
   expect(steps.at(-1)?.run).toContain('v1/health')
+  // Страница входа Vercel отвечает 302, поэтому смотрим и на содержимое ответа.
+  expect(steps.at(-1)?.run).toContain(`jq -e '.status == "ok"'`)
 })
 
 it.each(['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'])('без %s сайт не собирается', async (missing) => {
