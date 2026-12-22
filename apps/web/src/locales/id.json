@@ -1,0 +1,114 @@
+{
+  "app": {
+    "name": "Catatan Produksi",
+    "short": "TSA"
+  },
+  "nav": {
+    "home": "Beranda",
+    "users": "Pengguna",
+    "signOut": "Keluar",
+    "language": "Bahasa",
+    "adminMenu": "Menu administrator",
+    "menu": "Menu",
+    "closeMenu": "Tutup menu",
+    "back": "Kembali ke daftar"
+  },
+  "users": {
+    "addLong": "Tambah pengguna",
+    "add": "Tambah",
+    "you": "Ini Anda",
+    "searchPlaceholder": "Cari nama atau email",
+    "searchPlaceholderShort": "Nama atau email",
+    "search": "Cari",
+    "roleFilter": "Filter peran",
+    "allRoles": "Semua peran",
+    "emptyTitle": "Tidak ditemukan",
+    "emptyText": "Periksa nama atau email, atau atur ulang filter.",
+    "reset": "Atur ulang",
+    "edit": "Ubah",
+    "block": "Blokir",
+    "unblock": "Buka blokir"
+  },
+  "role": {
+    "worker": "Karyawan",
+    "manager": "Manajer",
+    "admin": "Administrator"
+  },
+  "roleHint": {
+    "worker": "Mengisi data pekerjaan",
+    "manager": "Melihat laporan dan statistik",
+    "admin": "Mengelola pengguna dan melihat semua data"
+  },
+  "field": {
+    "role": "Peran",
+    "name": "Nama",
+    "status": "Status",
+    "googleEmail": "Email akun Google"
+  },
+  "status": {
+    "active": "Aktif",
+    "invited": "Belum masuk",
+    "blocked": "Diblokir"
+  },
+  "userForm": {
+    "addTitle": "Pengguna baru",
+    "noInvite": "Email tidak akan dikirim. Beri tahu orang tersebut alamat situs ini.",
+    "editTitle": "Ubah pengguna",
+    "emailLocked": "Email tidak dapat diubah. Jika alamatnya baru, blokir data ini dan tambahkan yang baru."
+  },
+  "common": {
+    "cancel": "Batal",
+    "save": "Simpan",
+    "retry": "Coba lagi",
+    "loading": "Memuat"
+  },
+  "roleDialog": {
+    "title": "Ubah peran?",
+    "confirm": "Ubah peran",
+    "worker": "Dapat mengisi data. Laporan dan daftar pengguna tidak dapat diakses.",
+    "manager": "Dapat melihat laporan dan statistik. Daftar pengguna tidak dapat diakses.",
+    "admin": "Mendapat akses penuh: dapat menambah orang dan mengubah peran."
+  },
+  "home": {
+    "title": "{name}, sistem sedang dikembangkan",
+    "text": "Formulir dan laporan akan segera hadir di sini.",
+    "imageAlt": "Konveyor dengan bal plastik daur ulang"
+  },
+  "login": {
+    "text": "Masuk dengan akun Google kerja Anda.",
+    "google": "Masuk dengan Google",
+    "restricted": "Akses hanya untuk orang yang ditambahkan administrator.",
+    "failed": "Gagal masuk. Coba lagi."
+  },
+  "denied": {
+    "title": "Akun ini tidak memiliki akses",
+    "text": "Minta administrator menambahkan email Anda atau masuk dengan akun Google lain.",
+    "other": "Masuk dengan akun lain"
+  },
+  "blockDialog": {
+    "unblockText": "Orang ini dapat masuk lagi dengan peran sebelumnya.",
+    "blockText": "Akses langsung ditutup. Data dan riwayatnya tetap tersimpan dan blokir dapat dibuka kapan saja.",
+    "blockTitle": "Blokir {name}?",
+    "unblockTitle": "Buka blokir {name}?"
+  },
+  "toast": {
+    "roleChanged": "Peran diubah",
+    "unblocked": "Blokir pengguna dibuka",
+    "blocked": "Pengguna diblokir",
+    "saved": "Perubahan disimpan",
+    "added": "Pengguna ditambahkan"
+  },
+  "error": {
+    "INVALID_NAME": "Masukkan nama",
+    "INVALID_EMAIL": "Masukkan email, misalnya name{'@'}gmail.com",
+    "EMAIL_ALREADY_EXISTS": "Email ini sudah ada di daftar",
+    "VERSION_CONFLICT": "Data ini sudah diubah orang lain. Daftar telah diperbarui, ulangi perubahan Anda.",
+    "LAST_ADMIN": "Administrator terakhir tidak dapat dihapus aksesnya.",
+    "CANNOT_CHANGE_SELF": "Anda tidak dapat mengubah peran sendiri atau memblokir diri sendiri.",
+    "MEMBER_NOT_FOUND": "Pengguna tidak ditemukan. Muat ulang halaman.",
+    "FORBIDDEN": "Anda tidak memiliki izin.",
+    "VALIDATION_FAILED": "Periksa kembali isian Anda.",
+    "NETWORK": "Tidak dapat terhubung ke server. Periksa internet dan coba lagi.",
+    "INTERNAL_ERROR": "Terjadi kesalahan server. Coba lagi."
+  }
+}

@@ -12,9 +12,7 @@ export default defineConfig({
           exclude: [...ignored, '**/*.db.test.ts'],
         },
       },
-      {
-        test: { name: 'web', include: ['apps/web/**/*.test.ts'], exclude: ignored },
-      },
+      'apps/web/vitest.config.ts',
       {
         // Все файлы работают с одной локальной базой, поэтому идут по очереди.
         test: { name: 'db', include: ['apps/api/**/*.db.test.ts'], exclude: ignored, fileParallelism: false },

@@ -16,8 +16,8 @@
 
 - Версии: Node 24 (`devEngines.runtime`: `24.x`, `onFail: download`), pnpm 12.18.0, TypeScript **6.0.3**, hono 5.0.4,
   @hono/zod-openapi 1.6.5, zod 4.6.7, drizzle-orm 0.45.4, postgres 4.3.0, jose 6.3.1, vue 3.5.48, vuetify 4.4.1,
-  vue-router 5.7.6, vue-i18n 11.5.3, vite 8.4.5, @vitejs/plugin-vue 6.1.2, vite-plugin-vuetify 2.1.3, vue-tsc 3.4.4,
-  @supabase/supabase-js 2.121.0, vitest 5.1.2, dependency-cruiser 18.9.1.
+  vue-router 5.7.6, vue-i18n 11.5.2, vite 8.4.5, @vitejs/plugin-vue 6.1.2, vite-plugin-vuetify 2.1.3, vue-tsc 3.4.4,
+  @supabase/supabase-js 2.120.1, vitest 5.1.2, dependency-cruiser 18.9.1.
 - TypeScript 7 не брать: `vue-tsc` 3.4.4 с ним падает. Node 25 не брать: dependency-cruiser на нём не запускается.
 - Локальные пакеты отдают исходники (`"exports": {".": "./src/index.ts"}`), импорты с расширением `.ts`. `vercel build` для API
   не используем: собранная им функция ссылается на исходники и падает. API собирает `apps/api/scripts/build.ts` в один файл.

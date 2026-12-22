@@ -1,0 +1,43 @@
+import type { Role } from '@plastic/contracts'
+import { createRouter, type RouterHistory } from 'vue-router'
+import CallbackPage from '../features/auth/CallbackPage.vue'
+import DeniedPage from '../features/auth/DeniedPage.vue'
+import LoginPage from '../features/auth/LoginPage.vue'
+import type { Session } from '../features/auth/session.ts'
+import HomePage from '../features/home/HomePage.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Страница открыта без входа. */
+    public?: boolean
+    role?: Role
+  }
+}
+
+export const createPages = (history: RouterHistory) =>
+  createRouter({
+    history,
+    routes: [
+      { path: '/login', component: LoginPage, meta: { public: true } },
+      { path: '/denied', component: DeniedPage, meta: { public: true } },
+      { path: '/auth/callback', component: CallbackPage, meta: { public: true } },
+      { path: '/', component: HomePage },
+      { path: '/users', component: () => import('../features/users/UsersPage.vue'), meta: { role: 'admin' } },
+      { path: '/:rest(.*)', redirect: '/' },
+    ],
+  })
+
+/** Это удобство, а не защита: права проверяет API. */
+export function guardPages(router: ReturnType<typeof createPages>, session: Session) {
+  router.beforeEach(async (to) => {
+    if (to.path === '/login' && (await session.hasToken())) return '/'
+    if (to.meta.public) {
+      session.loadError.value = null
+      return true
+    }
+    if (!session.me.value) await session.load()
+    if (session.loadError.value) return true // App покажет ошибку и кнопку повтора вместо страницы.
+    if (!session.me.value) return false // Сессия уже увела на вход или отказ.
+    return !to.meta.role || to.meta.role === session.me.value.role || '/'
+  })
+}

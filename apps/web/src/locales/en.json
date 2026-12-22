@@ -1,0 +1,114 @@
+{
+  "app": {
+    "name": "Production Log",
+    "short": "TSA"
+  },
+  "nav": {
+    "home": "Home",
+    "users": "Users",
+    "signOut": "Sign out",
+    "language": "Language",
+    "adminMenu": "Administrator menu",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "back": "Back to the list"
+  },
+  "users": {
+    "addLong": "Add user",
+    "add": "Add",
+    "you": "This is you",
+    "searchPlaceholder": "Search by name or email",
+    "searchPlaceholderShort": "Name or email",
+    "search": "Search",
+    "roleFilter": "Filter by role",
+    "allRoles": "All roles",
+    "emptyTitle": "No one found",
+    "emptyText": "Check the name or email, or reset the filters.",
+    "reset": "Reset",
+    "edit": "Edit",
+    "block": "Block",
+    "unblock": "Unblock"
+  },
+  "role": {
+    "worker": "Worker",
+    "manager": "Manager",
+    "admin": "Administrator"
+  },
+  "roleHint": {
+    "worker": "Enters work data",
+    "manager": "Views reports and statistics",
+    "admin": "Manages users and sees everything"
+  },
+  "field": {
+    "role": "Role",
+    "name": "Name",
+    "status": "Status",
+    "googleEmail": "Google account email"
+  },
+  "status": {
+    "active": "Active",
+    "invited": "Not signed in",
+    "blocked": "Blocked"
+  },
+  "userForm": {
+    "addTitle": "New user",
+    "noInvite": "No email will be sent. Tell the person the site address.",
+    "editTitle": "Edit user",
+    "emailLocked": "The email cannot be changed. If the person has a new address, block this record and add a new one."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Try again",
+    "loading": "Loading"
+  },
+  "roleDialog": {
+    "title": "Change role?",
+    "confirm": "Change role",
+    "worker": "Can enter data. Reports and the user list will be closed.",
+    "manager": "Can view reports and statistics. The user list will be closed.",
+    "admin": "Gets full access: can add people and change roles."
+  },
+  "home": {
+    "title": "{name}, the system is in development",
+    "text": "Forms and reports will appear here soon.",
+    "imageAlt": "Conveyor with bales of recycled plastic"
+  },
+  "login": {
+    "text": "Sign in with your work Google account.",
+    "google": "Sign in with Google",
+    "restricted": "Only people added by an administrator have access.",
+    "failed": "Could not sign in. Try again."
+  },
+  "denied": {
+    "title": "This account has no access",
+    "text": "Ask an administrator to add your email, or sign in with another Google account.",
+    "other": "Use another account"
+  },
+  "blockDialog": {
+    "unblockText": "The person can sign in again with the same role.",
+    "blockText": "Access closes at once. The record and its history are kept, and you can unblock at any time.",
+    "blockTitle": "Block {name}?",
+    "unblockTitle": "Unblock {name}?"
+  },
+  "toast": {
+    "roleChanged": "Role changed",
+    "unblocked": "User unblocked",
+    "blocked": "User blocked",
+    "saved": "Changes saved",
+    "added": "User added"
+  },
+  "error": {
+    "INVALID_NAME": "Enter a name",
+    "INVALID_EMAIL": "Enter an email, for example name{'@'}gmail.com",
+    "EMAIL_ALREADY_EXISTS": "This email is already on the list",
+    "VERSION_CONFLICT": "Someone else has changed this record. The list is updated, make your change again.",
+    "LAST_ADMIN": "The last administrator cannot be removed.",
+    "CANNOT_CHANGE_SELF": "You cannot change your own role or block yourself.",
+    "MEMBER_NOT_FOUND": "User not found. Reload the page.",
+    "FORBIDDEN": "You do not have permission.",
+    "VALIDATION_FAILED": "Check the fields.",
+    "NETWORK": "Cannot reach the server. Check your internet and try again.",
+    "INTERNAL_ERROR": "Server error. Try again."
+  }
+}
