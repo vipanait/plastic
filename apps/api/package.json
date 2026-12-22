@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@plastic/contracts": "workspace:*",
-    "@plastic/domain": "workspace:*"
+    "@plastic/domain": "workspace:*",
+    "postgres": "4.3.0"
   },
   "devDependencies": {
     "typescript": "6.0.3"

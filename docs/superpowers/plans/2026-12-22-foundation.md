@@ -51,7 +51,7 @@ apps/api/src/presentation/       route.ts (роли маршрутов), access-
 apps/api/src/composition.ts      единственная точка сборки; src/index.ts: вход для Vercel
 apps/api/scripts/                add-first-admin.ts, write-openapi.ts
 apps/web/src/                    app/, locales/, shared/, features/auth/, features/home/, features/users/
-supabase/                        config.toml, migrations/, seed.sql (только локальная база)
+supabase/                        config.jsonc, migrations/, seed.sql (только локальная база)
 .github/workflows/ci.yml         тесты и выпуск
 ```
 

@@ -4,7 +4,11 @@
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "devEngines": {
-    "runtime": { "name": "node", "version": "24.x", "onFail": "download" }
+    "runtime": {
+      "name": "node",
+      "version": "24.x",
+      "onFail": "download"
+    }
   },
   "scripts": {
     "typecheck": "tsc --noEmit && pnpm -r --parallel typecheck",
@@ -16,6 +20,7 @@
   "devDependencies": {
     "@types/node": "24.10.1",
     "dependency-cruiser": "18.9.1",
+    "supabase": "3.7.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

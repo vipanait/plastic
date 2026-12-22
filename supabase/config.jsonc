@@ -1,0 +1,31 @@
+{
+  // Только локальная разработка и тесты. Настройки рабочего проекта: docs/setup.md.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "plastic",
+  // Таблицы доступны только через наш API (FND-4).
+  "api": { "enabled": false },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": ["http://localhost:5173/auth/callback"],
+    // Вход только через Google (FND-7).
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+    "email": { "enabled": false },
+    "hook": {
+      "before_user_created": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/app/before_user_created"
+      }
+    }
+  },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

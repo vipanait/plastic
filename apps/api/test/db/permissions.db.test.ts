@@ -1,0 +1,56 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { admin, asRole, insertMember, resetDb } from './helpers.ts'
+
+const denied = { code: '42501' }
+
+beforeAll(async () => {
+  await resetDb()
+  await insertMember({ email: 'budi@example.com' })
+})
+afterAll(() => admin.end())
+
+const attempt = (role: string, query: string) => asRole(role, (sql) => sql.unsafe(query))
+
+describe('plastic_api', () => {
+  it.each([
+    "update app.audit_log set action = 'x'",
+    'delete from app.audit_log',
+    'truncate app.audit_log',
+    'delete from app.members',
+    'create table app.hack (id int)',
+    'select app.before_user_created(\'{}\')',
+  ])('не может: %s', async (query) => {
+    await expect(attempt('plastic_api', query)).rejects.toMatchObject(denied)
+  })
+
+  it('видит и меняет людей', async () => {
+    expect(await attempt('plastic_api', "update app.members set full_name = 'Budi S' returning full_name")).toHaveLength(1)
+  })
+
+  it('добавляет и читает журнал', async () => {
+    const rows = await asRole('plastic_api', async (sql) => {
+      await sql`insert into app.audit_log (actor_kind, action, entity, entity_id, after)
+                values ('system', 'member.added', 'member', gen_random_uuid(), '{}')`
+      return sql`select action from app.audit_log`
+    })
+    expect([...rows]).toEqual([{ action: 'member.added' }])
+  })
+})
+
+describe.each(['anon', 'authenticated'])('%s', (role) => {
+  it.each(['select * from app.members', 'select * from app.audit_log', "select app.normalize_email('a')", "select app.before_user_created('{}')"])(
+    'не может: %s',
+    async (query) => {
+      await expect(attempt(role, query)).rejects.toMatchObject(denied)
+    },
+  )
+})
+
+describe('supabase_auth_admin', () => {
+  it.each(["update app.members set role = 'admin'", "insert into app.members (id) values (gen_random_uuid())", 'select * from app.audit_log'])(
+    'не может: %s',
+    async (query) => {
+      await expect(attempt('supabase_auth_admin', query)).rejects.toMatchObject(denied)
+    },
+  )
+})
