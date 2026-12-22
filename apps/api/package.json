@@ -9,6 +9,7 @@
   "dependencies": {
     "@plastic/contracts": "workspace:*",
     "@plastic/domain": "workspace:*",
+    "drizzle-orm": "0.45.4",
     "postgres": "4.3.0"
   },
   "devDependencies": {
