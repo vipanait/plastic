@@ -4,8 +4,6 @@ import { afterEach, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '../src/app/App.vue'
 import { createSite } from '../src/app/site.ts'
-// Раздел грузится отдельным файлом. Загружаем заранее, чтобы переход в тесте не ждал диск.
-import '../src/features/users/UsersPage.vue'
 
 export const dewi: Me = {
   id: '11111111-1111-4111-8111-111111111111', email: 'dewi@example.com', full_name: 'Dewi Lestari', role: 'admin', locale: 'en',

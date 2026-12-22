@@ -1,0 +1,100 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Выпуски идут по очереди и не прерываются. Устаревшие проверки pull request отменяются.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'release' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint:layers
+      - run: pnpm test:unit
+      - run: pnpm --filter @plastic/web build
+
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase db start
+      - run: pnpm test:db
+
+  # Сначала база, потом код: миграция обязана работать и со старым кодом.
+  migrate:
+    needs: [unit, db]
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase db push --yes --db-url "$DATABASE_URL"
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATIONS_DATABASE_URL }}
+
+  deploy-api:
+    needs: migrate
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: apps/api }
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dlx vercel@69.6.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }
+      - run: pnpm build
+      - run: pnpm dlx vercel@69.6.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }
+
+  deploy-web:
+    needs: deploy-api
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: { working-directory: apps/web }
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dlx vercel@69.6.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }
+      - run: pnpm dlx vercel@69.6.0 build --prod --token="$VERCEL_TOKEN"
+        env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }
+      - run: pnpm dlx vercel@69.6.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }

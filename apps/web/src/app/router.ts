@@ -5,6 +5,7 @@ import DeniedPage from '../features/auth/DeniedPage.vue'
 import LoginPage from '../features/auth/LoginPage.vue'
 import type { Session } from '../features/auth/session.ts'
 import HomePage from '../features/home/HomePage.vue'
+import UsersPage from '../features/users/UsersPage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -24,7 +25,7 @@ export const createPages = (history: RouterHistory) =>
       { path: '/denied', component: DeniedPage, meta: { public: true } },
       { path: '/auth/callback', component: CallbackPage, meta: { public: true } },
       { path: '/', component: HomePage },
-      { path: '/users', component: () => import('../features/users/UsersPage.vue'), meta: { role: 'admin', title: 'nav.users' } },
+      { path: '/users', component: UsersPage, meta: { role: 'admin', title: 'nav.users' } },
       { path: '/:rest(.*)', redirect: '/' },
     ],
   })

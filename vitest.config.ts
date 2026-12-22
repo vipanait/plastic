@@ -10,6 +10,8 @@ export default defineConfig({
           name: 'unit',
           include: ['tooling/**/*.test.ts', 'packages/**/*.test.ts', 'apps/api/**/*.test.ts'],
           exclude: [...ignored, '**/*.db.test.ts'],
+          // Проверка слоёв запускает отдельную программу, на загруженной машине это дольше обычных 5 секунд.
+          testTimeout: 30_000,
         },
       },
       'apps/web/vitest.config.ts',
