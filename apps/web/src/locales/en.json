@@ -110,5 +110,19 @@
     "VALIDATION_FAILED": "Check the fields.",
     "NETWORK": "Cannot reach the server. Check your internet and try again.",
     "INTERNAL_ERROR": "Server error. Try again."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "updated": "Updated December 22, 2026",
+    "back": "To the site",
+    "intro": "This is an internal site for recording and processing recycling data. Only people added by an administrator can use it.",
+    "dataTitle": "What we store",
+    "dataText": "Your name, email, role, chosen language, and whether you have access. When you sign in, Google gives us your name, email, and a link to your profile picture. We never see your Google password. We also store the time, device, and network address of sign-ins, and the records you make on the site.",
+    "useTitle": "Why we need it",
+    "useText": "To let in only the people who were added, to show who entered or changed each record, and to keep work records. Only administrators and the services that run the site have access to the data. We do not use it for advertising and do not sell it.",
+    "keepTitle": "How long we keep it",
+    "keepText": "While you have access, and after that for as long as the work records are needed. When you no longer need the site, an administrator closes your access.",
+    "rightsTitle": "Your questions",
+    "rightsText": "To see, correct, or delete your data, contact the administrator who gave you access."
   }
 }

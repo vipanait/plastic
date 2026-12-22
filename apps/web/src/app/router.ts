@@ -5,6 +5,7 @@ import DeniedPage from '../features/auth/DeniedPage.vue'
 import LoginPage from '../features/auth/LoginPage.vue'
 import type { Session } from '../features/auth/session.ts'
 import HomePage from '../features/home/HomePage.vue'
+import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import UsersPage from '../features/users/UsersPage.vue'
 
 declare module 'vue-router' {
@@ -24,6 +25,8 @@ export const createPages = (history: RouterHistory) =>
       { path: '/login', component: LoginPage, meta: { public: true } },
       { path: '/denied', component: DeniedPage, meta: { public: true } },
       { path: '/auth/callback', component: CallbackPage, meta: { public: true } },
+      // Адрес указан в настройках входа Google.
+      { path: '/privacy', component: PrivacyPage, meta: { public: true } },
       { path: '/', component: HomePage },
       { path: '/users', component: UsersPage, meta: { role: 'admin', title: 'nav.users' } },
       { path: '/:rest(.*)', redirect: '/' },

@@ -110,5 +110,19 @@
     "VALIDATION_FAILED": "Periksa kembali isian Anda.",
     "NETWORK": "Tidak dapat terhubung ke server. Periksa internet dan coba lagi.",
     "INTERNAL_ERROR": "Terjadi kesalahan server. Coba lagi."
+  },
+  "privacy": {
+    "title": "Kebijakan privasi",
+    "updated": "Diperbarui 22 Desember 2026",
+    "back": "Ke situs",
+    "intro": "Ini adalah situs internal untuk mencatat dan mengolah data daur ulang. Hanya orang yang ditambahkan oleh administrator yang dapat menggunakannya.",
+    "dataTitle": "Data yang kami simpan",
+    "dataText": "Nama, email, peran, bahasa yang dipilih, dan status akses Anda. Saat Anda masuk, Google memberi kami nama, email, dan tautan foto profil Anda. Kami tidak pernah melihat kata sandi Google Anda. Kami juga menyimpan waktu, perangkat, dan alamat jaringan saat masuk, serta catatan yang Anda buat di situs.",
+    "useTitle": "Tujuan penggunaan",
+    "useText": "Agar hanya orang yang sudah ditambahkan yang dapat masuk, untuk menunjukkan siapa yang mengisi atau mengubah setiap catatan, dan untuk menyimpan catatan kerja. Hanya administrator dan layanan yang menjalankan situs ini yang memiliki akses ke data. Kami tidak menggunakannya untuk iklan dan tidak menjualnya.",
+    "keepTitle": "Berapa lama disimpan",
+    "keepText": "Selama Anda memiliki akses, dan setelah itu selama catatan kerja masih diperlukan. Jika Anda tidak lagi memerlukan situs ini, administrator menutup akses Anda.",
+    "rightsTitle": "Pertanyaan Anda",
+    "rightsText": "Untuk melihat, memperbaiki, atau menghapus data Anda, hubungi administrator yang memberi Anda akses."
   }
 }

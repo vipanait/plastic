@@ -23,6 +23,7 @@ const { signInFailed } = useSession()
           <v-alert v-if="signInFailed" type="error" variant="tonal" class="mb-4">{{ $t('login.failed') }}</v-alert>
           <GoogleButton>{{ $t('login.google') }}</GoogleButton>
           <p class="mt-4 text-medium-emphasis">{{ $t('login.restricted') }}</p>
+          <RouterLink to="/privacy" class="d-inline-block mt-2 text-primary">{{ $t('privacy.title') }}</RouterLink>
         </v-card-text>
       </v-card>
     </v-container>
