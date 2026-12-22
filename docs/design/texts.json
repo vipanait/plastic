@@ -1,0 +1,397 @@
+{
+  "app.name": {
+    "ru": "Учёт производства",
+    "id": "Catatan Produksi",
+    "en": "Production Log"
+  },
+  "nav.home": {
+    "ru": "Главная",
+    "id": "Beranda",
+    "en": "Home"
+  },
+  "nav.users": {
+    "ru": "Пользователи",
+    "id": "Pengguna",
+    "en": "Users"
+  },
+  "users.addLong": {
+    "ru": "Добавить пользователя",
+    "id": "Tambah pengguna",
+    "en": "Add user"
+  },
+  "users.add": {
+    "ru": "Добавить",
+    "id": "Tambah",
+    "en": "Add"
+  },
+  "role.worker": {
+    "ru": "Сотрудник",
+    "id": "Karyawan",
+    "en": "Worker"
+  },
+  "role.manager": {
+    "ru": "Менеджер",
+    "id": "Manajer",
+    "en": "Manager"
+  },
+  "role.admin": {
+    "ru": "Администратор",
+    "id": "Administrator",
+    "en": "Administrator"
+  },
+  "roleHint.worker": {
+    "ru": "Вносит данные о работе",
+    "id": "Mengisi data pekerjaan",
+    "en": "Enters work data"
+  },
+  "roleHint.manager": {
+    "ru": "Смотрит отчёты и статистику",
+    "id": "Melihat laporan dan statistik",
+    "en": "Views reports and statistics"
+  },
+  "roleHint.admin": {
+    "ru": "Управляет пользователями и видит всё",
+    "id": "Mengelola pengguna dan melihat semua data",
+    "en": "Manages users and sees everything"
+  },
+  "field.role": {
+    "ru": "Роль",
+    "id": "Peran",
+    "en": "Role"
+  },
+  "field.name": {
+    "ru": "Имя",
+    "id": "Nama",
+    "en": "Name"
+  },
+  "field.status": {
+    "ru": "Статус",
+    "id": "Status",
+    "en": "Status"
+  },
+  "status.active": {
+    "ru": "Активен",
+    "id": "Aktif",
+    "en": "Active"
+  },
+  "status.invited": {
+    "ru": "Ещё не входил",
+    "id": "Belum masuk",
+    "en": "Not signed in"
+  },
+  "status.blocked": {
+    "ru": "Заблокирован",
+    "id": "Diblokir",
+    "en": "Blocked"
+  },
+  "users.you": {
+    "ru": "Это вы",
+    "id": "Ini Anda",
+    "en": "This is you"
+  },
+  "users.searchPlaceholder": {
+    "ru": "Поиск по имени или email",
+    "id": "Cari nama atau email",
+    "en": "Search by name or email"
+  },
+  "users.searchPlaceholderShort": {
+    "ru": "Имя или email",
+    "id": "Nama atau email",
+    "en": "Name or email"
+  },
+  "users.search": {
+    "ru": "Поиск",
+    "id": "Cari",
+    "en": "Search"
+  },
+  "users.roleFilter": {
+    "ru": "Фильтр по роли",
+    "id": "Filter peran",
+    "en": "Filter by role"
+  },
+  "users.allRoles": {
+    "ru": "Все роли",
+    "id": "Semua peran",
+    "en": "All roles"
+  },
+  "users.emptyTitle": {
+    "ru": "Никого не нашли",
+    "id": "Tidak ditemukan",
+    "en": "No one found"
+  },
+  "users.emptyText": {
+    "ru": "Проверьте имя или email либо сбросьте фильтры.",
+    "id": "Periksa nama atau email, atau atur ulang filter.",
+    "en": "Check the name or email, or reset the filters."
+  },
+  "users.reset": {
+    "ru": "Сбросить",
+    "id": "Atur ulang",
+    "en": "Reset"
+  },
+  "userForm.addTitle": {
+    "ru": "Новый пользователь",
+    "id": "Pengguna baru",
+    "en": "New user"
+  },
+  "field.googleEmail": {
+    "ru": "Email аккаунта Google",
+    "id": "Email akun Google",
+    "en": "Google account email"
+  },
+  "userForm.noInvite": {
+    "ru": "Письмо не отправится. Сообщите человеку адрес сайта.",
+    "id": "Email tidak akan dikirim. Beri tahu orang tersebut alamat situs ini.",
+    "en": "No email will be sent. Tell the person the site address."
+  },
+  "common.cancel": {
+    "ru": "Отмена",
+    "id": "Batal",
+    "en": "Cancel"
+  },
+  "common.save": {
+    "ru": "Сохранить",
+    "id": "Simpan",
+    "en": "Save"
+  },
+  "userForm.editTitle": {
+    "ru": "Изменить пользователя",
+    "id": "Ubah pengguna",
+    "en": "Edit user"
+  },
+  "users.edit": {
+    "ru": "Изменить",
+    "id": "Ubah",
+    "en": "Edit"
+  },
+  "userForm.emailLocked": {
+    "ru": "Email изменить нельзя. Если у человека новый адрес, заблокируйте эту запись и добавьте новую.",
+    "id": "Email tidak dapat diubah. Jika alamatnya baru, blokir data ini dan tambahkan yang baru.",
+    "en": "The email cannot be changed. If the person has a new address, block this record and add a new one."
+  },
+  "roleDialog.title": {
+    "ru": "Сменить роль?",
+    "id": "Ubah peran?",
+    "en": "Change role?"
+  },
+  "roleDialog.confirm": {
+    "ru": "Сменить роль",
+    "id": "Ubah peran",
+    "en": "Change role"
+  },
+  "users.block": {
+    "ru": "Заблокировать",
+    "id": "Blokir",
+    "en": "Block"
+  },
+  "users.unblock": {
+    "ru": "Разблокировать",
+    "id": "Buka blokir",
+    "en": "Unblock"
+  },
+  "nav.signOut": {
+    "ru": "Выйти",
+    "id": "Keluar",
+    "en": "Sign out"
+  },
+  "nav.language": {
+    "ru": "Язык",
+    "id": "Bahasa",
+    "en": "Language"
+  },
+  "nav.adminMenu": {
+    "ru": "Меню администратора",
+    "id": "Menu administrator",
+    "en": "Administrator menu"
+  },
+  "nav.menu": {
+    "ru": "Меню",
+    "id": "Menu",
+    "en": "Menu"
+  },
+  "nav.closeMenu": {
+    "ru": "Закрыть меню",
+    "id": "Tutup menu",
+    "en": "Close menu"
+  },
+  "nav.back": {
+    "ru": "Назад к списку",
+    "id": "Kembali ke daftar",
+    "en": "Back to the list"
+  },
+  "home.title": {
+    "ru": "{name}, система в разработке",
+    "id": "{name}, sistem sedang dikembangkan",
+    "en": "{name}, the system is in development"
+  },
+  "home.text": {
+    "ru": "Скоро здесь появятся формы и отчёты.",
+    "id": "Formulir dan laporan akan segera hadir di sini.",
+    "en": "Forms and reports will appear here soon."
+  },
+  "login.text": {
+    "ru": "Войдите рабочим аккаунтом Google.",
+    "id": "Masuk dengan akun Google kerja Anda.",
+    "en": "Sign in with your work Google account."
+  },
+  "login.google": {
+    "ru": "Войти через Google",
+    "id": "Masuk dengan Google",
+    "en": "Sign in with Google"
+  },
+  "login.restricted": {
+    "ru": "Доступ есть только у тех, кого добавил администратор.",
+    "id": "Akses hanya untuk orang yang ditambahkan administrator.",
+    "en": "Only people added by an administrator have access."
+  },
+  "denied.title": {
+    "ru": "У этого аккаунта нет доступа",
+    "id": "Akun ini tidak memiliki akses",
+    "en": "This account has no access"
+  },
+  "denied.text": {
+    "ru": "Попросите администратора добавить ваш email или войдите другим аккаунтом Google.",
+    "id": "Minta administrator menambahkan email Anda atau masuk dengan akun Google lain.",
+    "en": "Ask an administrator to add your email, or sign in with another Google account."
+  },
+  "denied.other": {
+    "ru": "Войти другим аккаунтом",
+    "id": "Masuk dengan akun lain",
+    "en": "Use another account"
+  },
+  "home.imageAlt": {
+    "ru": "Конвейер с кипами переработанного пластика",
+    "id": "Konveyor dengan bal plastik daur ulang",
+    "en": "Conveyor with bales of recycled plastic"
+  },
+  "roleDialog.worker": {
+    "ru": "Сможет вносить данные. Отчёты и список пользователей будут закрыты.",
+    "id": "Dapat mengisi data. Laporan dan daftar pengguna tidak dapat diakses.",
+    "en": "Can enter data. Reports and the user list will be closed."
+  },
+  "roleDialog.manager": {
+    "ru": "Сможет смотреть отчёты и статистику. Список пользователей будет закрыт.",
+    "id": "Dapat melihat laporan dan statistik. Daftar pengguna tidak dapat diakses.",
+    "en": "Can view reports and statistics. The user list will be closed."
+  },
+  "roleDialog.admin": {
+    "ru": "Получит полный доступ: сможет добавлять людей и менять роли.",
+    "id": "Mendapat akses penuh: dapat menambah orang dan mengubah peran.",
+    "en": "Gets full access: can add people and change roles."
+  },
+  "blockDialog.unblockText": {
+    "ru": "Человек снова сможет войти с прежней ролью.",
+    "id": "Orang ini dapat masuk lagi dengan peran sebelumnya.",
+    "en": "The person can sign in again with the same role."
+  },
+  "blockDialog.blockText": {
+    "ru": "Доступ закроется сразу. Запись и её история сохранятся, разблокировать можно в любой момент.",
+    "id": "Akses langsung ditutup. Data dan riwayatnya tetap tersimpan dan blokir dapat dibuka kapan saja.",
+    "en": "Access closes at once. The record and its history are kept, and you can unblock at any time."
+  },
+  "toast.roleChanged": {
+    "ru": "Роль изменена",
+    "id": "Peran diubah",
+    "en": "Role changed"
+  },
+  "toast.unblocked": {
+    "ru": "Пользователь разблокирован",
+    "id": "Blokir pengguna dibuka",
+    "en": "User unblocked"
+  },
+  "toast.blocked": {
+    "ru": "Пользователь заблокирован",
+    "id": "Pengguna diblokir",
+    "en": "User blocked"
+  },
+  "toast.saved": {
+    "ru": "Изменения сохранены",
+    "id": "Perubahan disimpan",
+    "en": "Changes saved"
+  },
+  "toast.added": {
+    "ru": "Пользователь добавлен",
+    "id": "Pengguna ditambahkan",
+    "en": "User added"
+  },
+  "error.INVALID_NAME": {
+    "ru": "Введите имя",
+    "id": "Masukkan nama",
+    "en": "Enter a name"
+  },
+  "error.INVALID_EMAIL": {
+    "ru": "Введите email, например name@gmail.com",
+    "id": "Masukkan email, misalnya name@gmail.com",
+    "en": "Enter an email, for example name@gmail.com"
+  },
+  "error.EMAIL_ALREADY_EXISTS": {
+    "ru": "Этот email уже есть в списке",
+    "id": "Email ini sudah ada di daftar",
+    "en": "This email is already on the list"
+  },
+  "blockDialog.blockTitle": {
+    "ru": "Заблокировать {name}?",
+    "id": "Blokir {name}?",
+    "en": "Block {name}?"
+  },
+  "blockDialog.unblockTitle": {
+    "ru": "Разблокировать {name}?",
+    "id": "Buka blokir {name}?",
+    "en": "Unblock {name}?"
+  },
+  "common.retry": {
+    "ru": "Повторить",
+    "id": "Coba lagi",
+    "en": "Try again"
+  },
+  "common.loading": {
+    "ru": "Загрузка",
+    "id": "Memuat",
+    "en": "Loading"
+  },
+  "login.failed": {
+    "ru": "Не удалось войти. Попробуйте ещё раз.",
+    "id": "Gagal masuk. Coba lagi.",
+    "en": "Could not sign in. Try again."
+  },
+  "error.VERSION_CONFLICT": {
+    "ru": "Запись уже изменил кто-то другой. Список обновлён, повторите изменение.",
+    "id": "Data ini sudah diubah orang lain. Daftar telah diperbarui, ulangi perubahan Anda.",
+    "en": "Someone else has changed this record. The list is updated, make your change again."
+  },
+  "error.LAST_ADMIN": {
+    "ru": "Нельзя убрать последнего администратора.",
+    "id": "Administrator terakhir tidak dapat dihapus aksesnya.",
+    "en": "The last administrator cannot be removed."
+  },
+  "error.CANNOT_CHANGE_SELF": {
+    "ru": "Нельзя изменить свою роль или заблокировать себя.",
+    "id": "Anda tidak dapat mengubah peran sendiri atau memblokir diri sendiri.",
+    "en": "You cannot change your own role or block yourself."
+  },
+  "error.MEMBER_NOT_FOUND": {
+    "ru": "Пользователь не найден. Обновите страницу.",
+    "id": "Pengguna tidak ditemukan. Muat ulang halaman.",
+    "en": "User not found. Reload the page."
+  },
+  "error.FORBIDDEN": {
+    "ru": "Недостаточно прав.",
+    "id": "Anda tidak memiliki izin.",
+    "en": "You do not have permission."
+  },
+  "error.VALIDATION_FAILED": {
+    "ru": "Проверьте заполнение полей.",
+    "id": "Periksa kembali isian Anda.",
+    "en": "Check the fields."
+  },
+  "error.NETWORK": {
+    "ru": "Нет связи с сервером. Проверьте интернет и повторите.",
+    "id": "Tidak dapat terhubung ke server. Periksa internet dan coba lagi.",
+    "en": "Cannot reach the server. Check your internet and try again."
+  },
+  "error.INTERNAL_ERROR": {
+    "ru": "Ошибка на сервере. Попробуйте ещё раз.",
+    "id": "Terjadi kesalahan server. Coba lagi.",
+    "en": "Server error. Try again."
+  }
+}
