@@ -21,6 +21,8 @@ export const createUi = (locale: Locale) =>
             soft: '#DDF0EC',
             'on-soft': '#004D43',
             error: '#8C1D18',
+            success: '#1B5E20',
+            warning: '#7A5200',
           },
         },
       },

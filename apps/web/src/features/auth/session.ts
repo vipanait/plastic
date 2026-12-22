@@ -1,7 +1,7 @@
 import type { Locale, Me } from '@plastic/contracts'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { inject, type InjectionKey, ref } from 'vue'
-import { type AccessLost, ApiError, createApi } from '../../shared/api-client.ts'
+import { type AccessLost, ApiError, createApi, isAccessLost } from '../../shared/api-client.ts'
 import { errorKey } from '../../shared/error-key.ts'
 
 interface TokenAnswer {
@@ -73,8 +73,7 @@ export function createSession(deps: {
         me.value = await api.me()
         deps.showLocale(me.value.locale)
       } catch (error) {
-        const left = error instanceof ApiError && (error.code === 'UNAUTHENTICATED' || error.code === 'ACCESS_NOT_ALLOWED')
-        if (!left) loadError.value = errorKey(error)
+        if (!(error instanceof ApiError && isAccessLost(error.code))) loadError.value = errorKey(error)
       }
     },
 

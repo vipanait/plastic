@@ -17,7 +17,7 @@ export class ApiError extends Error {
 
 /** После такого ответа работать дальше нельзя: нужен новый вход или другой аккаунт. */
 export type AccessLost = 'UNAUTHENTICATED' | 'ACCESS_NOT_ALLOWED'
-const isAccessLost = (code: string): code is AccessLost => code === 'UNAUTHENTICATED' || code === 'ACCESS_NOT_ALLOWED'
+export const isAccessLost = (code: string): code is AccessLost => code === 'UNAUTHENTICATED' || code === 'ACCESS_NOT_ALLOWED'
 
 export interface ApiDeps {
   baseUrl: string
