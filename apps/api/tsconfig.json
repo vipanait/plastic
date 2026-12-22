@@ -1,11 +1,1 @@
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    // Повтор из общего файла нужен Vercel: не найдя здесь module, его сборка выключает strict.
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    // Типы fetch и Response: из @types/node сборка Vercel их не достаёт.
-    "lib": ["es2023", "dom"]
-  },
-  "include": ["src", "test", "scripts"]
-}
+{ "extends": "../../tsconfig.base.json", "include": ["src", "test", "scripts"] }

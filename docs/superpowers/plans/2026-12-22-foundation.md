@@ -19,8 +19,8 @@
   vue-router 5.7.6, vue-i18n 11.5.3, vite 8.4.5, @vitejs/plugin-vue 6.1.2, vite-plugin-vuetify 2.1.3, vue-tsc 3.4.4,
   @supabase/supabase-js 2.121.0, vitest 5.1.2, dependency-cruiser 18.9.1.
 - TypeScript 7 не брать: `vue-tsc` 3.4.4 с ним падает. Node 25 не брать: dependency-cruiser на нём не запускается.
-- Локальные пакеты отдают исходники (`"exports": {".": "./src/index.ts"}`), импорты с расширением `.ts`. Проверено:
-  `vercel build` собирает такой API, и функция отвечает.
+- Локальные пакеты отдают исходники (`"exports": {".": "./src/index.ts"}`), импорты с расширением `.ts`. `vercel build` для API
+  не используем: собранная им функция ссылается на исходники и падает. API собирает `apps/api/scripts/build.ts` в один файл.
 - Репозиторий публичный: никаких паролей, ключей, настоящих email и файлов Excel. В тестах только `example.com` и
   вымышленные адреса `gmail.com`.
 - Роли: `worker`, `manager`, `admin`. Статусы: `active`, `blocked`. Языки: `id`, `en`.
@@ -376,7 +376,7 @@ it.each(['нет identity google', 'email_verified = false', 'ответ 401', '
 - [ ] **Step 4:** `supabase-identity.ts`: GET `<SUPABASE_URL>/auth/v1/user` с токеном человека и `apikey`. Email брать из
   `identities[].identity_data`, не из `user_metadata`. Время ожидания 5 секунд.
 - [ ] **Step 5:** Маршруты FND-9, единый обработчик ошибок, сборка в `composition.ts`. `vercel.json`:
-  `{ "framework": "hono", "regions": ["sin1"], "git": { "deploymentEnabled": false } }`.
+  `{ "framework": null, "git": { "deploymentEnabled": false } }`, регион `sin1` задаёт `scripts/build.ts`.
 - [ ] **Step 6:** `pnpm test:unit && pnpm test:db && pnpm lint:layers && pnpm typecheck` → PASS.
 - [ ] **Step 7:** Коммит `feat: add access API`.
 
@@ -528,7 +528,8 @@ it('пустой поиск: users.emptyTitle и сброс фильтров', �
   `plastic-api.example.com` и `project-ref.supabase.co`.
 - [ ] **Step 4:** `ci.yml`: задания `unit` (типы, слои, модульные тесты, сборка) и `db` (`supabase db start`, `pnpm test:db`)
   идут параллельно на `pull_request` и на `main`. Затем только на `main`: `migrate` (`supabase db push --db-url`) → `deploy-api` →
-  `deploy-web`. Публикация: `vercel pull`, `vercel build --prod`, `vercel deploy --prebuilt --prod`. `concurrency: release` без отмены.
+  `deploy-web`. Сайт: `vercel pull`, `vercel build --prod`, `vercel deploy --prebuilt --prod`. API: то же, но вместо
+  `vercel build` — `pnpm --filter @plastic/api build`. `concurrency: release` без отмены.
   Права токена GitHub: `contents: read`.
 - [ ] **Step 5:** `pnpm test:unit tooling` → PASS. `pnpm build && pnpm --filter @plastic/web preview` с заголовком CSP: в
   консоли браузера нет нарушений CSP.

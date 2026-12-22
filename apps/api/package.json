@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "openapi": "node scripts/write-openapi.ts"
+    "openapi": "node scripts/write-openapi.ts",
+    "build": "node scripts/build.ts"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.5",
@@ -18,6 +19,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "rolldown": "1.5.1",
     "typescript": "6.0.3"
   }
 }
