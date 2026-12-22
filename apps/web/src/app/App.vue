@@ -2,11 +2,14 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSession } from '../features/auth/session.ts'
+import LoadError from '../shared/LoadError.vue'
+import LoadingState from '../shared/LoadingState.vue'
 import { useNotice } from '../shared/notice.ts'
+import AppShell from './AppShell.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { loadError } = useSession()
+const { loadError, me } = useSession()
 const notice = useNotice()
 const retrying = ref(false)
 
@@ -20,29 +23,14 @@ async function retry() {
 
 <template>
   <v-app>
-    <v-main v-if="loadError || retrying" class="center">
-      <p v-if="loadError" role="alert">{{ $t(loadError) }}</p>
-      <v-btn color="primary" :loading="retrying" @click="retry">{{ $t('common.retry') }}</v-btn>
+    <v-main v-if="loadError || retrying">
+      <LoadError :text="loadError" :busy="retrying" @retry="retry" />
     </v-main>
-    <RouterView v-else-if="route.matched.length" />
-    <v-main v-else class="center">
-      <v-progress-circular indeterminate color="primary" :aria-label="$t('common.loading')" />
-    </v-main>
-    <v-snackbar :model-value="notice.current.value !== null" location="bottom" @update:model-value="notice.close">
+    <RouterView v-else-if="route.meta.public" />
+    <AppShell v-else-if="me"><RouterView /></AppShell>
+    <v-main v-else><LoadingState /></v-main>
+    <v-snackbar :model-value="notice.current.value !== null" @update:model-value="notice.close">
       {{ notice.current.value && $t(notice.current.value.key) }}
     </v-snackbar>
   </v-app>
 </template>
-
-<style scoped>
-.center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  min-height: 100dvh;
-  padding: 24px;
-  text-align: center;
-}
-</style>

@@ -1,1 +1,1 @@
-<template><v-main /></template>
+<template><div /></template>

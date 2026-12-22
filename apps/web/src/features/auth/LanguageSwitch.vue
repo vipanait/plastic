@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Locale } from '@plastic/contracts'
 import { useI18n } from 'vue-i18n'
 import { errorKey } from '../../shared/error-key.ts'
 import { useNotice } from '../../shared/notice.ts'
@@ -8,38 +9,16 @@ const { locale } = useI18n()
 const session = useSession()
 const notice = useNotice()
 
-const change = (to: 'id' | 'en') => session.changeLocale(to).catch((error) => notice.show(errorKey(error)))
+// Список вариантов задан ниже, других значений переключатель не даёт.
+const change = (to: string) => session.changeLocale(to as Locale).catch((error) => notice.show(errorKey(error)))
 </script>
 
 <template>
-  <div role="group" :aria-label="$t('nav.language')" class="switch">
-    <button
-      v-for="item in ['id', 'en'] as const" :key="item"
-      type="button" :aria-pressed="locale === item" @click="change(item)"
-    >{{ item.toUpperCase() }}</button>
-  </div>
+  <v-btn-toggle
+    :model-value="locale" mandatory variant="outlined" divided color="primary" density="comfortable"
+    role="group" :aria-label="$t('nav.language')" @update:model-value="change"
+  >
+    <v-btn value="id" :aria-pressed="locale === 'id'">ID</v-btn>
+    <v-btn value="en" :aria-pressed="locale === 'en'">EN</v-btn>
+  </v-btn-toggle>
 </template>
-
-<style scoped>
-.switch {
-  display: inline-flex;
-  flex: none;
-  overflow: hidden;
-  border: 1px solid var(--outline);
-  border-radius: 23px;
-}
-button {
-  min-width: 48px;
-  height: 44px;
-  background: #fff;
-  color: rgb(var(--v-theme-dark));
-  font-size: 14px;
-  font-weight: 500;
-}
-button[aria-pressed='true'] {
-  background: rgb(var(--v-theme-soft));
-}
-button:focus-visible {
-  outline-offset: -4px;
-}
-</style>

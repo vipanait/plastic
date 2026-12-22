@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import LoadingState from '../../shared/LoadingState.vue'
 import { useSession } from './session.ts'
 
 const route = useRoute()
@@ -16,7 +17,5 @@ onMounted(async () => {
 </script>
 
 <template>
-  <v-main class="d-flex align-center justify-center" style="min-height: 100dvh">
-    <v-progress-circular indeterminate color="primary" :aria-label="$t('common.loading')" />
-  </v-main>
+  <v-main><LoadingState /></v-main>
 </template>

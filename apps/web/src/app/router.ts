@@ -11,6 +11,8 @@ declare module 'vue-router' {
     /** Страница открыта без входа. */
     public?: boolean
     role?: Role
+    /** Ключ заголовка для верхней панели телефона. Без него там стоит TSA. */
+    title?: string
   }
 }
 
@@ -22,7 +24,7 @@ export const createPages = (history: RouterHistory) =>
       { path: '/denied', component: DeniedPage, meta: { public: true } },
       { path: '/auth/callback', component: CallbackPage, meta: { public: true } },
       { path: '/', component: HomePage },
-      { path: '/users', component: () => import('../features/users/UsersPage.vue'), meta: { role: 'admin' } },
+      { path: '/users', component: () => import('../features/users/UsersPage.vue'), meta: { role: 'admin', title: 'nav.users' } },
       { path: '/:rest(.*)', redirect: '/' },
     ],
   })
