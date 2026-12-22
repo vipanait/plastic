@@ -1,0 +1,24 @@
+import { z } from 'zod'
+
+/** Все коды ошибок API. Тексты на языке человека подставляет сайт. */
+export const errorCodes = [
+  'VALIDATION_FAILED',
+  'INVALID_EMAIL',
+  'INVALID_NAME',
+  'UNAUTHENTICATED',
+  'ACCESS_NOT_ALLOWED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'MEMBER_NOT_FOUND',
+  'EMAIL_ALREADY_EXISTS',
+  'VERSION_CONFLICT',
+  'LAST_ADMIN',
+  'CANNOT_CHANGE_SELF',
+  'INTERNAL_ERROR',
+] as const
+export type ErrorCode = (typeof errorCodes)[number]
+
+export const errorSchema = z.object({
+  error: z.object({ code: z.enum(errorCodes), fields: z.array(z.string()).optional() }),
+})
+export type ApiErrorBody = z.infer<typeof errorSchema>

@@ -1,0 +1,39 @@
+import { createRemoteJWKSet } from 'jose'
+import { addMember } from './application/access/add-member.ts'
+import { changeLocale } from './application/access/change-locale.ts'
+import { getCurrentMember } from './application/access/get-current-member.ts'
+import { linkAccount } from './application/access/link-account.ts'
+import { listMembers } from './application/access/list-members.ts'
+import type { IdentityProvider, TokenVerifier } from './application/access/ports.ts'
+import { updateMember } from './application/access/update-member.ts'
+import type { Env } from './env.ts'
+import { createSupabaseIdentity } from './infrastructure/auth/supabase-identity.ts'
+import { createTokenVerifier } from './infrastructure/auth/token-verifier.ts'
+import { createDb, type Db } from './infrastructure/db/client.ts'
+import { createUnitOfWork } from './infrastructure/db/unit-of-work.ts'
+import { createApp } from './presentation/app.ts'
+import type { Log } from './presentation/errors.ts'
+
+/** Единственное место, которое знает обо всех слоях сразу. */
+export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: IdentityProvider; log: Log }) {
+  const uow = createUnitOfWork(parts.db)
+  return createApp({
+    tokens: parts.tokens,
+    getCurrentMember: getCurrentMember(uow, linkAccount(uow, parts.identity)),
+    listMembers: listMembers(uow),
+    addMember: addMember(uow),
+    updateMember: updateMember(uow),
+    changeLocale: changeLocale(uow),
+    log: parts.log,
+  })
+}
+
+export function composeFromEnv(env: Env) {
+  const issuer = `${env.SUPABASE_URL}/auth/v1`
+  return buildApp({
+    db: createDb(env.DATABASE_URL),
+    tokens: createTokenVerifier({ issuer, keys: createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`)) }),
+    identity: createSupabaseIdentity({ supabaseUrl: env.SUPABASE_URL, publishableKey: env.SUPABASE_PUBLISHABLE_KEY }),
+    log: (entry) => console.error(JSON.stringify(entry)),
+  })
+}

@@ -1,0 +1,10 @@
+import { writeFile } from 'node:fs/promises'
+import { createApp, openApiDocument } from '../src/presentation/app.ts'
+
+// Для описания нужны только маршруты, обработчики не вызываются.
+const unused = () => Promise.reject(new Error('Недоступно при генерации описания'))
+const app = createApp({
+  tokens: { verify: unused }, getCurrentMember: unused, listMembers: unused, addMember: unused, updateMember: unused, changeLocale: unused,
+  log: () => {},
+})
+await writeFile(new URL('../openapi.json', import.meta.url), `${JSON.stringify(openApiDocument(app), null, 2)}\n`)

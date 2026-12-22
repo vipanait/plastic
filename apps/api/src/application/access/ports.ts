@@ -16,3 +16,8 @@ export interface IdentityProvider {
   /** Email, который подтвердил Google, или null. */
   getGoogleIdentity(accessToken: string): Promise<{ authUserId: string; email: string } | null>
 }
+
+export interface TokenVerifier {
+  /** Id пользователя Supabase из действительного токена, иначе null. */
+  verify(accessToken: string): Promise<string | null>
+}

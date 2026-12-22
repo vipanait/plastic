@@ -1,0 +1,1 @@
+{ "framework": "hono", "regions": ["sin1"], "git": { "deploymentEnabled": false } }
