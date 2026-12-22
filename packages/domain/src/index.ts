@@ -1,1 +1,6 @@
-export {}
+export { Email } from './access/email.ts'
+export { AccessError, type AccessErrorCode } from './access/errors.ts'
+export { Member, type MemberState, parseName } from './access/member.ts'
+export type { MemberRepository } from './access/member-repository.ts'
+export { ensureAdminRemains, ensureNotSelf } from './access/policies.ts'
+export { type Locale, locales, type MemberStatus, memberStatuses, type Role, roles } from './access/role.ts'

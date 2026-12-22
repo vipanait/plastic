@@ -1,0 +1,7 @@
+[
+  { "raw": "Budi@Example.com", "normalized": "budi@example.com" },
+  { "raw": "  budi@example.com ", "normalized": "budi@example.com" },
+  { "raw": "Budi.San.toso+pabrik@gmail.com", "normalized": "budisantoso@gmail.com" },
+  { "raw": "budi.santoso+pabrik@example.com", "normalized": "budi.santoso+pabrik@example.com" },
+  { "raw": "a.b@GMAIL.COM", "normalized": "ab@gmail.com" }
+]
