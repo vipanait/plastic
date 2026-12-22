@@ -8,7 +8,7 @@ type Row = typeof members.$inferSelect
 const toMember = (row: Row): Member =>
   Member.restore({
     id: row.id,
-    email: Email.parse(row.email),
+    email: Email.restore(row.email, row.emailNormalized),
     fullName: row.fullName,
     role: row.role,
     status: row.status,

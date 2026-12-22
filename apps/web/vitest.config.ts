@@ -1,7 +1,7 @@
 import viteConfig from './vite.config.ts'
 
 export default {
-  ...viteConfig,
+  ...viteConfig({ command: 'serve', mode: 'test' }),
   test: {
     name: 'web',
     environment: 'jsdom',

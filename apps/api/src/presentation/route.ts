@@ -35,11 +35,12 @@ export function createRouter(app: App, deps: GuardDeps) {
   }
 }
 
-/** Падает, если маршрут добавлен в обход route(). ALL — общие обработчики, а не маршруты. */
+/** Падает, если маршрут добавлен в обход route(). «ALL /*» — общий обработчик app.use(), а не маршрут. */
 export function assertAllDeclared(app: App): void {
   const known = declaredRoutes(app)
   for (const { method, path } of app.routes) {
-    if (method !== 'ALL' && !known.has(`${method} ${path}`)) throw new Error(`У маршрута ${method} ${path} не указаны роли`)
+    const name = `${method} ${path}`
+    if (name !== 'ALL /*' && !known.has(name)) throw new Error(`У маршрута ${name} не указаны роли`)
   }
 }
 

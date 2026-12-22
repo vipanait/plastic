@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -65,4 +65,22 @@ it('чужие действия закреплены по хешу коммит�
   const uses = Object.values<{ steps: { uses?: string }[] }>(ci.jobs).flatMap((job) => job.steps.flatMap((step) => step.uses ?? []))
   expect(uses.length).toBeGreaterThan(0)
   for (const action of uses) expect(action).toMatch(/@[0-9a-f]{40}$/)
+})
+
+it('сайт публикуется, только если новый API отвечает', () => {
+  const steps: { run?: string }[] = ci.jobs['deploy-api'].steps
+  expect(steps.at(-2)?.run).toContain('deploy --prebuilt --prod')
+  expect(steps.at(-1)?.run).toMatch(/curl .*--fail/)
+  expect(steps.at(-1)?.run).toContain('v1/health')
+})
+
+it.each(['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'])('без %s сайт не собирается', async (missing) => {
+  const { default: config } = await import('../apps/web/vite.config.ts')
+  const env = { VITE_SUPABASE_URL: 'https://project-ref.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'x' }
+  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, name === missing ? '' : value)
+  const run = async () => (config as (env: object) => unknown)({ command: 'build', mode: 'production' })
+  await expect(run()).rejects.toThrowError(missing)
+  vi.stubEnv(missing, env[missing as keyof typeof env])
+  await expect(run()).resolves.toBeDefined()
+  vi.unstubAllEnvs()
 })

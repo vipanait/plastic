@@ -69,3 +69,9 @@ it('openapi.json совпадает с кодом', async () => {
   const saved = JSON.parse(await readFile(new URL('../../openapi.json', import.meta.url), 'utf8'))
   expect(saved).toEqual(JSON.parse(JSON.stringify(openApiDocument(createApp(deps())))))
 })
+
+it('app.all() тоже не даёт добавить маршрут без ролей', () => {
+  const app = createApp(deps())
+  app.all('/v1/secret', (c) => c.text('секрет'))
+  expect(() => assertAllDeclared(app)).toThrowError('ALL /v1/secret')
+})
