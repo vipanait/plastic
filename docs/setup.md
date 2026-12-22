@@ -141,7 +141,7 @@ email сотрудников и файлы Excel фабрики.
    | `plastic` | `VITE_SUPABASE_URL` | Project URL |
    | `plastic` | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key |
 
-**Сделано 22.12.2026**, кроме `DATABASE_URL`. Сайт: `https://plastic-omega.vercel.app`, API: `https://plastic-api.vercel.app`.
+**Сделано 22.12.2026**, кроме `DATABASE_URL`. Сайт: `https://tsa-app.vercel.app`, API: `https://tsa-api.vercel.app`.
 Адреса записаны в `apps/web/vercel.json`.
 
 ## Шаг 6. Две строки подключения к базе
