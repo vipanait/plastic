@@ -8,7 +8,7 @@ type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
 const days = [listed('2026-03-09', 'partial'), listed('2026-03-07', 'full', null)]
 const open = (options: { me?: object; width?: number; list?: object; api?: Api } = {}) =>
   openSite({
-    width: options.width ?? 1280,
+    path: '/days', width: options.width ?? 1280,
     api: {
       'GET /v1/me': () => json(options.me ?? budi),
       [LIST]: () => json({ today: TODAY, first_open: '2026-03-04', days, ...options.list }),

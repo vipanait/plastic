@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DayHistory, Locale } from '@plastic/contracts'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTime } from '../../shared/dates.ts'
 import { errorKey } from '../../shared/error-key.ts'
@@ -31,6 +31,14 @@ async function load() {
 }
 onMounted(load)
 
+/** Сохранения дня и пересчёты склада вместе, от новых к старым. */
+const events = computed(() => {
+  if (!history.value) return []
+  const { changes, counts } = history.value
+  return [...changes.map((change) => ({ ...change, blocks: change.items.map((item) => ({ name: item.name, lines: lines(item) })) })),
+    ...counts.map((count) => ({ ...count, blocks: [{ name: count.name, lines: countLines(count) }] }))].sort((a, b) => b.at.localeCompare(a.at))
+})
+
 type Item = DayHistory['changes'][number]['items'][number]
 const fields = [['in', 'dayForm.in'], ['returned', 'dayForm.returned'], ['out', 'dayForm.out'], ['out_other', 'dayForm.outOther']] as const
 /** Только то, что изменилось. */
@@ -41,6 +49,12 @@ function lines({ before, after, confirmed }: Item): string[] {
   const manual = before.in_is_auto && !after.in_is_auto ? [`${t('dayForm.in')}: ${t('history.manual')}`] : []
   return [...numbers, ...reason, ...auto, ...manual, ...confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))]
 }
+
+function countLines({ cancelled, before, after, note }: DayHistory['counts'][number]): string[] {
+  if (cancelled) return [t('history.countCancelled', { qty: format(after) })]
+  const change = before === after ? [] : [`${t('history.count')}: ${before === null ? '' : `${format(before)} → `}${format(after)}`]
+  return [...change, ...(note ? [`${t('count.note')}: ${note}`] : [])]
+}
 </script>
 
 <template>
@@ -50,15 +64,15 @@ function lines({ before, after, confirmed }: Item): string[] {
         <LoadError v-if="error" :text="error" :busy="loading" @retry="load" />
         <LoadingState v-else-if="!history" />
         <template v-else>
-          <p v-if="history.changes.length === 0 && !history.imported">{{ $t('history.empty') }}</p>
+          <p v-if="events.length === 0 && !history.imported">{{ $t('history.empty') }}</p>
           <v-card
-            v-for="(change, index) in history.changes" :key="index" variant="outlined" class="mb-3" density="compact"
+            v-for="(change, index) in events" :key="index" variant="outlined" class="mb-3" density="compact"
             :title="change.by.name" :subtitle="`${$t(`role.${change.by.role}`)} · ${formatTime(change.at, locale as Locale)}`"
           >
             <v-card-text>
-              <div v-for="item in change.items" :key="item.product_id" class="mb-2">
+              <div v-for="item in change.blocks" :key="item.name" class="mb-2">
                 <div class="font-weight-medium text-break">{{ item.name }}</div>
-                <div v-for="line in lines(item)" :key="line">{{ line }}</div>
+                <div v-for="line in item.lines" :key="line">{{ line }}</div>
               </div>
             </v-card-text>
           </v-card>

@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { type Api, ApiError } from '../../shared/api-client.ts'
 import { errorKey } from '../../shared/error-key.ts'
 import { foldName } from '../../shared/fold-name.ts'
+import { type SectionKey, sectionKeys, sectionOf } from '../../shared/sections.ts'
 
 /** Числа в том виде, как их набрал человек. */
 export interface Draft { in: string; returned: string; out: string; outOther: string; outReason: OutReason | null; inIsAuto: boolean }
@@ -30,8 +31,6 @@ export interface Row {
   shortage: string | null
 }
 
-export const sectionKeys = ['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste'] as const
-export type SectionKey = (typeof sectionKeys)[number]
 export interface Section { key: SectionKey; rows: Row[]; filled: number }
 
 export interface Conflict { productId: string; name: string; column: Column; mine: string; minePart: string; theirs: string; theirsPart: string }
@@ -135,11 +134,10 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   const changed = computed(() => rows.value.filter((row) => row.changed))
   const dirty = computed(() => changed.value.length > 0)
 
-  const sectionOf = ({ product }: Row): SectionKey => (product.kind === 'finished' && product.line === 'pop_ice' ? 'pop_ice' : product.kind)
   const sections = computed((): Section[] => {
     const text = foldName(query.value)
     return sectionKeys.map((key) => {
-      const all = rows.value.filter((row) => sectionOf(row) === key)
+      const all = rows.value.filter((row) => sectionOf(row.product) === key)
       return {
         key, filled: all.filter((row) => row.filled).length,
         rows: all.filter((row) => (!onlyFilled.value || row.listed) && foldName(row.product.name).includes(text)),

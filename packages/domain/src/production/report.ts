@@ -16,10 +16,12 @@ export interface StockDay {
   /** Остаток по расчёту, без пересчёта этого дня. */
   expected: string
   count: string | null
-  /** Насколько пересчёт отличается от расчёта. */
   difference: string | null
   closing: string
 }
+
+/** Насколько пересчёт отличается от расчёта. */
+export const countDifference = (expected: string, qty: string): string => new Decimal(qty).minus(expected).toFixed()
 
 /** Остаток по дням, в которые что-то произошло. Формула та же, что у balanceAt. */
 export function stockDays(opening: string, movements: readonly Movement[], counts: readonly StockCount[]): StockDay[] {
@@ -32,7 +34,7 @@ export function stockDays(opening: string, movements: readonly Movement[], count
     const expected = balance.plus(income).minus(out)
     const count = counted.get(date) ?? null
     balance = count === null ? expected : new Decimal(count)
-    return { date, in: income, out, expected: expected.toFixed(), count, difference: count === null ? null : balance.minus(expected).toFixed(), closing: balance.toFixed() }
+    return { date, in: income, out, expected: expected.toFixed(), count, difference: count === null ? null : countDifference(expected.toFixed(), count), closing: balance.toFixed() }
   })
 }
 

@@ -49,6 +49,7 @@ export async function openSite(options: {
   const handlers: Record<string, Handler> = {
     'GET /v1/me': () => json(dewi),
     'GET /v1/days': () => json({ today: '2026-03-10', first_open: null, days: [] }),
+    'GET /v1/reports/day': () => json({ date: '2026-03-10', today: '2026-03-10', updated_at: null, updated_by: null, products: [], processing: [] }),
     ...options.api,
   }
   const fetch = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {

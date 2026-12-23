@@ -12,7 +12,9 @@
     "back": "Back to the list",
     "products": "Products",
     "mainMenu": "Main menu",
-    "days": "Days"
+    "days": "Days",
+    "dayReport": "Day report",
+    "monthReport": "Month report"
   },
   "users": {
     "addLong": "Add user",
@@ -148,7 +150,9 @@
     "productAdded": "Item added",
     "productHidden": "Item hidden",
     "productShown": "Item is back in the form",
-    "daySaved": "Day saved"
+    "daySaved": "Day saved",
+    "countSaved": "Balance corrected",
+    "countCancelled": "Correction cancelled"
   },
   "error": {
     "INVALID_NAME": "Enter a name",
@@ -277,6 +281,77 @@
     "imported": "From Excel: it is not known who entered this data in the file.",
     "auto": "calculated by the system",
     "confirmed": "Confirmed: {what}",
-    "manual": "entered by hand"
+    "manual": "entered by hand",
+    "count": "Counted balance",
+    "countCancelled": "Correction cancelled: {qty}"
+  },
+  "report": {
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "openForm": "Open the day form",
+    "empty": "No data for this day",
+    "taken": "Semi-finished used",
+    "produced": "Finished produced",
+    "loss": "Loss",
+    "line": "Line",
+    "processing": "Processing losses",
+    "expected": "Calculated balance",
+    "countNote": "Stock count: {qty}, calculated {expected}, difference {difference}",
+    "initialNote": "Starting balance: {qty}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "Month",
+    "year": "Year",
+    "totals": "Totals",
+    "byDays": "By day",
+    "quantity": "Quantity",
+    "kg": "Kg",
+    "packs": "{n} packs",
+    "total": "Total",
+    "nothing": "No data",
+    "sizeCode": "Size code",
+    "sizeCodes": "Balances by size code",
+    "counts": "Balance corrections",
+    "date": "Date",
+    "initialCount": "Starting balances entered: {n}",
+    "section": "Table",
+    "measure": "Show"
+  },
+  "total": {
+    "production": "Production",
+    "usage": "Used in production",
+    "purchase": "Purchases",
+    "sales": "Sales",
+    "waste_shipped": "Waste shipped",
+    "returned": "Returned by buyers",
+    "out_other": "Other out"
+  },
+  "lemTotal": {
+    "produced": "Produced",
+    "sold": "Sold",
+    "to_pp_pack": "Moved to PP PACK",
+    "out_other": "Other out",
+    "closing": "Closing balance"
+  },
+  "count": {
+    "open": "Correct balance",
+    "title": "Correct balance",
+    "product": "Item",
+    "actual": "Actual balance",
+    "difference": "Difference",
+    "note": "Note",
+    "hint": "Balance at the end of that day. Later days are counted from it.",
+    "cancel": "Cancel this correction",
+    "cancelTitle": "Cancel this correction?",
+    "cancelText": "The balance goes back to the calculated one. The correction stays in the history.",
+    "chooseProduct": "Choose an item"
+  },
+  "export": {
+    "open": "Download Excel",
+    "text": "One file: every day by month, totals and balance corrections.",
+    "from": "From",
+    "to": "To",
+    "download": "Download",
+    "wrongPeriod": "Choose a period of up to 366 days, not after today."
   }
 }

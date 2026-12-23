@@ -147,7 +147,7 @@ it('оба изменили одно число: видно чужое, выбо
 it('уход с несохранёнными числами спрашивает, после сохранения — нет', async () => {
   const site = await open([item('BIJI')])
   await click(button('Back to the list'))
-  expect(site.path()).toBe('/')
+  expect(site.path()).toBe('/days')
   await site.router.push(`/days/${TODAY}`)
   await flushPromises()
   await type(field('BIJI: In'), '4')
@@ -158,7 +158,7 @@ it('уход с несохранёнными числами спрашивает
   expect(field('BIJI: In').value).toBe('4')
   await click(button('Back to the list'))
   await click(button('Leave'))
-  expect(site.path()).toBe('/')
+  expect(site.path()).toBe('/days')
 })
 
 it('закрытие вкладки с несохранёнными числами предупреждает', async () => {
@@ -188,7 +188,7 @@ it.each([1280, 390])('история дня: кто, роль и что было
     width, me: dewi,
     api: {
       [HISTORY]: () => json({
-        imported: true,
+        imported: true, counts: [],
         changes: [
           { at: '2026-03-10T07:20:00.000Z', by: { name: 'Dewi', role: 'admin' }, items: [
             { product_id: biji.id, name: 'BIJI', before: { ...zero, in: '7', out: '25' }, after: { ...zero, in: '7', out: '250', out_other: '10', out_reason: 'defect' }, confirmed: ['UNUSUALLY_LARGE'] },
@@ -212,7 +212,7 @@ it.each([1280, 390])('история дня: кто, роль и что было
 
 it('история одной позиции открывается из «Подробнее»; пустая так и говорит', async () => {
   const biji = item('BIJI')
-  const site = await open([biji], { api: { [`${HISTORY}?product_id=${biji.id}`]: () => json({ imported: false, changes: [] }) } })
+  const site = await open([biji], { api: { [`${HISTORY}?product_id=${biji.id}`]: () => json({ imported: false, counts: [], changes: [] }) } })
   await click(button('BIJI: Details'))
   await click(button('History', dialog()))
   expect(site.calls.at(-1)!.path).toContain(`product_id=${biji.id}`)
@@ -292,12 +292,12 @@ it('на телефоне после повтора загрузки первы�
 
 it('несуществующая дата в адресе ведёт к списку дней', async () => {
   const site = await openSite({ path: '/days/2026-13-45' })
-  expect(site.path()).toBe('/')
+  expect(site.path()).toBe('/days')
 })
 
 it('в истории видно, что автоматический приход заменили вручную тем же числом', async () => {
   const pack = item('PP PACK', { is_pp_pack: true })
-  await open([pack], { api: { [HISTORY]: () => json({ imported: false, changes: [{ at: '2026-03-10T07:20:00.000Z', by: { name: 'Budi', role: 'worker' }, items: [
+  await open([pack], { api: { [HISTORY]: () => json({ imported: false, counts: [], changes: [{ at: '2026-03-10T07:20:00.000Z', by: { name: 'Budi', role: 'worker' }, items: [
     { product_id: pack.id, name: 'PP PACK', before: { ...zero, in: '40', in_is_auto: true }, after: { ...zero, in: '40' }, confirmed: [] },
   ] }] }) } })
   await click(button('History'))

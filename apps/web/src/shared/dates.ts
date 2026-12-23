@@ -4,6 +4,10 @@ import type { Locale } from '@plastic/contracts'
 export const formatDay = (date: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date))
 
+/** Короткая запись дня: «2 Mar 2026». */
+export const formatShortDay = (date: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))
+
 export const formatTime = (moment: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(moment))
 

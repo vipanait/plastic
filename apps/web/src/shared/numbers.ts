@@ -5,3 +5,9 @@ export function useQuantity() {
   const { n } = useI18n()
   return (value: string): string => n(Number(value), { maximumFractionDigits: 2 })
 }
+
+/** Разница со знаком: «+5» или «-5». */
+export function useDifference() {
+  const { n } = useI18n()
+  return (value: string): string => n(Number(value), { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+}

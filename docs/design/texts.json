@@ -753,5 +753,330 @@
     "ru": "Это исправление уже отменено.",
     "id": "Koreksi ini sudah dibatalkan.",
     "en": "This correction has already been cancelled."
+  },
+  "nav.dayReport": {
+    "ru": "Отчёт за день",
+    "id": "Laporan harian",
+    "en": "Day report"
+  },
+  "nav.monthReport": {
+    "ru": "Отчёт за месяц",
+    "id": "Laporan bulanan",
+    "en": "Month report"
+  },
+  "report.previousDay": {
+    "ru": "Предыдущий день",
+    "id": "Hari sebelumnya",
+    "en": "Previous day"
+  },
+  "report.nextDay": {
+    "ru": "Следующий день",
+    "id": "Hari berikutnya",
+    "en": "Next day"
+  },
+  "report.openForm": {
+    "ru": "Открыть форму дня",
+    "id": "Buka formulir hari ini",
+    "en": "Open the day form"
+  },
+  "report.empty": {
+    "ru": "За этот день данных нет",
+    "id": "Tidak ada data untuk hari ini",
+    "en": "No data for this day"
+  },
+  "report.taken": {
+    "ru": "Взято заготовок",
+    "id": "Setengah jadi dipakai",
+    "en": "Semi-finished used"
+  },
+  "report.produced": {
+    "ru": "Получено готового",
+    "id": "Barang jadi dihasilkan",
+    "en": "Finished produced"
+  },
+  "report.loss": {
+    "ru": "Потери",
+    "id": "Susut",
+    "en": "Loss"
+  },
+  "report.line": {
+    "ru": "Линия",
+    "id": "Lini",
+    "en": "Line"
+  },
+  "report.processing": {
+    "ru": "Потери при переработке",
+    "id": "Susut pengolahan",
+    "en": "Processing losses"
+  },
+  "report.expected": {
+    "ru": "Остаток по расчёту",
+    "id": "Saldo menurut perhitungan",
+    "en": "Calculated balance"
+  },
+  "report.countNote": {
+    "ru": "Пересчёт: {qty}, по расчёту {expected}, разница {difference}",
+    "id": "Hasil hitung: {qty}, perhitungan {expected}, selisih {difference}",
+    "en": "Stock count: {qty}, calculated {expected}, difference {difference}"
+  },
+  "report.initialNote": {
+    "ru": "Начальный остаток: {qty}",
+    "id": "Saldo pertama: {qty}",
+    "en": "Starting balance: {qty}"
+  },
+  "report.previousMonth": {
+    "ru": "Предыдущий месяц",
+    "id": "Bulan sebelumnya",
+    "en": "Previous month"
+  },
+  "report.nextMonth": {
+    "ru": "Следующий месяц",
+    "id": "Bulan berikutnya",
+    "en": "Next month"
+  },
+  "report.month": {
+    "ru": "Месяц",
+    "id": "Bulan",
+    "en": "Month"
+  },
+  "report.year": {
+    "ru": "Год",
+    "id": "Tahun",
+    "en": "Year"
+  },
+  "report.totals": {
+    "ru": "Итоги",
+    "id": "Total",
+    "en": "Totals"
+  },
+  "report.byDays": {
+    "ru": "По дням",
+    "id": "Per hari",
+    "en": "By day"
+  },
+  "report.quantity": {
+    "ru": "Количество",
+    "id": "Jumlah",
+    "en": "Quantity"
+  },
+  "report.kg": {
+    "ru": "Кг",
+    "id": "Kg",
+    "en": "Kg"
+  },
+  "report.packs": {
+    "ru": "{n} упак.",
+    "id": "{n} kemasan",
+    "en": "{n} packs"
+  },
+  "report.total": {
+    "ru": "Всего",
+    "id": "Total",
+    "en": "Total"
+  },
+  "report.nothing": {
+    "ru": "Нет данных",
+    "id": "Tidak ada data",
+    "en": "No data"
+  },
+  "report.sizeCode": {
+    "ru": "Код размера",
+    "id": "Kode ukuran",
+    "en": "Size code"
+  },
+  "report.sizeCodes": {
+    "ru": "Остатки по кодам размеров",
+    "id": "Saldo per kode ukuran",
+    "en": "Balances by size code"
+  },
+  "report.counts": {
+    "ru": "Исправления остатка",
+    "id": "Koreksi saldo",
+    "en": "Balance corrections"
+  },
+  "report.date": {
+    "ru": "Дата",
+    "id": "Tanggal",
+    "en": "Date"
+  },
+  "report.initialCount": {
+    "ru": "Начальные остатки, внесено: {n}",
+    "id": "Saldo pertama yang dimasukkan: {n}",
+    "en": "Starting balances entered: {n}"
+  },
+  "report.section": {
+    "ru": "Таблица",
+    "id": "Tabel",
+    "en": "Table"
+  },
+  "report.measure": {
+    "ru": "Что показать",
+    "id": "Tampilkan",
+    "en": "Show"
+  },
+  "total.production": {
+    "ru": "Производство",
+    "id": "Produksi",
+    "en": "Production"
+  },
+  "total.usage": {
+    "ru": "Расход в производство",
+    "id": "Pemakaian",
+    "en": "Used in production"
+  },
+  "total.purchase": {
+    "ru": "Закупка",
+    "id": "Pembelian",
+    "en": "Purchases"
+  },
+  "total.sales": {
+    "ru": "Продажи",
+    "id": "Penjualan",
+    "en": "Sales"
+  },
+  "total.waste_shipped": {
+    "ru": "Отгрузка отходов",
+    "id": "Pengiriman limbah",
+    "en": "Waste shipped"
+  },
+  "total.returned": {
+    "ru": "Возвраты покупателей",
+    "id": "Retur pembeli",
+    "en": "Returned by buyers"
+  },
+  "total.out_other": {
+    "ru": "Другой расход",
+    "id": "Keluar lainnya",
+    "en": "Other out"
+  },
+  "lemTotal.produced": {
+    "ru": "Произведено",
+    "id": "Produksi",
+    "en": "Produced"
+  },
+  "lemTotal.sold": {
+    "ru": "Продано",
+    "id": "Penjualan",
+    "en": "Sold"
+  },
+  "lemTotal.to_pp_pack": {
+    "ru": "Передано в PP PACK",
+    "id": "Dipindahkan ke PP PACK",
+    "en": "Moved to PP PACK"
+  },
+  "lemTotal.out_other": {
+    "ru": "Другой расход",
+    "id": "Keluar lainnya",
+    "en": "Other out"
+  },
+  "lemTotal.closing": {
+    "ru": "Остаток на конец",
+    "id": "Saldo akhir",
+    "en": "Closing balance"
+  },
+  "count.open": {
+    "ru": "Исправить остаток",
+    "id": "Koreksi saldo",
+    "en": "Correct balance"
+  },
+  "count.title": {
+    "ru": "Исправление остатка",
+    "id": "Koreksi saldo",
+    "en": "Correct balance"
+  },
+  "count.product": {
+    "ru": "Позиция",
+    "id": "Barang",
+    "en": "Item"
+  },
+  "count.actual": {
+    "ru": "Остаток по факту",
+    "id": "Saldo sebenarnya",
+    "en": "Actual balance"
+  },
+  "count.difference": {
+    "ru": "Разница",
+    "id": "Selisih",
+    "en": "Difference"
+  },
+  "count.note": {
+    "ru": "Примечание",
+    "id": "Catatan",
+    "en": "Note"
+  },
+  "count.hint": {
+    "ru": "Остаток на конец этого дня. Следующие дни считаются от него.",
+    "id": "Saldo pada akhir hari tersebut. Hari berikutnya dihitung dari saldo ini.",
+    "en": "Balance at the end of that day. Later days are counted from it."
+  },
+  "count.cancel": {
+    "ru": "Отменить исправление",
+    "id": "Batalkan koreksi",
+    "en": "Cancel this correction"
+  },
+  "count.cancelTitle": {
+    "ru": "Отменить исправление?",
+    "id": "Batalkan koreksi?",
+    "en": "Cancel this correction?"
+  },
+  "count.cancelText": {
+    "ru": "Остаток снова будет по расчёту. Исправление останется в истории.",
+    "id": "Saldo kembali mengikuti perhitungan. Koreksi tetap ada di riwayat.",
+    "en": "The balance goes back to the calculated one. The correction stays in the history."
+  },
+  "count.chooseProduct": {
+    "ru": "Выберите позицию",
+    "id": "Pilih barang",
+    "en": "Choose an item"
+  },
+  "history.count": {
+    "ru": "Остаток по пересчёту",
+    "id": "Saldo hasil hitung",
+    "en": "Counted balance"
+  },
+  "history.countCancelled": {
+    "ru": "Исправление отменено: {qty}",
+    "id": "Koreksi dibatalkan: {qty}",
+    "en": "Correction cancelled: {qty}"
+  },
+  "toast.countSaved": {
+    "ru": "Остаток исправлен",
+    "id": "Saldo dikoreksi",
+    "en": "Balance corrected"
+  },
+  "toast.countCancelled": {
+    "ru": "Исправление отменено",
+    "id": "Koreksi dibatalkan",
+    "en": "Correction cancelled"
+  },
+  "export.open": {
+    "ru": "Скачать Excel",
+    "id": "Unduh Excel",
+    "en": "Download Excel"
+  },
+  "export.text": {
+    "ru": "Один файл: каждый день по месяцам, итоги и исправления остатка.",
+    "id": "Satu file: data harian per bulan, total, dan koreksi saldo.",
+    "en": "One file: every day by month, totals and balance corrections."
+  },
+  "export.from": {
+    "ru": "С какой даты",
+    "id": "Dari tanggal",
+    "en": "From"
+  },
+  "export.to": {
+    "ru": "По какую дату",
+    "id": "Sampai tanggal",
+    "en": "To"
+  },
+  "export.download": {
+    "ru": "Скачать",
+    "id": "Unduh",
+    "en": "Download"
+  },
+  "export.wrongPeriod": {
+    "ru": "Выберите период до 366 дней, не позже сегодняшнего дня.",
+    "id": "Pilih periode hingga 366 hari, tidak melewati hari ini.",
+    "en": "Choose a period of up to 366 days, not after today."
   }
 }
