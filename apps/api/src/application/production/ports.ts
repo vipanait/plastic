@@ -1,5 +1,6 @@
 import type { Product } from '@plastic/domain'
 import type { Actor } from '../access/ports.ts'
+import type { DayRepository } from './day-ports.ts'
 
 export type ProductionAuditAction = 'product.added' | 'product.updated'
 
@@ -28,5 +29,5 @@ export interface ProductRepository {
 
 /** Всё внутри work сохраняется целиком или не сохраняется совсем. */
 export interface ProductionUnitOfWork {
-  run<T>(work: (tx: { products: ProductRepository; audit: ProductionAuditLog }) => Promise<T>): Promise<T>
+  run<T>(work: (tx: { products: ProductRepository; days: DayRepository; audit: ProductionAuditLog }) => Promise<T>): Promise<T>
 }
