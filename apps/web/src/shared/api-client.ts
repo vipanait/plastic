@@ -1,4 +1,4 @@
-import type { AddMember, ApiErrorBody, ErrorCode, Locale, Me, Member, UpdateMember } from '@plastic/contracts'
+import type { AddMember, AddProduct, ApiErrorBody, ErrorCode, Locale, Me, Member, Product, UpdateMember, UpdateProduct } from '@plastic/contracts'
 
 const TIMEOUT_MS = 20_000
 
@@ -65,6 +65,9 @@ export function createApi(deps: ApiDeps) {
     listMembers: async () => (await request<{ members: Member[] }>('GET', '/v1/members')).members,
     addMember: (body: AddMember) => request<Member>('POST', '/v1/members', body),
     updateMember: (id: string, body: UpdateMember) => request<Member>('PATCH', `/v1/members/${encodeURIComponent(id)}`, body),
+    listProducts: async () => (await request<{ products: Product[] }>('GET', '/v1/products')).products,
+    addProduct: (body: AddProduct) => request<Product>('POST', '/v1/products', body),
+    updateProduct: (id: string, body: UpdateProduct) => request<Product>('PATCH', `/v1/products/${encodeURIComponent(id)}`, body),
   }
 }
 

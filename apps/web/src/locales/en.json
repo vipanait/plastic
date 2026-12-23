@@ -8,10 +8,11 @@
     "users": "Users",
     "signOut": "Sign out",
     "language": "Language",
-    "adminMenu": "Administrator menu",
     "menu": "Menu",
     "closeMenu": "Close menu",
-    "back": "Back to the list"
+    "back": "Back to the list",
+    "products": "Products",
+    "mainMenu": "Main menu"
   },
   "users": {
     "addLong": "Add user",
@@ -28,6 +29,57 @@
     "edit": "Edit",
     "block": "Block",
     "unblock": "Unblock"
+  },
+  "products": {
+    "add": "Add",
+    "addLong": "Add item",
+    "search": "Search",
+    "searchPlaceholder": "Name or size, for example 10X20",
+    "kindFilter": "Filter by section",
+    "allKinds": "All sections",
+    "showHidden": "Show hidden",
+    "emptyTitle": "Nothing found",
+    "emptyText": "Check the name, or reset the filters.",
+    "reset": "Reset",
+    "edit": "Edit",
+    "hide": "Hide",
+    "show": "Bring back",
+    "hidden": "Hidden",
+    "code": "Code {code}",
+    "pages": "Pages"
+  },
+  "kind": {
+    "lem": "Mesin Lem sizes",
+    "raw": "Raw material",
+    "semi": "Semi-finished",
+    "finished": "Finished goods",
+    "waste": "Waste"
+  },
+  "line": {
+    "flexible": "Flexible",
+    "warna": "Warna",
+    "pop_ice": "Pop Ice",
+    "none": "Not used in processing"
+  },
+  "unit": {
+    "kg": "Kilograms",
+    "pack": "Packs",
+    "packWeight": "Packs of {kg} kg"
+  },
+  "productForm": {
+    "addTitle": "New item",
+    "editTitle": "Edit item",
+    "kind": "Section",
+    "name": "Name",
+    "size": "Size",
+    "sizeHint": "Width X height, for example 10X20X0.8 L",
+    "sizeResult": "{name}, code {code}",
+    "line": "Processing line",
+    "lineRequired": "Choose a line, or “Not used in processing”",
+    "unit": "Counted in",
+    "weight": "Kilograms in one pack",
+    "locked": "This item already has records. The section, line, unit and weight can no longer be changed: past reports would change too. For a new weight, add a new item.",
+    "newHint": "The item appears in the daily form right away."
   },
   "role": {
     "worker": "Worker",
@@ -96,7 +148,10 @@
     "unblocked": "User unblocked",
     "blocked": "User blocked",
     "saved": "Changes saved",
-    "added": "User added"
+    "added": "User added",
+    "productAdded": "Item added",
+    "productHidden": "Item hidden",
+    "productShown": "Item is back in the form"
   },
   "error": {
     "INVALID_NAME": "Enter a name",
@@ -114,6 +169,7 @@
     "PRODUCT_ALREADY_EXISTS": "An item with this name already exists. It may be hidden.",
     "PRODUCT_HAS_ENTRIES": "This item already has records, so this cannot be changed. Add a new item instead.",
     "PRODUCT_HAS_BALANCE": "This item still has a balance. It can be hidden when the balance is zero.",
+    "PP_PACK_REQUIRED": "This item cannot be hidden: its incoming amount is calculated from the L sizes.",
     "FORBIDDEN": "You do not have permission.",
     "VALIDATION_FAILED": "Check the fields.",
     "NETWORK": "Cannot reach the server. Check your internet and try again.",

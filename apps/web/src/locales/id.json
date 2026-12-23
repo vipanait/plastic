@@ -8,10 +8,11 @@
     "users": "Pengguna",
     "signOut": "Keluar",
     "language": "Bahasa",
-    "adminMenu": "Menu administrator",
     "menu": "Menu",
     "closeMenu": "Tutup menu",
-    "back": "Kembali ke daftar"
+    "back": "Kembali ke daftar",
+    "products": "Barang",
+    "mainMenu": "Menu utama"
   },
   "users": {
     "addLong": "Tambah pengguna",
@@ -28,6 +29,57 @@
     "edit": "Ubah",
     "block": "Blokir",
     "unblock": "Buka blokir"
+  },
+  "products": {
+    "add": "Tambah",
+    "addLong": "Tambah barang",
+    "search": "Cari",
+    "searchPlaceholder": "Nama atau ukuran, misalnya 10X20",
+    "kindFilter": "Filter bagian",
+    "allKinds": "Semua bagian",
+    "showHidden": "Tampilkan yang disembunyikan",
+    "emptyTitle": "Tidak ditemukan",
+    "emptyText": "Periksa nama, atau atur ulang filter.",
+    "reset": "Atur ulang",
+    "edit": "Ubah",
+    "hide": "Sembunyikan",
+    "show": "Tampilkan kembali",
+    "hidden": "Disembunyikan",
+    "code": "Kode {code}",
+    "pages": "Halaman"
+  },
+  "kind": {
+    "lem": "Ukuran Mesin Lem",
+    "raw": "Bahan baku",
+    "semi": "Setengah jadi",
+    "finished": "Barang jadi",
+    "waste": "Limbah"
+  },
+  "line": {
+    "flexible": "Flexible",
+    "warna": "Warna",
+    "pop_ice": "Pop Ice",
+    "none": "Tidak ikut pengolahan"
+  },
+  "unit": {
+    "kg": "Kilogram",
+    "pack": "Kemasan",
+    "packWeight": "Kemasan {kg} kg"
+  },
+  "productForm": {
+    "addTitle": "Barang baru",
+    "editTitle": "Ubah barang",
+    "kind": "Bagian",
+    "name": "Nama",
+    "size": "Ukuran",
+    "sizeHint": "Lebar X tinggi, misalnya 10X20X0.8 L",
+    "sizeResult": "{name}, kode {code}",
+    "line": "Jalur pengolahan",
+    "lineRequired": "Pilih jalur, atau “Tidak ikut pengolahan”",
+    "unit": "Dihitung dalam",
+    "weight": "Kilogram per kemasan",
+    "locked": "Barang ini sudah memiliki catatan. Bagian, jalur, satuan, dan berat tidak dapat diubah lagi karena laporan lama akan ikut berubah. Untuk berat baru, tambahkan barang baru.",
+    "newHint": "Barang langsung muncul di formulir harian."
   },
   "role": {
     "worker": "Karyawan",
@@ -96,7 +148,10 @@
     "unblocked": "Blokir pengguna dibuka",
     "blocked": "Pengguna diblokir",
     "saved": "Perubahan disimpan",
-    "added": "Pengguna ditambahkan"
+    "added": "Pengguna ditambahkan",
+    "productAdded": "Barang ditambahkan",
+    "productHidden": "Barang disembunyikan",
+    "productShown": "Barang kembali ke formulir"
   },
   "error": {
     "INVALID_NAME": "Masukkan nama",
@@ -114,6 +169,7 @@
     "PRODUCT_ALREADY_EXISTS": "Barang dengan nama ini sudah ada. Mungkin sedang disembunyikan.",
     "PRODUCT_HAS_ENTRIES": "Barang ini sudah memiliki catatan, jadi bagian ini tidak dapat diubah. Tambahkan barang baru.",
     "PRODUCT_HAS_BALANCE": "Barang ini masih memiliki saldo. Barang dapat disembunyikan jika saldonya nol.",
+    "PP_PACK_REQUIRED": "Barang ini tidak dapat disembunyikan: jumlah masuknya dihitung dari ukuran L.",
     "FORBIDDEN": "Anda tidak memiliki izin.",
     "VALIDATION_FAILED": "Periksa kembali isian Anda.",
     "NETWORK": "Tidak dapat terhubung ke server. Periksa internet dan coba lagi.",
