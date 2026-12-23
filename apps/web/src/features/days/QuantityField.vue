@@ -2,11 +2,13 @@
 import { parseQuantity } from '@plastic/domain'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
 import { useQuantity } from '../../shared/numbers.ts'
 
 const props = defineProps<{ label: string; title?: string; hint?: string; wrong?: boolean | undefined; warnings?: string[]; busy?: boolean; steps?: boolean }>()
 const text = defineModel<string>({ required: true })
 const { t } = useI18n()
+const { mobile } = useDisplay()
 const format = useQuantity()
 const STEP = 25
 
@@ -29,13 +31,13 @@ const select = (event: FocusEvent) => (event.target as HTMLInputElement).select(
 
 <template>
   <div class="d-flex align-start ga-2">
-    <v-btn v-if="steps" variant="tonal" min-width="56" class="px-0" :disabled="busy" :aria-label="t('dayForm.minus', { column: label })" @click="step(-STEP)">−{{ STEP }}</v-btn>
+    <v-btn v-if="steps" variant="tonal" min-width="56" height="48" class="px-0" :disabled="busy" :aria-label="t('dayForm.minus', { column: label })" @click="step(-STEP)">−{{ STEP }}</v-btn>
     <v-text-field
-      v-model="text" type="text" inputmode="decimal" autocomplete="off" variant="outlined" density="compact" hide-details="auto" placeholder="0"
+      v-model="text" type="text" inputmode="decimal" autocomplete="off" variant="outlined" :density="mobile ? 'comfortable' : 'compact'" hide-details="auto" placeholder="0"
       :label="title" :aria-label="label" :hint="hint" :persistent-hint="Boolean(hint)" :disabled="busy" :error-messages="wrong ? t('error.INVALID_QUANTITY') : []" :messages="messages"
       :base-color="messages.length > 0 ? 'warning' : undefined" :color="messages.length > 0 ? 'warning' : undefined"
       @blur="settle" @focus="select"
     />
-    <v-btn v-if="steps" variant="tonal" min-width="56" class="px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>
+    <v-btn v-if="steps" variant="tonal" min-width="56" height="48" class="px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>
   </div>
 </template>

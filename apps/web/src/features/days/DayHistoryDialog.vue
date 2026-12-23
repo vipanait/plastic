@@ -38,7 +38,8 @@ function lines({ before, after, confirmed }: Item): string[] {
   const numbers = fields.filter(([field]) => before[field] !== after[field]).map(([field, label]) => `${t(label)}: ${format(before[field])} → ${format(after[field])}`)
   const reason = after.out_reason && after.out_reason !== before.out_reason ? [`${t('dayForm.reason')}: ${t(`outReason.${after.out_reason}`)}`] : []
   const auto = after.in_is_auto && (before.in !== after.in || !before.in_is_auto) ? [`${t('dayForm.in')}: ${t('history.auto')}`] : []
-  return [...numbers, ...reason, ...auto, ...confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))]
+  const manual = before.in_is_auto && !after.in_is_auto ? [`${t('dayForm.in')}: ${t('history.manual')}`] : []
+  return [...numbers, ...reason, ...auto, ...manual, ...confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))]
 }
 </script>
 

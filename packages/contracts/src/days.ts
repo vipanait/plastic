@@ -5,12 +5,14 @@ import { productKindSchema, productLineSchema, productStatusSchema, productUnitS
 
 export const dayStatusSchema = z.enum(['full', 'partial', 'empty'])
 export const outReasonSchema = z.enum(['longsong', 'remelt', 'defect', 'other'])
-export const dayParamsSchema = z.object({ date: z.iso.date() })
+/** Раньше фабрика дней не ведёт, а год 0000 база не принимает. */
+const requestedDate = z.iso.date().refine((date) => date >= '2000-01-01')
+export const dayParamsSchema = z.object({ date: requestedDate })
 
 const MAX_PERIOD_DAYS = 62
 /** Без параметров — последние 7 дней. */
 export const dayPeriodSchema = z
-  .object({ from: z.iso.date().optional(), to: z.iso.date().optional() })
+  .object({ from: requestedDate.optional(), to: requestedDate.optional() })
   .refine(({ from, to }) => (from === undefined) === (to === undefined), { path: ['from'] })
   .refine(({ from, to }) => {
     if (!from || !to) return true

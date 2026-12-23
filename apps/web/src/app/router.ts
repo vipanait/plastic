@@ -1,4 +1,5 @@
 import type { Role } from '@plastic/contracts'
+import { isWorkDate } from '@plastic/domain'
 import { createRouter, type RouterHistory } from 'vue-router'
 import CallbackPage from '../features/auth/CallbackPage.vue'
 import DeniedPage from '../features/auth/DeniedPage.vue'
@@ -31,7 +32,10 @@ export const createPages = (history: RouterHistory) =>
       // Адрес указан в настройках входа Google.
       { path: '/privacy', component: PrivacyPage, meta: { public: true } },
       { path: '/', component: DaysPage },
-      { path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, props: true, meta: { title: 'nav.days' } },
+      {
+        path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, props: true, meta: { title: 'nav.days' },
+        beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/',
+      },
       { path: '/users', component: UsersPage, meta: { roles: ['admin'], title: 'nav.users' } },
       { path: '/products', component: ProductsPage, meta: { roles: ['admin'], title: 'nav.products' } },
       { path: '/:rest(.*)', redirect: '/' },

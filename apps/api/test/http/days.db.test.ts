@@ -132,6 +132,7 @@ describe('день', () => {
   it.each([
     ['2026-03-03', () => worker, failure(403, 'DAY_CLOSED')],
     ['2026-03-11', () => boss, failure(400, 'DATE_IN_FUTURE')],
+    ['0000-01-01', () => boss, { status: 400, body: { error: { code: 'VALIDATION_FAILED', fields: ['date'] } } }],
     ['2026-02-30', () => boss, { status: 400, body: { error: { code: 'VALIDATION_FAILED', fields: ['date'] } } }],
   ])('день %s недоступен', async (date, user, expected) => {
     expect(await get(`/v1/days/${date}`, user())).toEqual(expected)

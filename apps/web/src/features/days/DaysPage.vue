@@ -8,6 +8,7 @@ import { useDisplay } from 'vuetify'
 import { formatDay, formatTime } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
+import { whenShown } from '../../shared/when-shown.ts'
 import { useSession } from '../auth/session.ts'
 import DayPickerDialog from './DayPickerDialog.vue'
 import DayStatusChip from './DayStatusChip.vue'
@@ -19,6 +20,8 @@ const { mobile } = useDisplay()
 const { api } = useSession()
 const { list, recent, loading, error, load } = useDays(api)
 onMounted(load)
+// Вкладка могла остаться открытой со вчера: тогда «Сегодня» уже другой день.
+whenShown(load)
 
 const today = computed(() => recent.value[0])
 const day = (date: string) => formatDay(date, locale.value as Locale)

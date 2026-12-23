@@ -233,7 +233,8 @@
     "outOther": "Other out",
     "outOtherHint": "Part of Out: not a sale and not production",
     "reason": "Reason",
-    "done": "Done"
+    "done": "Done",
+    "notToday": "Not today"
   },
   "outReason": {
     "longsong": "Longsong",
@@ -263,7 +264,9 @@
   "leave": {
     "title": "Leave without saving?",
     "text": "The numbers you entered will be lost.",
-    "confirm": "Leave"
+    "confirm": "Leave",
+    "expiredTitle": "Sign in again",
+    "expiredText": "Your sign-in has expired and the numbers are not saved. To keep them, press Cancel, sign in in a new tab, then come back here and save again."
   },
   "history": {
     "open": "History",
@@ -271,6 +274,7 @@
     "empty": "No changes yet",
     "imported": "From Excel: it is not known who entered this data in the file.",
     "auto": "calculated by the system",
-    "confirmed": "Confirmed: {what}"
+    "confirmed": "Confirmed: {what}",
+    "manual": "entered by hand"
   }
 }

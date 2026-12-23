@@ -57,6 +57,13 @@ const columnFields = { in: ['in', 'returned', 'inIsAuto'], out: ['out', 'outOthe
 const partField = { in: 'returned', out: 'outOther' } as const
 const pick = (draft: Draft, column: Column): Partial<Draft> => Object.fromEntries(columnFields[column].map((field) => [field, draft[field]]))
 
+/** «1,5» и «1.5» — одно число: язык могли сменить во время ввода. */
+function sameField(field: keyof Draft, a: Draft, b: Draft): boolean {
+  if (field === 'in' && a.inIsAuto && b.inIsAuto) return true
+  if (field === 'inIsAuto' || field === 'outReason') return a[field] === b[field]
+  return a[field] === b[field] || (readable(a[field]) && readable(b[field]) && read(a[field]) === read(b[field]))
+}
+
 /** Форма одного дня: введённые числа живут здесь, пока их не сохранят. */
 export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, format: (value: string) => string) {
   const day = ref<Day | null>(null)
@@ -215,7 +222,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
       const now = toDraft(stored(product))
       const draft = { ...mine }
       for (const column of ['in', 'out'] as const) {
-        const same = (a: Draft, b: Draft) => columnFields[column].every((field) => a[field] === b[field] || (field === 'in' && a.inIsAuto && b.inIsAuto))
+        const same = (a: Draft, b: Draft) => columnFields[column].every((field) => sameField(field, a, b))
         if (same(now, before) || same(now, mine)) continue
         if (same(mine, before)) Object.assign(draft, pick(now, column))
         else {
@@ -229,6 +236,8 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
     day.value = fresh
     drafts.value = next
     conflicts.value = found
+    // Подтверждали прежний день. Если вопрос остался, сервер задаст его снова.
+    confirmed.value = []
   }
 
   return {

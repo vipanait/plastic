@@ -90,3 +90,12 @@ it('не загрузилось: причина и повтор', async () => {
   await click(button('Try again'))
   expect(rows()).toHaveLength(6)
 })
+
+it('вернулись к открытой вкладке на следующий день: «Сегодня» обновляется', async () => {
+  const site = await open()
+  site.handlers[LIST] = () => json({ today: '2026-03-11', first_open: '2026-03-05', days })
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  expect(text()).toContain('Wednesday, March 11, 2026')
+  expect(rows()[0]).toContain('Tuesday, March 10, 2026')
+})

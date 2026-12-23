@@ -233,7 +233,8 @@
     "outOther": "Keluar lainnya",
     "outOtherHint": "Bagian dari Keluar: bukan penjualan atau produksi",
     "reason": "Alasan",
-    "done": "Selesai"
+    "done": "Selesai",
+    "notToday": "Bukan hari ini"
   },
   "outReason": {
     "longsong": "Longsong",
@@ -263,7 +264,9 @@
   "leave": {
     "title": "Keluar tanpa menyimpan?",
     "text": "Angka yang diisi akan hilang.",
-    "confirm": "Keluar"
+    "confirm": "Keluar",
+    "expiredTitle": "Masuk lagi",
+    "expiredText": "Sesi Anda sudah berakhir dan angka belum disimpan. Agar tidak hilang, tekan Batal, masuk di tab baru, lalu kembali ke sini dan simpan lagi."
   },
   "history": {
     "open": "Riwayat",
@@ -271,6 +274,7 @@
     "empty": "Belum ada perubahan",
     "imported": "Dari Excel: siapa yang mengisi data di file tidak diketahui.",
     "auto": "dihitung sistem",
-    "confirmed": "Dikonfirmasi: {what}"
+    "confirmed": "Dikonfirmasi: {what}",
+    "manual": "diisi manual"
   }
 }

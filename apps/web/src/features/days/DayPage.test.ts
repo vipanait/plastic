@@ -218,3 +218,88 @@ it('история одной позиции открывается из «По�
   expect(site.calls.at(-1)!.path).toContain(`product_id=${biji.id}`)
   expect(dialog()!.textContent).toContain('No changes yet')
 })
+
+it('выход из системы с несохранёнными числами тоже спрашивает', async () => {
+  const site = await open([item('BIJI')])
+  await type(field('BIJI: In'), '4')
+  await click(button('Sign out'))
+  expect(dialog()!.textContent).toContain('Leave without saving?')
+  await click(button('Cancel'))
+  expect(site.auth.signOut).not.toHaveBeenCalled()
+  expect(field('BIJI: In').value).toBe('4')
+  await click(button('Sign out'))
+  await click(button('Leave'))
+  expect(site.path()).toBe('/login')
+})
+
+it('вход устарел при сохранении: числа на месте, после входа в другой вкладке день сохраняется', async () => {
+  const biji = item('BIJI')
+  const site = await open([biji], { api: { [PATCH]: () => json({ error: { code: 'UNAUTHENTICATED' } }, 401) } })
+  await type(field('BIJI: In'), '4')
+  await click(button('Save'))
+  expect(dialog()!.textContent).toContain('Sign in again')
+  await click(button('Cancel'))
+  expect(site.path()).toBe(`/days/${TODAY}`)
+  expect(field('BIJI: In').value).toBe('4')
+  site.handlers[PATCH] = () => json(day([biji]))
+  await click(button('Save'))
+  expect(text()).toContain('Day saved')
+})
+
+it('доступ закрыт: форма уходит без вопроса', async () => {
+  const site = await open([item('BIJI')], { api: { [PATCH]: () => json({ error: { code: 'ACCESS_NOT_ALLOWED' } }, 403) } })
+  await type(field('BIJI: In'), '4')
+  await click(button('Save'))
+  expect(site.path()).toBe('/denied')
+})
+
+it('двойное нажатие отправляет день один раз', async () => {
+  const biji = item('BIJI')
+  const site = await open([biji], { api: { [PATCH]: () => json(day([biji])) } })
+  await type(field('BIJI: In'), '4')
+  const save = button('Save')
+  save.click()
+  save.click()
+  await flushPromises()
+  expect(sent(site)).toHaveLength(1)
+})
+
+it('переход сразу на другой день тоже спрашивает', async () => {
+  const site = await open([item('BIJI')], { api: { 'GET /v1/days/2026-03-09': () => json(day([item('OTHER')], { date: '2026-03-09' })) } })
+  await type(field('BIJI: In'), '4')
+  void site.router.push('/days/2026-03-09')
+  await flushPromises()
+  expect(dialog()!.textContent).toContain('Leave without saving?')
+  await click(button('Leave'))
+  expect(text()).toContain('Monday, March 9, 2026')
+  expect(field('OTHER: In')).toBeTruthy()
+})
+
+it('прошедший день отмечен, в том числе если полночь наступила при открытой форме', async () => {
+  await open([item('BIJI')], { api: { 'GET /v1/days': () => json({ today: '2026-03-11', first_open: null, days: [] }) } })
+  expect(text()).not.toContain('Not today')
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  expect(text()).toContain('Not today')
+})
+
+it('на телефоне после повтора загрузки первый раздел открыт', async () => {
+  const site = await open([], { width: 390, api: { [GET]: () => json({ error: { code: 'INTERNAL_ERROR' } }, 500) } })
+  site.handlers[GET] = () => json(day([item('BIJI')]))
+  await click(button('Try again'))
+  expect(field('BIJI: In')).toBeTruthy()
+})
+
+it('несуществующая дата в адресе ведёт к списку дней', async () => {
+  const site = await openSite({ path: '/days/2026-13-45' })
+  expect(site.path()).toBe('/')
+})
+
+it('в истории видно, что автоматический приход заменили вручную тем же числом', async () => {
+  const pack = item('PP PACK', { is_pp_pack: true })
+  await open([pack], { api: { [HISTORY]: () => json({ imported: false, changes: [{ at: '2026-03-10T07:20:00.000Z', by: { name: 'Budi', role: 'worker' }, items: [
+    { product_id: pack.id, name: 'PP PACK', before: { ...zero, in: '40', in_is_auto: true }, after: { ...zero, in: '40' }, confirmed: [] },
+  ] }] }) } })
+  await click(button('History'))
+  expect(dialog()!.textContent).toContain('In: entered by hand')
+})

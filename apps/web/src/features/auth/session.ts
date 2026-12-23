@@ -20,6 +20,9 @@ export interface AuthClient {
   signOut(options: { scope: 'local' }): Promise<unknown>
 }
 
+/** Почему человек уходит: сам или вход устарел. */
+export type LeaveReason = 'signOut' | 'expired'
+
 export type Session = ReturnType<typeof createSession>
 export const sessionKey: InjectionKey<Session> = Symbol('session')
 export const useSession = (): Session => inject(sessionKey)!
@@ -36,6 +39,8 @@ export function createSession(deps: {
   /** Ключ текста, если не удалось узнать, кто вошёл. */
   const loadError = ref<string | null>(null)
   const signInFailed = ref(false)
+  /** Страница с несохранёнными данными спрашивает здесь, можно ли уйти. */
+  let mayLeave: ((reason: LeaveReason) => Promise<boolean>) | null = null
 
   async function token(request: Promise<TokenAnswer>): Promise<string | null> {
     const { data, error } = await request
@@ -56,7 +61,10 @@ export function createSession(deps: {
     baseUrl: '/api',
     getToken,
     refresh: () => token(auth.refreshSession()),
-    onAccessLost: (code: AccessLost) => leave(code === 'ACCESS_NOT_ALLOWED' ? '/denied' : '/login'),
+    onAccessLost: async (code: AccessLost) => {
+      if (code === 'ACCESS_NOT_ALLOWED') return leave('/denied')
+      if (!mayLeave || (await mayLeave('expired'))) await leave('/login')
+    },
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
   })
 
@@ -104,7 +112,15 @@ export function createSession(deps: {
       return '/login'
     },
 
-    signOut: () => leave('/login'),
+    async signOut(): Promise<void> {
+      if (!mayLeave || (await mayLeave('signOut'))) await leave('/login')
+    },
+
+    /** Возвращает отмену. */
+    askBeforeLeave(ask: (reason: LeaveReason) => Promise<boolean>): () => void {
+      mayLeave = ask
+      return () => { if (mayLeave === ask) mayLeave = null }
+    },
 
     /** До входа меняет только экран, после входа сохраняет выбор в профиле. */
     async changeLocale(locale: Locale): Promise<void> {

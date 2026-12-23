@@ -220,3 +220,30 @@ it('разделы в порядке формы: Pop Ice между готово
   ]))
   expect(form.sections.value.map((section) => section.key)).toEqual(['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste'])
 })
+
+it('после чужой правки прежнее подтверждение не действует', async () => {
+  const a = item('A', { entry: entry({ in: '5' }) })
+  const { form, api, sent } = await setup(day([a]))
+  const shortage: DayIssue = { product_id: a.id, code: 'NOT_ENOUGH_STOCK' }
+  form.edit(a.id, { out: '9' })
+  api.saveDay.mockRejectedValueOnce(reject('CONFIRMATION_REQUIRED', [shortage]))
+  await form.save()
+  api.saveDay.mockRejectedValueOnce(reject('VERSION_CONFLICT', [{ product_id: a.id, code: 'VERSION_CONFLICT' }]))
+  api.getDay.mockResolvedValueOnce(day([{ ...a, entry: entry({ in: '1', version: 2 }) }]))
+  await form.confirm()
+  expect(sent()).toMatchObject({ entries: [{ in: '1', out: '9' }], confirmed: [] })
+})
+
+it('смена языка во время ввода не выглядит чужой правкой', async () => {
+  const a = item('A', { entry: entry({ in: '1.5' }) })
+  let comma = true
+  const api = { getDay: vi.fn(async () => day([a])), saveDay: vi.fn(async (_date: string, _body: SaveDay): Promise<Day> => day([a])) }
+  const form = useDay(api, TODAY, (value) => (comma ? value.replace('.', ',') : value))
+  await form.load()
+  form.edit(a.id, { out: '1' })
+  comma = false
+  api.saveDay.mockRejectedValueOnce(reject('VERSION_CONFLICT', [{ product_id: a.id, code: 'VERSION_CONFLICT' }]))
+  api.getDay.mockResolvedValueOnce(day([{ ...a, entry: entry({ in: '2', version: 2 }) }]))
+  expect(await form.save()).toBe('saved')
+  expect(api.saveDay.mock.calls.at(-1)![1].entries).toEqual([expect.objectContaining({ in: '2', out: '1' })])
+})
