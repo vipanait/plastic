@@ -3,7 +3,7 @@ import { totalKeys } from '@plastic/domain'
 import type { Workbook, Worksheet } from 'exceljs'
 import id from '../../locales/id.json'
 import type { ExportData } from './load-export.ts'
-import { datesBetween } from './months.ts'
+import { datesBetween } from './periods.ts'
 
 type Cell = string | number | null
 /** Целым числам дробный формат добавил бы лишний разделитель: «120,». */

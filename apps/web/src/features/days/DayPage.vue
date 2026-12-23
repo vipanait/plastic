@@ -96,7 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
 <template>
   <v-container>
     <div class="d-flex align-center ga-2 mb-2">
-      <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push(fromReport ? `/reports/day?date=${date}` : '/days')" />
+      <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push(fromReport ? `/reports?date=${date}` : '/days')" />
       <div class="flex-grow-1">
         <h1 class="text-title-large">{{ formatDay(date, locale as Locale) }}</h1>
         <v-chip v-if="date !== today" color="warning" size="small">{{ $t('dayForm.notToday') }}</v-chip>

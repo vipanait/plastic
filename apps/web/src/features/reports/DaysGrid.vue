@@ -6,20 +6,22 @@ import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { foldName } from '../../shared/fold-name.ts'
 import { useQuantity } from '../../shared/numbers.ts'
-import { datesBetween } from './months.ts'
+import { datesBetween, monthOf } from './periods.ts'
 
 const props = defineProps<{ report: ReportDays }>()
-const { t } = useI18n()
+const { t, d } = useI18n()
 const { mobile } = useDisplay()
 const format = useQuantity()
 const measure = ref<'in' | 'out' | 'closing'>('in')
 const query = ref('')
 
 const dates = computed(() => datesBetween(props.report.from, props.report.to))
+/** Числа достаточно, пока период внутри одного месяца. */
+const dayTitle = (date: string) => (monthOf(props.report.from) === monthOf(props.report.to) ? String(Number(date.slice(8))) : d(new Date(`${date}T00:00:00`), { day: 'numeric', month: 'short' }))
 const headers = computed(() => [
-  { key: 'name', title: t('productForm.name'), fixed: true, sortable: false, width: mobile.value ? 140 : 240 },
+  { key: 'name', title: t('productForm.name'), fixed: true, sortable: false, minWidth: mobile.value ? 140 : 260 },
   ...(measure.value === 'closing' ? [{ key: 'opening', title: t('dayForm.opening'), align: 'end' as const, sortable: false }] : []),
-  ...dates.value.map((date) => ({ key: date, title: String(Number(date.slice(8))), align: 'end' as const, sortable: false })),
+  ...dates.value.map((date) => ({ key: date, title: dayTitle(date), align: 'end' as const, sortable: false })),
 ])
 /** Нули прихода и расхода не показываем: так видно, в какие дни что-то было. */
 const show = (value: string) => (value === '0' && measure.value !== 'closing' ? '' : format(value))

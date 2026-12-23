@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Locale } from '@plastic/contracts'
-import { mdiCalendar } from '@mdi/js'
+import { mdiCalendar, mdiPencil } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -14,7 +14,7 @@ import DayPickerDialog from './DayPickerDialog.vue'
 import DayStatusChip from './DayStatusChip.vue'
 import { useDays } from './use-days.ts'
 
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 const router = useRouter()
 const { mobile } = useDisplay()
 const { api } = useSession()
@@ -25,9 +25,9 @@ whenShown(load)
 
 const today = computed(() => recent.value[0])
 const day = (date: string) => formatDay(date, locale.value as Locale)
-/** Кто менял день последним. У дня без имени числа из Excel. */
+/** Кто менял день последним. У дней, перенесённых из старых файлов, имени нет. */
 const changed = (item: (typeof recent.value)[number]) =>
-  item.updated_at === undefined ? '' : item.updated_by ? `${item.updated_by}, ${formatTime(item.updated_at, locale.value as Locale)}` : t('days.imported')
+  item.updated_at && item.updated_by ? `${item.updated_by}, ${formatTime(item.updated_at, locale.value as Locale)}` : ''
 const picking = ref(false)
 const openDay = (date: string) => router.push(`/days/${date}`)
 </script>
@@ -38,14 +38,20 @@ const openDay = (date: string) => router.push(`/days/${date}`)
     <LoadError v-if="error" :text="error" :busy="loading" @retry="load" />
     <LoadingState v-else-if="!list || !today" />
     <template v-else>
-      <v-card variant="tonal" color="primary" :title="$t('days.today')" :subtitle="day(today.date)" class="mb-6">
-        <template #append><DayStatusChip :status="today.status" /></template>
-        <v-card-text v-if="changed(today)">{{ changed(today) }}</v-card-text>
-        <template #actions>
-          <v-btn color="primary" variant="flat" size="large" :block="mobile" @click="openDay(today.date)">
+      <v-card variant="outlined" class="mb-6">
+        <v-card-text class="d-flex flex-wrap align-center ga-4 pa-5">
+          <div class="flex-grow-1">
+            <div class="d-flex align-center ga-3 mb-1">
+              <h2 class="text-title-large">{{ $t('days.today') }}</h2>
+              <DayStatusChip :status="today.status" />
+            </div>
+            <p class="text-body-large">{{ day(today.date) }}</p>
+            <p v-if="changed(today)" class="text-body-medium text-medium-emphasis">{{ changed(today) }}</p>
+          </div>
+          <v-btn color="primary" variant="flat" size="large" :block="mobile" :prepend-icon="mdiPencil" @click="openDay(today.date)">
             {{ $t(today.status === 'empty' ? 'days.fill' : 'days.continue') }}
           </v-btn>
-        </template>
+        </v-card-text>
       </v-card>
 
       <div class="d-flex align-center justify-space-between">

@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import type { Locale } from '@plastic/contracts'
+import { mdiCalendar, mdiChevronLeft, mdiChevronRight, mdiDownload } from '@mdi/js'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
+import { formatDay, formatPeriod } from '../../shared/dates.ts'
+import LoadError from '../../shared/LoadError.vue'
+import LoadingState from '../../shared/LoadingState.vue'
+import { useLoad } from '../../shared/use-load.ts'
+import { whenShown } from '../../shared/when-shown.ts'
+import { useSession } from '../auth/session.ts'
+import DayPickerDialog from '../days/DayPickerDialog.vue'
+import DayReport from './DayReport.vue'
+import ExportDialog from './ExportDialog.vue'
+import PeriodFields from './PeriodFields.vue'
+import PeriodReport from './PeriodReport.vue'
+import { isPeriod, monthOf, monthPeriod, neighbour, periodKinds, periodOf, shiftMonth, type PeriodKind, type PeriodQuery } from './periods.ts'
+
+const props = defineProps<{ query: PeriodQuery }>()
+const { d, locale } = useI18n()
+const router = useRouter()
+const { mobile } = useDisplay()
+const { api } = useSession()
+
+/** Сегодня по часам фабрики, а не устройства. */
+const { data: today, loading: starting, error: startError, load: start } = useLoad(async () => (await api.listDays()).today)
+onMounted(start)
+whenShown(start)
+const period = computed(() => (today.value ? periodOf(props.query, today.value) : null))
+
+const open = (kind: PeriodKind, date: string) => router.push({ path: '/reports', query: kind === 'day' ? { date } : { period: kind, date } })
+const openRange = (from: string, to: string) => ({ path: '/reports', query: { period: 'range', from, to } })
+function choose(kind: PeriodKind) {
+  const { date, from, to } = period.value!
+  void (kind === 'range' ? router.push(openRange(from, to)) : open(kind, date))
+}
+const go = (by: 1 | -1) => open(period.value!.kind, neighbour(period.value!, by, today.value!))
+
+/** Более старые месяцы открываются стрелкой. */
+const LISTED = 36
+const months = computed(() => {
+  if (!today.value || !period.value) return []
+  const recent = Array.from({ length: LISTED }, (_, back) => shiftMonth(monthOf(today.value!), -back))
+  return [...new Set([...recent, monthOf(period.value.date)])].map((value) => ({ value, title: d(new Date(`${value}-01T00:00:00`), { month: 'long', year: 'numeric' }) }))
+})
+
+const from = ref('')
+const to = ref('')
+watch(period, (now) => { if (now) [from.value, to.value] = [now.from, now.to] }, { immediate: true })
+// Каждая правка дат не должна становиться отдельным шагом кнопки «Назад».
+watch([from, to], () => {
+  if (period.value?.kind !== 'range' || !isPeriod(from.value, to.value, today.value!)) return
+  if (from.value !== period.value.from || to.value !== period.value.to) void router.replace(openRange(from.value, to.value))
+})
+/** Пока даты введены неверно, прежний отчёт под ними не показываем. */
+const ready = computed(() => period.value?.kind !== 'range' || isPeriod(from.value, to.value, today.value!))
+
+const picking = ref(false)
+function pick(date: string) {
+  picking.value = false
+  void open(period.value!.kind, date)
+}
+const exporting = ref(false)
+</script>
+
+<template>
+  <v-container>
+    <h1 v-if="!mobile" class="text-headline-medium mb-4">{{ $t('nav.report') }}</h1>
+    <LoadError v-if="startError && !today" :text="startError" :busy="starting" @retry="start" />
+    <LoadingState v-else-if="!today || !period" />
+    <template v-else>
+      <div class="d-flex flex-wrap align-center ga-4 mb-4">
+        <v-btn-toggle
+          :model-value="period.kind" mandatory variant="outlined" color="primary" divided :aria-label="$t('report.kind')" @update:model-value="choose"
+        >
+          <v-btn v-for="kind in periodKinds" :key="kind" :value="kind">{{ $t(`report.${kind}`) }}</v-btn>
+        </v-btn-toggle>
+        <v-btn color="primary" variant="flat" :block="mobile" :prepend-icon="mdiDownload" :disabled="!ready" @click="exporting = true">{{ $t('export.open') }}</v-btn>
+      </div>
+
+      <PeriodFields v-if="period.kind === 'range'" v-model:from="from" v-model:to="to" :today="today" class="mb-4" style="max-width: 560px" />
+      <div v-else class="d-flex align-center mb-4">
+        <v-btn :icon="mdiChevronLeft" variant="text" :aria-label="$t('report.previous')" @click="go(-1)" />
+        <v-select
+          v-if="period.kind === 'month'" :model-value="monthOf(period.date)" :items="months" :label="$t('report.month')" variant="outlined" density="comfortable"
+          hide-details max-width="280" @update:model-value="open('month', monthPeriod($event, today).to)"
+        />
+        <v-btn v-else variant="text" size="large" class="px-2" :prepend-icon="mdiCalendar" @click="picking = true">
+          {{ period.kind === 'day' ? formatDay(period.date, locale as Locale) : formatPeriod(period.from, period.to, locale as Locale) }}
+        </v-btn>
+        <v-btn :icon="mdiChevronRight" variant="text" :disabled="period.to >= today" :aria-label="$t('report.next')" @click="go(1)" />
+      </div>
+
+      <template v-if="ready">
+        <DayReport v-if="period.kind === 'day'" :date="period.date" />
+        <PeriodReport v-else :from="period.from" :to="period.to" />
+      </template>
+
+      <DayPickerDialog v-if="picking" v-model="picking" :today="today" :first-open="null" @pick="pick" />
+      <ExportDialog v-if="exporting" :from="period.from" :to="period.to" :today="today" @close="exporting = false" />
+    </template>
+  </v-container>
+</template>

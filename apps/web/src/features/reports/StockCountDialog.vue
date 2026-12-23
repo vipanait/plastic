@@ -101,6 +101,8 @@ function cancelCount() {
   const count = stock.value?.count
   if (count) void send(() => api.changeStockCount(count.id, { version: count.version, status: 'cancelled' }), 'toast.countCancelled')
 }
+/** Та же высота, что у поля количества. */
+const density = computed(() => (mobile.value ? 'comfortable' : 'compact'))
 const matches = (title: string, query: string) => foldName(title).includes(foldName(query))
 </script>
 
@@ -111,18 +113,18 @@ const matches = (title: string, query: string) => foldName(title).includes(foldN
         <v-form id="count-form" class="d-flex flex-column ga-4" @submit.prevent="save">
           <v-alert v-if="failure" type="error" variant="tonal">{{ $t(failure) }}</v-alert>
           <v-autocomplete
-            v-model="productId" :items="items" :label="$t('count.product')" :custom-filter="matches" :disabled="busy" variant="outlined" hide-details
+            v-model="productId" :items="items" :label="$t('count.product')" :custom-filter="matches" :disabled="busy" :density="density" variant="outlined" hide-details
             :placeholder="$t('count.chooseProduct')" :no-data-text="$t('dayForm.nothing')"
           />
           <v-text-field
-            v-model="date" type="date" :max="today" :label="$t('report.date')" :disabled="busy" variant="outlined" hide-details="auto"
+            v-model="date" type="date" :max="today" :label="$t('report.date')" :disabled="busy" :density="density" variant="outlined" hide-details="auto"
             :error-messages="validDate ? [] : [$t('error.DATE_IN_FUTURE')]"
           />
           <template v-if="stock">
             <div class="d-flex justify-space-between"><span>{{ $t('report.expected') }}</span><strong>{{ format(stock.expected) }}</strong></div>
             <QuantityField v-model="form.qty" :label="$t('count.actual')" :title="$t('count.actual')" :hint="$t('count.hint')" :wrong="wrong" :busy="busy" @update:model-value="wrong = false" />
             <div class="d-flex justify-space-between"><span>{{ $t('count.difference') }}</span><strong>{{ difference }}</strong></div>
-            <v-textarea v-model="form.note" :label="$t('count.note')" :disabled="busy" maxlength="500" rows="2" auto-grow variant="outlined" hide-details />
+            <v-textarea v-model="form.note" :label="$t('count.note')" :disabled="busy" maxlength="500" rows="2" auto-grow :density="density" variant="outlined" hide-details />
             <v-btn v-if="stock.count" variant="outlined" color="error" :disabled="busy" @click="cancelling = true">{{ $t('count.cancel') }}</v-btn>
           </template>
         </v-form>

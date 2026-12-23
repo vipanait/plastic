@@ -14,3 +14,7 @@ export const formatTime = (moment: string, locale: Locale): string =>
 /** Календарь отдаёт полночь по времени устройства. */
 export const toWorkDate = (date: Date): string =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+
+/** «15–21 Des 2026»: общие месяц и год не повторяются. */
+export const formatPeriod = (from: string, to: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to))

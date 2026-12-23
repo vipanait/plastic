@@ -13,8 +13,7 @@
     "products": "Barang",
     "mainMenu": "Menu utama",
     "days": "Hari",
-    "dayReport": "Laporan harian",
-    "monthReport": "Laporan bulanan"
+    "report": "Laporan"
   },
   "users": {
     "addLong": "Tambah pengguna",
@@ -203,8 +202,7 @@
     "continue": "Lanjutkan",
     "last": "7 hari terakhir",
     "other": "Hari lain",
-    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
-    "imported": "Dari Excel"
+    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator."
   },
   "dayStatus": {
     "full": "Terisi",
@@ -286,10 +284,8 @@
     "countCancelled": "Koreksi dibatalkan: {qty}"
   },
   "report": {
-    "previousDay": "Hari sebelumnya",
-    "nextDay": "Hari berikutnya",
-    "openForm": "Buka formulir hari ini",
-    "empty": "Tidak ada data untuk hari ini",
+    "openForm": "Buka formulir",
+    "empty": "Tidak ada data untuk tanggal ini",
     "taken": "Setengah jadi dipakai",
     "produced": "Barang jadi dihasilkan",
     "loss": "Susut",
@@ -298,10 +294,7 @@
     "expected": "Saldo menurut perhitungan",
     "countNote": "Hasil hitung: {qty}, perhitungan {expected}, selisih {difference}",
     "initialNote": "Saldo pertama: {qty}",
-    "previousMonth": "Bulan sebelumnya",
-    "nextMonth": "Bulan berikutnya",
     "month": "Bulan",
-    "year": "Tahun",
     "totals": "Total",
     "byDays": "Per hari",
     "quantity": "Jumlah",
@@ -315,7 +308,13 @@
     "date": "Tanggal",
     "initialCount": "Saldo pertama yang dimasukkan: {n}",
     "section": "Tabel",
-    "measure": "Tampilkan"
+    "measure": "Tampilkan",
+    "previous": "Periode sebelumnya",
+    "next": "Periode berikutnya",
+    "kind": "Periode laporan",
+    "day": "Hari",
+    "week": "7 hari",
+    "range": "Periode"
   },
   "total": {
     "production": "Produksi",

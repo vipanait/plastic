@@ -27,7 +27,7 @@ it('403 ACCESS_NOT_ALLOWED → выход из Supabase и /denied', async () =>
 
 it('блокировка во время работы: следующий запрос ведёт на /denied', async () => {
   const site = await openSite({ api: { 'PATCH /v1/me': () => failure('ACCESS_NOT_ALLOWED', 403) } })
-  expect(site.path()).toBe('/reports/day')
+  expect(site.path()).toBe('/reports')
   await click(button('ID'))
   expect(site.path()).toBe('/denied')
   expect(site.session.me.value).toBeNull()
@@ -88,7 +88,7 @@ it('код не подошёл → /login с текстом ошибки', async
 it('удачный вход открывает главную, кода в адресе не остаётся', async () => {
   const site = await openSite({ path: '/auth/callback?code=abc', token: null })
   expect(site.auth.exchangeCodeForSession.mock.calls).toEqual([['abc']])
-  expect(site.path()).toBe('/reports/day')
+  expect(site.path()).toBe('/reports')
   expect(site.session.me.value).toEqual(dewi)
 })
 
@@ -98,11 +98,11 @@ it('worker на /users → дни', async () => {
 })
 
 it('вошедший, открыв /login, попадает на главную', async () => {
-  expect((await openSite({ path: '/login' })).path()).toBe('/reports/day')
+  expect((await openSite({ path: '/login' })).path()).toBe('/reports')
 })
 
 it('неизвестный адрес → главная', async () => {
-  expect((await openSite({ path: '/nope' })).path()).toBe('/reports/day')
+  expect((await openSite({ path: '/nope' })).path()).toBe('/reports')
 })
 
 it('вход через Google возвращает на /auth/callback', async () => {

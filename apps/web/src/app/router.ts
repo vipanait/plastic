@@ -9,9 +9,8 @@ import DayPage from '../features/days/DayPage.vue'
 import DaysPage from '../features/days/DaysPage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import ProductsPage from '../features/products/ProductsPage.vue'
-import DayReportPage from '../features/reports/DayReportPage.vue'
-import MonthReportPage from '../features/reports/MonthReportPage.vue'
-import { isMonth } from '../features/reports/months.ts'
+import { periodQuery } from '../features/reports/periods.ts'
+import ReportPage from '../features/reports/ReportPage.vue'
 import UsersPage from '../features/users/UsersPage.vue'
 import LoadingState from '../shared/LoadingState.vue'
 
@@ -38,14 +37,7 @@ export const createPages = (history: RouterHistory) =>
       // Сюда попадают после входа и с закрытых страниц: guardPages ведёт на главную роли.
       { path: '/', component: LoadingState },
       { path: '/days', component: DaysPage, meta: { title: 'nav.days' } },
-      {
-        path: '/reports/day', component: DayReportPage, meta: { roles: ['admin'], title: 'nav.dayReport' },
-        props: ({ query }) => ({ date: typeof query.date === 'string' && isWorkDate(query.date) ? query.date : undefined }),
-      },
-      {
-        path: '/reports/month', component: MonthReportPage, meta: { roles: ['admin'], title: 'nav.monthReport' },
-        props: ({ query }) => ({ month: typeof query.month === 'string' && isMonth(query.month) ? query.month : undefined }),
-      },
+      { path: '/reports', component: ReportPage, meta: { roles: ['admin'], title: 'nav.report' }, props: ({ query }) => ({ query: periodQuery(query) }) },
       {
         path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, meta: { title: 'nav.days' },
         props: ({ params, query }) => ({ date: params.date, fromReport: query.from === 'report' }),
@@ -68,7 +60,7 @@ export function guardPages(router: ReturnType<typeof createPages>, session: Sess
     if (!session.me.value) await session.load()
     if (session.loadError.value) return true // App покажет ошибку и кнопку повтора вместо страницы.
     if (!session.me.value) return false // Сессия уже увела на вход или отказ.
-    if (to.path === '/') return session.me.value.role === 'admin' ? '/reports/day' : '/days'
+    if (to.path === '/') return session.me.value.role === 'admin' ? '/reports' : '/days'
     return !to.meta.roles || to.meta.roles.includes(session.me.value.role) || '/'
   })
 }

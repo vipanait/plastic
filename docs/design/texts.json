@@ -399,11 +399,6 @@
     "id": "Untuk hari yang lebih lama, hubungi administrator.",
     "en": "For an older day, ask an administrator."
   },
-  "days.imported": {
-    "ru": "Из Excel",
-    "id": "Dari Excel",
-    "en": "From Excel"
-  },
   "dayStatus.full": {
     "ru": "Заполнен",
     "id": "Terisi",
@@ -754,34 +749,14 @@
     "id": "Koreksi ini sudah dibatalkan.",
     "en": "This correction has already been cancelled."
   },
-  "nav.dayReport": {
-    "ru": "Отчёт за день",
-    "id": "Laporan harian",
-    "en": "Day report"
-  },
-  "nav.monthReport": {
-    "ru": "Отчёт за месяц",
-    "id": "Laporan bulanan",
-    "en": "Month report"
-  },
-  "report.previousDay": {
-    "ru": "Предыдущий день",
-    "id": "Hari sebelumnya",
-    "en": "Previous day"
-  },
-  "report.nextDay": {
-    "ru": "Следующий день",
-    "id": "Hari berikutnya",
-    "en": "Next day"
-  },
   "report.openForm": {
     "ru": "Открыть форму дня",
-    "id": "Buka formulir hari ini",
+    "id": "Buka formulir",
     "en": "Open the day form"
   },
   "report.empty": {
     "ru": "За этот день данных нет",
-    "id": "Tidak ada data untuk hari ini",
+    "id": "Tidak ada data untuk tanggal ini",
     "en": "No data for this day"
   },
   "report.taken": {
@@ -824,25 +799,10 @@
     "id": "Saldo pertama: {qty}",
     "en": "Starting balance: {qty}"
   },
-  "report.previousMonth": {
-    "ru": "Предыдущий месяц",
-    "id": "Bulan sebelumnya",
-    "en": "Previous month"
-  },
-  "report.nextMonth": {
-    "ru": "Следующий месяц",
-    "id": "Bulan berikutnya",
-    "en": "Next month"
-  },
   "report.month": {
     "ru": "Месяц",
     "id": "Bulan",
     "en": "Month"
-  },
-  "report.year": {
-    "ru": "Год",
-    "id": "Tahun",
-    "en": "Year"
   },
   "report.totals": {
     "ru": "Итоги",
@@ -1078,5 +1038,40 @@
     "ru": "Выберите период до 366 дней, не позже сегодняшнего дня.",
     "id": "Pilih periode hingga 366 hari, tidak melewati hari ini.",
     "en": "Choose a period of up to 366 days, not after today."
+  },
+  "nav.report": {
+    "ru": "Отчёт",
+    "id": "Laporan",
+    "en": "Report"
+  },
+  "report.previous": {
+    "ru": "Предыдущий период",
+    "id": "Periode sebelumnya",
+    "en": "Previous period"
+  },
+  "report.next": {
+    "ru": "Следующий период",
+    "id": "Periode berikutnya",
+    "en": "Next period"
+  },
+  "report.kind": {
+    "ru": "Период отчёта",
+    "id": "Periode laporan",
+    "en": "Report period"
+  },
+  "report.day": {
+    "ru": "День",
+    "id": "Hari",
+    "en": "Day"
+  },
+  "report.week": {
+    "ru": "7 дней",
+    "id": "7 hari",
+    "en": "7 days"
+  },
+  "report.range": {
+    "ru": "Период",
+    "id": "Periode",
+    "en": "Period"
   }
 }

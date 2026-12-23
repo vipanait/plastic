@@ -27,7 +27,7 @@ const jenis = {
 }
 const open = (options: { api?: Api; path?: string; width?: number } = {}) =>
   openSite({
-    path: options.path ?? '/reports/month', width: options.width ?? 1280,
+    path: options.path ?? '/reports?period=month', width: options.width ?? 1280,
     api: {
       [`GET /v1/reports/totals?${MARCH}`]: () => json(report),
       [`GET /v1/reports/days?${MARCH}&section=jenis`]: () => json(jenis),
@@ -62,17 +62,75 @@ it('по дням: приход, расход, остаток и другая т
 
 it('прошлый месяц целиком, вперёд дальше текущего нельзя', async () => {
   const site = await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json(totals({ from: '2026-02-01', to: '2026-02-28' })) } })
-  expect(button('Next month').disabled).toBe(true)
-  await click(button('Previous month'))
-  expect(site.path()).toBe('/reports/month?month=2026-02')
+  expect(button('Next period').disabled).toBe(true)
+  await click(button('Previous period'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-02-28')
   expect(main()).not.toContain('BUNGKUS')
-  await click(button('Next month'))
+  await click(button('Next period'))
   expect(main()).toContain('BUNGKUS')
 })
 
-it.each(['2026-13', '2027-01'])('месяц %s в адресе открывает текущий', async (month) => {
-  await open({ path: `/reports/month?month=${month}` })
+it.each(['2026-13-01', '2027-01-01', 'x'])('неверная дата %s в адресе открывает текущий месяц', async (date) => {
+  await open({ path: `/reports?period=month&date=${date}` })
   expect(main()).toContain('BUNGKUS')
+})
+
+const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, lem: { ...totals().lem, produced: '77' } })) })
+
+it('переключение периода: день, 7 дней, месяц и любые даты', async () => {
+  const site = await open({
+    path: '/reports?date=2026-03-08',
+    api: {
+      'GET /v1/reports/day?date=2026-03-08': () => json(dayReport([], { date: '2026-03-08' })),
+      ...empty('2026-03-02', '2026-03-08'), ...empty('2026-02-23', '2026-03-01'), ...empty('2026-02-20', '2026-03-01'),
+    },
+  })
+  await click(button('7 days'))
+  expect(site.path()).toBe('/reports?period=week&date=2026-03-08')
+  expect(main()).toMatch(/Mar 2\s–\s8, 2026/)
+  expect(main()).toContain('77')
+  expect(document.querySelector('nav [aria-current="page"]')!.textContent).toContain('Report')
+  await click(button('Previous period'))
+  expect(main()).toMatch(/Feb 23\s–\sMar 1, 2026/)
+  await click(button('Period'))
+  expect(site.path()).toBe('/reports?period=range&from=2026-02-23&to=2026-03-01')
+  const [from, to] = document.querySelectorAll<HTMLInputElement>('main input[type="date"]')
+  await type(from!, '2026-02-20')
+  expect(site.path()).toBe('/reports?period=range&from=2026-02-20&to=2026-03-01')
+  await type(to!, '2026-02-01')
+  expect(main()).toContain('Choose a period of up to 366 days')
+  expect(main()).not.toContain('77')
+  expect(button('Download Excel').disabled).toBe(true)
+  await type(to!, '2026-03-01')
+  await click(button('Month'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-03-01')
+  expect(main()).toContain('BUNGKUS')
+})
+
+it('длинный период по дням открывается по месяцам, начиная с последнего', async () => {
+  const part = (from: string, to: string, value: string) => ({
+    [`GET /v1/reports/days?from=${from}&to=${to}&section=jenis`]: () => json({ from, to, products: [{ ...biji, opening: '1', days: [{ date: to, in: value, out: '0', closing: value }] }] }),
+  })
+  const site = await open({
+    path: '/reports?period=range&from=2026-01-20&to=2026-03-10',
+    api: { ...empty('2026-01-20', '2026-03-10'), ...part('2026-03-01', '2026-03-10', '301'), ...part('2026-01-20', '2026-01-31', '101') },
+  })
+  await click(button('By day'))
+  expect(cells('BIJI')!.at(-1)).toBe('301')
+  document.querySelector<HTMLElement>('main .v-select .v-field')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  await flushPromises()
+  await click([...document.querySelectorAll<HTMLElement>('.v-overlay .v-list-item')].find((item) => item.textContent!.includes('January 2026'))!)
+  expect(cells('BIJI')!.at(-1)).toBe('101')
+  expect(site.calls.filter((call) => call.path.includes('reports/totals'))).toHaveLength(1)
+})
+
+it('таблица за 7 дней на стыке месяцев называет месяц', async () => {
+  await open({
+    path: '/reports?period=week&date=2026-03-03',
+    api: { ...empty('2026-02-25', '2026-03-03'), 'GET /v1/reports/days?from=2026-02-25&to=2026-03-03&section=jenis': () => json({ from: '2026-02-25', to: '2026-03-03', products: [] }) },
+  })
+  await click(button('By day'))
+  expect([...document.querySelectorAll('.v-data-table th')].map((cell) => cell.textContent!.trim())).toEqual(['Name', 'Feb 25', 'Feb 26', 'Feb 27', 'Feb 28', 'Mar 1', 'Mar 2', 'Mar 3'])
 })
 
 it('ошибка загрузки и повтор', async () => {
@@ -123,7 +181,7 @@ it('скачивается файл за выбранный период', async
 })
 
 it('нет сети при выгрузке: диалог остаётся с причиной', async () => {
-  await open({ path: '/reports/day', api: { 'GET /v1/reports/day': () => json(dayReport([])), [`GET /v1/reports/totals?from=${TODAY}&to=${TODAY}`]: () => Promise.reject(new TypeError('offline')) } })
+  await open({ path: '/reports', api: { 'GET /v1/reports/day?date=2026-03-10': () => json(dayReport([])), [`GET /v1/reports/totals?from=${TODAY}&to=${TODAY}`]: () => Promise.reject(new TypeError('offline')) } })
   await click(button('Download Excel'))
   expect(dateField(0).value).toBe(TODAY)
   document.querySelector<HTMLFormElement>('#export-form')!.requestSubmit()

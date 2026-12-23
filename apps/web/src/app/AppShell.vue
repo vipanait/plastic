@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Role } from '@plastic/contracts'
-import { mdiAccountMultipleOutline, mdiCalendarEdit, mdiCalendarMonthOutline, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
+import { mdiAccountMultipleOutline, mdiCalendarEdit, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -13,8 +13,7 @@ const { mobile } = useDisplay()
 const { me, signOut } = useSession()
 
 const pages: { to: string; icon: string; title: string; roles: Role[] }[] = [
-  { to: '/reports/day', icon: mdiFileChartOutline, title: 'nav.dayReport', roles: ['admin'] },
-  { to: '/reports/month', icon: mdiCalendarMonthOutline, title: 'nav.monthReport', roles: ['admin'] },
+  { to: '/reports', icon: mdiFileChartOutline, title: 'nav.report', roles: ['admin'] },
   { to: '/days', icon: mdiCalendarEdit, title: 'nav.days', roles: ['admin'] },
   { to: '/products', icon: mdiPackageVariantClosed, title: 'nav.products', roles: ['admin'] },
   { to: '/users', icon: mdiAccountMultipleOutline, title: 'nav.users', roles: ['admin'] },
@@ -51,7 +50,7 @@ const closeOnPhone = () => { if (mobile.value) drawer.value = false }
     <v-list nav color="primary">
       <v-list-item
         v-for="item in items" :key="item.to" :to="item.to" :prepend-icon="item.icon" :title="$t(item.title)"
-        exact @click="closeOnPhone"
+        @click="closeOnPhone"
       />
     </v-list>
     <template v-if="mobile" #append>

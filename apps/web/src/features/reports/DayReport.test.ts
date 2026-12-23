@@ -19,7 +19,7 @@ const open = (options: { api?: Api; width?: number; path?: string } = {}) =>
   openSite({
     path: options.path ?? '/', width: options.width ?? 1280,
     api: {
-      'GET /v1/reports/day': () => json(report),
+      'GET /v1/reports/day?date=2026-03-10': () => json(report),
       'GET /v1/products': () => json({ products: [biji, roll, old].map(listedProduct) }),
       [`GET ${COUNT}`]: () => json({ expected: '1570.5', count }),
       ...options.api,
@@ -30,7 +30,7 @@ const sent = (site: Awaited<ReturnType<typeof open>>) => site.calls.filter((call
 
 it.each([1280, 390])('главная администратора — отчёт за сегодня (ширина %i)', async (width) => {
   const site = await open({ width })
-  expect(site.path()).toBe('/reports/day')
+  expect(site.path()).toBe('/reports')
   const page = text().replace(/\s+/g, ' ')
   expect(page).toContain('Tuesday, March 10, 2026')
   expect(page).toContain('Last changed by Budi Santoso')
@@ -41,49 +41,49 @@ it.each([1280, 390])('главная администратора — отчёт
 })
 
 it('работник на отчёт не попадает', async () => {
-  const site = await openSite({ path: '/reports/day', api: { 'GET /v1/me': () => json(budi) } })
+  const site = await openSite({ path: '/reports', api: { 'GET /v1/me': () => json(budi) } })
   expect(site.path()).toBe('/days')
 })
 
 it('пустой день, соседние дни и календарь', async () => {
   const site = await open({
     api: {
-      'GET /v1/reports/day': () => json(dayReport([])),
+      'GET /v1/reports/day?date=2026-03-10': () => json(dayReport([])),
       'GET /v1/reports/day?date=2026-03-09': () => json(dayReport([biji], { date: '2026-03-09' })),
       'GET /v1/reports/day?date=2026-03-05': () => json(dayReport([], { date: '2026-03-05' })),
       'GET /v1/days?from=2026-03-01&to=2026-03-10': () => json({ today: TODAY, first_open: null, days: [listed('2026-03-05', 'full')] }),
     },
   })
   expect(text()).toContain('No data for this day')
-  expect(button('Next day').disabled).toBe(true)
-  await click(button('Previous day'))
-  expect(site.path()).toBe('/reports/day?date=2026-03-09')
+  expect(button('Next period').disabled).toBe(true)
+  await click(button('Previous period'))
+  expect(site.path()).toBe('/reports?date=2026-03-09')
   expect(text()).toContain('BIJI')
   await click(button('Monday, March 9, 2026'))
   await click(document.querySelector<HTMLElement>('[data-v-date="2026-03-05"]')!)
-  expect(site.path()).toBe('/reports/day?date=2026-03-05')
+  expect(site.path()).toBe('/reports?date=2026-03-05')
 })
 
 it('из отчёта в форму дня и обратно', async () => {
   const site = await open({
-    path: '/reports/day?date=2026-03-09',
+    path: '/reports?date=2026-03-09',
     api: { 'GET /v1/reports/day?date=2026-03-09': () => json(dayReport([biji], { date: '2026-03-09' })), 'GET /v1/days/2026-03-09': () => json(day([], { date: '2026-03-09' })) },
   })
   await click(button('Open the day form'))
   expect(site.path()).toBe('/days/2026-03-09?from=report')
   await click(button('Back to the list'))
-  expect(site.path()).toBe('/reports/day?date=2026-03-09')
+  expect(site.path()).toBe('/reports?date=2026-03-09')
 })
 
 it('неверная дата в адресе открывает сегодня', async () => {
-  await open({ path: '/reports/day?date=2026-02-30' })
+  await open({ path: '/reports?date=2026-02-30' })
   expect(text()).toContain('Tuesday, March 10, 2026')
 })
 
 it('ошибка загрузки и повтор', async () => {
-  const site = await open({ api: { 'GET /v1/reports/day': () => failure('INTERNAL_ERROR', 500) } })
+  const site = await open({ api: { 'GET /v1/reports/day?date=2026-03-10': () => failure('INTERNAL_ERROR', 500) } })
   expect(text()).toContain('Server error')
-  site.handlers['GET /v1/reports/day'] = () => json(report)
+  site.handlers['GET /v1/reports/day?date=2026-03-10'] = () => json(report)
   await click(button('Try again'))
   expect(text()).toContain('BIJI')
 })
@@ -97,7 +97,7 @@ it('новый пересчёт: расчёт, разница, сохранен�
   await click(button('Save'))
   expect(sent(site)).toEqual([{ method: 'POST', path: '/v1/stock-counts', body: { product_id: biji.id, date: TODAY, qty: '1500', note: null } }])
   expect(text()).toContain('Balance corrected')
-  expect(site.calls.filter((call) => call.path === '/v1/reports/day')).toHaveLength(2)
+  expect(site.calls.filter((call) => call.path === '/v1/reports/day?date=2026-03-10')).toHaveLength(2)
 })
 
 it('пустое и неверное число не отправляются', async () => {

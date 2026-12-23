@@ -13,8 +13,7 @@
     "products": "Products",
     "mainMenu": "Main menu",
     "days": "Days",
-    "dayReport": "Day report",
-    "monthReport": "Month report"
+    "report": "Report"
   },
   "users": {
     "addLong": "Add user",
@@ -203,8 +202,7 @@
     "continue": "Continue",
     "last": "Last 7 days",
     "other": "Another day",
-    "askAdmin": "For an older day, ask an administrator.",
-    "imported": "From Excel"
+    "askAdmin": "For an older day, ask an administrator."
   },
   "dayStatus": {
     "full": "Filled",
@@ -286,8 +284,6 @@
     "countCancelled": "Correction cancelled: {qty}"
   },
   "report": {
-    "previousDay": "Previous day",
-    "nextDay": "Next day",
     "openForm": "Open the day form",
     "empty": "No data for this day",
     "taken": "Semi-finished used",
@@ -298,10 +294,7 @@
     "expected": "Calculated balance",
     "countNote": "Stock count: {qty}, calculated {expected}, difference {difference}",
     "initialNote": "Starting balance: {qty}",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
     "month": "Month",
-    "year": "Year",
     "totals": "Totals",
     "byDays": "By day",
     "quantity": "Quantity",
@@ -315,7 +308,13 @@
     "date": "Date",
     "initialCount": "Starting balances entered: {n}",
     "section": "Table",
-    "measure": "Show"
+    "measure": "Show",
+    "previous": "Previous period",
+    "next": "Next period",
+    "kind": "Report period",
+    "day": "Day",
+    "week": "7 days",
+    "range": "Period"
   },
   "total": {
     "production": "Production",
