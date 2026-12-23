@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "openapi": "node scripts/write-openapi.ts",
     "build": "node scripts/build.ts",
-    "add-first-admin": "node scripts/add-first-admin.ts"
+    "add-first-admin": "node scripts/add-first-admin.ts",
+    "import-excel": "node scripts/import-excel.ts"
   },
   "dependencies": {
     "@hono/zod-openapi": "1.6.5",

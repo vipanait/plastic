@@ -1,9 +1,8 @@
-import { createInterface } from 'node:readline'
-import { Writable } from 'node:stream'
 import { parseArgs } from 'node:util'
 import { addMember } from '../src/application/access/add-member.ts'
 import { createDb } from '../src/infrastructure/db/client.ts'
 import { createUnitOfWork } from '../src/infrastructure/db/unit-of-work.ts'
+import { askHidden } from './prompt.ts'
 
 // Первый администратор и аварийное восстановление доступа: спецификация, FND-6 и FND-7.
 const usage = 'Запуск: pnpm --filter @plastic/api add-first-admin --email <адрес> --name <имя>'
@@ -45,17 +44,4 @@ function readArgs(): { email: string; name: string } | null {
   } catch {
     return null
   }
-}
-
-function askHidden(question: string): Promise<string> {
-  process.stdout.write(question)
-  const silent = new Writable({ write: (_chunk, _encoding, done) => done() })
-  const prompt = createInterface({ input: process.stdin, output: silent, terminal: true })
-  return new Promise((resolve) => {
-    prompt.question('', (answer) => {
-      prompt.close()
-      process.stdout.write('\n')
-      resolve(answer)
-    })
-  })
 }

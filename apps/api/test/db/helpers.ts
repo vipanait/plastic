@@ -3,6 +3,8 @@ import postgres from 'postgres'
 /** Адреса только локальной базы из supabase/config.jsonc. Пароли стандартные, к рабочей базе не подходят. */
 const host = '127.0.0.1:54322/postgres'
 export const adminUrl = `postgresql://supabase_admin:postgres@${host}`
+/** Роль, от имени которой на рабочей базе идут миграции и перенос из Excel. */
+export const migrationsUrl = `postgresql://postgres:postgres@${host}`
 export const apiUrl = `postgresql://plastic_api:local-only@${host}`
 
 export type Sql = postgres.Sql
