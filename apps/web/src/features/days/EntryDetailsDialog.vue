@@ -4,11 +4,14 @@ import { useI18n } from 'vue-i18n'
 import QuantityField from './QuantityField.vue'
 import type { Draft, Row } from './use-day.ts'
 
-defineProps<{ row: Row; busy: boolean }>()
+const props = defineProps<{ row: Row; busy: boolean }>()
 const open = defineModel<boolean>({ required: true })
 defineEmits<{ edit: [change: Partial<Draft>]; history: [] }>()
 const { t } = useI18n()
-const reasons = computed(() => (['longsong', 'remelt', 'defect', 'other'] as const).map((value) => ({ value, title: t(`outReason.${value}`) })))
+// «Брак» пока считаем тем же, что longsong (PRD-12), и для новых записей не предлагаем. У старой записи его можно вернуть.
+const hadDefect = computed(() => [props.row.draft.outReason, props.row.product.entry?.out_reason].includes('defect'))
+const reasons = computed(() => (['longsong', 'remelt', 'other', ...(hadDefect.value ? ['defect' as const] : [])] as const)
+  .map((value) => ({ value, title: t(`outReason.${value}`) })))
 </script>
 
 <template>

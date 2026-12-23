@@ -3,7 +3,7 @@ import type { Movement, StockCount } from './balance.ts'
 import { type DayAmounts, type OutReason, outReasons } from './day-entry.ts'
 import { ProductionError } from './errors.ts'
 import { type ProductLine, productLines, type ProductState } from './product.ts'
-import { sizeCode } from './size.ts'
+import { sizeCode, type SizeMark } from './size.ts'
 
 export function checkPeriod(from: string, to: string, today: string): void {
   if (from > today || to > today) throw new ProductionError('DATE_IN_FUTURE')
@@ -56,7 +56,8 @@ export interface PeriodTotals {
   tables: Record<TotalKey, TotalTable>
   reasons: { reason: OutReason; kg: string }[]
   processing: Processing[]
-  lem: { produced: string; sold: string; toPpPack: string; outOther: string; closing: string }
+  /** Размеры L и PP — longsong. Их расход остаётся внутри фабрики: L идёт в PP PACK. */
+  lem: { produced: string; sold: string; toPpPack: string; longsongPp: string; outOther: string; closing: string }
   sizeCodes: { code: string; closing: string }[]
 }
 
@@ -110,7 +111,7 @@ export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
   })
 
   const lem = rows.filter(({ product }) => product.kind === 'lem')
-  const used = (isL: boolean) => sum(lem.filter(({ product }) => (product.size?.mark === 'L') === isL).map((row) => row.used)).toFixed()
+  const used = (mark: SizeMark | null) => sum(lem.filter(({ product }) => product.size!.mark === mark).map((row) => row.used)).toFixed()
   const codes = new Map<string, { width: number; closing: Decimal }>()
   for (const { product, closing } of lem) {
     const code = sizeCode(product.size!)
@@ -119,7 +120,7 @@ export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
   return {
     tables, reasons, processing,
     lem: {
-      produced: sum(lem.map((row) => row.made)).toFixed(), sold: used(false), toPpPack: used(true),
+      produced: sum(lem.map((row) => row.made)).toFixed(), sold: used(null), toPpPack: used('L'), longsongPp: used('PP'),
       outOther: sum(lem.map((row) => row.outOther)).toFixed(), closing: sum(lem.map((row) => row.closing)).toFixed(),
     },
     sizeCodes: [...codes].filter(([, { closing }]) => !closing.isZero())

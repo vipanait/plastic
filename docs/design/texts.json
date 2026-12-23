@@ -924,6 +924,11 @@
     "id": "Dipindahkan ke PP PACK",
     "en": "Moved to PP PACK"
   },
+  "lemTotal.longsong_pp": {
+    "ru": "Longsong PP, внутри фабрики",
+    "id": "Longsong PP, di dalam pabrik",
+    "en": "Longsong PP, inside the factory"
+  },
   "lemTotal.out_other": {
     "ru": "Другой расход",
     "id": "Keluar lainnya",

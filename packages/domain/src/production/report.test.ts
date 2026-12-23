@@ -44,6 +44,7 @@ describe('итоги периода', () => {
     size('10X20', { in: '200', returned: '20', out: '150', outOther: { ...none, longsong: '50' }, closing: '30' }),
     size('10X25', { in: '1', closing: '5' }),
     size('10X20X0.8 L', { in: '40', out: '40', closing: '2.5' }),
+    size('10X30 PP', { in: '6', out: '6' }),
     row('idle', 'finished'),
   ])
   const ids = (key: keyof typeof totals.tables) => Object.fromEntries(totals.tables[key].items.map((item) => [item.productId, [item.qty, item.kg]]))
@@ -72,8 +73,8 @@ describe('итоги периода', () => {
     const { processing } = periodTotals([row('a', 'finished', { in: '3' }, { line: 'warna' })])
     expect(processing).toEqual([{ line: 'warna', taken: '0', produced: '3', loss: '-3', percent: null }])
   })
-  it('Mesin Lem: расход размеров L — передача в PP PACK, а не продажа', () => {
-    expect(totals.lem).toEqual({ produced: '221', sold: '100', toPpPack: '40', outOther: '50', closing: '37.5' })
+  it('Mesin Lem: расход размеров L и PP — перемещение внутри фабрики, а не продажа', () => {
+    expect(totals.lem).toEqual({ produced: '227', sold: '100', toPpPack: '40', longsongPp: '6', outOther: '50', closing: '37.5' })
   })
   it('остатки по кодам размеров, по возрастанию ширины', () => {
     expect(totals.sizeCodes).toEqual([{ code: '103', closing: '35' }, { code: '108', closing: '2.5' }])

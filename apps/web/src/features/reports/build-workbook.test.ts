@@ -28,7 +28,7 @@ const data: ExportData = {
     from: '2025-12-31', to: '2026-01-02', products: [biji, pack], reasons: [{ reason: 'remelt', kg: '2' }],
     tables: { ...totals().tables, usage: table(biji.id, '5', '5'), sales: table(pack.id, '4', '10'), out_other: table(biji.id, '2', '2') },
     processing: [{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }], size_codes: [{ code: '103', closing: '45.5' }],
-    lem: { produced: '50.5', sold: '20', to_pp_pack: '25', out_other: '10', closing: '45.5' },
+    lem: { produced: '50.5', sold: '20', to_pp_pack: '25', longsong_pp: '6', out_other: '10', closing: '45.5' },
     counts: [
       { product_id: biji.id, date: '2025-12-31', expected: null, qty: '10', difference: null, note: null },
       { product_id: biji.id, date: '2026-01-02', expected: '10.25', qty: '12', difference: '1.75', note: '=Gudang' },
@@ -79,6 +79,7 @@ it('итоги: количество, единица и килограммы', a
   expect(rows).toContainEqual(['Flexible', 40, 30, 10, 25])
   expect(rows).toContainEqual(['103', 45.5])
   expect(rows).toContainEqual(['Dipindahkan ke PP PACK', 25])
+  expect(rows).toContainEqual(['Longsong PP, di dalam pabrik', 6])
 })
 
 it('исправления: у начального остатка нет расчёта и разницы', async () => {

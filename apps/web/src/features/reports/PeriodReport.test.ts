@@ -12,7 +12,7 @@ const MARCH = 'from=2026-03-01&to=2026-03-10'
 const report = totals({
   products: [biji, pack], reasons: [{ reason: 'remelt', kg: '2' }], size_codes: [{ code: '103', closing: '45.5' }],
   processing: [{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }],
-  lem: { produced: '1500.5', sold: '20', to_pp_pack: '25', out_other: '10', closing: '45.5' },
+  lem: { produced: '1500.5', sold: '20', to_pp_pack: '25', longsong_pp: '6', out_other: '10', closing: '45.5' },
   tables: {
     ...totals().tables, sales: { items: [{ product_id: pack.id, qty: '4', kg: '10' }], kg: '10' }, out_other: { items: [{ product_id: biji.id, qty: '2', kg: '2' }], kg: '2' },
   },

@@ -4524,6 +4524,9 @@
                         "to_pp_pack": {
                           "type": "string"
                         },
+                        "longsong_pp": {
+                          "type": "string"
+                        },
                         "out_other": {
                           "type": "string"
                         },
@@ -4535,6 +4538,7 @@
                         "produced",
                         "sold",
                         "to_pp_pack",
+                        "longsong_pp",
                         "out_other",
                         "closing"
                       ]
