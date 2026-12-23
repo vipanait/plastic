@@ -86,13 +86,11 @@
   },
   "role": {
     "worker": "Worker",
-    "manager": "Manager",
     "admin": "Administrator"
   },
   "roleHint": {
     "worker": "Enters work data",
-    "manager": "Views reports and statistics",
-    "admin": "Manages users and sees everything"
+    "admin": "Sees reports, manages items and users"
   },
   "field": {
     "role": "Role",
@@ -120,9 +118,8 @@
   "roleDialog": {
     "title": "Change role?",
     "confirm": "Change role",
-    "worker": "Can enter data. Reports and the user list will be closed.",
-    "manager": "Can view reports and statistics. The user list will be closed.",
-    "admin": "Gets full access: can add people and change roles."
+    "worker": "Can enter data. Reports, items and the user list will be closed.",
+    "admin": "Gets full access: reports, items, users and their roles."
   },
   "home": {
     "title": "{name}, the system is in development",

@@ -22,7 +22,7 @@ const users = useUsers(api)
 const { members, filtered, query, roleFilter, loading, busy, error } = users
 onMounted(users.load)
 
-const roles = computed(() => (['worker', 'manager', 'admin'] as const).map((value) => ({ value, title: t(`role.${value}`) })))
+const roles = computed(() => (['worker', 'admin'] as const).map((value) => ({ value, title: t(`role.${value}`) })))
 const roleOptions = computed(() => [{ value: null, title: t('users.allRoles') }, ...roles.value])
 const selfId = computed(() => me.value?.id ?? '')
 

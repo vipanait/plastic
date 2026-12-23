@@ -13,13 +13,13 @@ beforeEach(async () => {
 afterAll(closeAll)
 
 it('меняет роль, имя и статус, увеличивает версию, пишет журнал', async () => {
-  const updated = await scenarios().update(boss, { id: budi, version: 1, role: 'manager', status: 'blocked', fullName: ' Budi S ' })
-  expect(updated).toMatchObject({ id: budi, role: 'manager', status: 'blocked', fullName: 'Budi S', version: 2 })
-  expect(await memberRow(budi)).toMatchObject({ role: 'manager', status: 'blocked', full_name: 'Budi S', version: 2 })
+  const updated = await scenarios().update(boss, { id: budi, version: 1, role: 'admin', status: 'blocked', fullName: ' Budi S ' })
+  expect(updated).toMatchObject({ id: budi, role: 'admin', status: 'blocked', fullName: 'Budi S', version: 2 })
+  expect(await memberRow(budi)).toMatchObject({ role: 'admin', status: 'blocked', full_name: 'Budi S', version: 2 })
   expect(await auditRows()).toEqual([{
     actor_kind: 'member', actor_id: boss, action: 'member.updated', entity: 'member', entity_id: budi,
     before: { full_name: 'Budi', role: 'worker', status: 'active' },
-    after: { full_name: 'Budi S', role: 'manager', status: 'blocked' },
+    after: { full_name: 'Budi S', role: 'admin', status: 'blocked' },
   }])
 })
 
@@ -29,9 +29,9 @@ it('разблокирует', async () => {
 })
 
 it('устаревшая версия отклоняется, журнал пуст', async () => {
-  await scenarios().update(boss, { id: budi, version: 1, role: 'manager' })
-  await expect(scenarios().update(boss, { id: budi, version: 1, role: 'admin' })).rejects.toMatchObject(code('VERSION_CONFLICT'))
-  expect(await memberRow(budi)).toMatchObject({ role: 'manager', version: 2 })
+  await scenarios().update(boss, { id: budi, version: 1, role: 'admin' })
+  await expect(scenarios().update(boss, { id: budi, version: 1, fullName: 'Другой' })).rejects.toMatchObject(code('VERSION_CONFLICT'))
+  expect(await memberRow(budi)).toMatchObject({ role: 'admin', version: 2 })
   expect(await auditRows()).toHaveLength(1)
 })
 

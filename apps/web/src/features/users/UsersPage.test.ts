@@ -54,21 +54,21 @@ it.each([1280, 390])('в своей строке нет выбора роли и
 
 it('смена роли: отмена ничего не шлёт и оставляет прежнюю роль', async () => {
   const site = await open()
-  await chooseRole(site, 'Budi', 'manager')
+  await chooseRole(site, 'Budi', 'admin')
   expect(shownDialog().textContent).toContain('Change role?')
-  expect(shownDialog().textContent).toContain('Can view reports and statistics.')
+  expect(shownDialog().textContent).toContain('Gets full access')
   await click(button('Cancel', shownDialog()))
   expect(sent(site)).toEqual([])
   expect(row('Budi').textContent).toContain('Worker')
-  expect(row('Budi').textContent).not.toContain('Manager')
+  expect(row('Budi').textContent).not.toContain('Administrator')
 })
 
 it('смена роли: подтверждение шлёт role и version', async () => {
-  const site = await open({ [PATCH]: () => json({ ...budi, role: 'manager', version: 4 }) })
-  await chooseRole(site, 'Budi', 'manager')
+  const site = await open({ [PATCH]: () => json({ ...budi, role: 'admin', version: 4 }) })
+  await chooseRole(site, 'Budi', 'admin')
   await click(button('Change role', shownDialog()))
-  expect(sent(site).map((call) => call.body)).toEqual([{ version: 3, role: 'manager' }])
-  expect(row('Budi').textContent).toContain('Manager')
+  expect(sent(site).map((call) => call.body)).toEqual([{ version: 3, role: 'admin' }])
+  expect(row('Budi').textContent).toContain('Administrator')
   expect(text()).toContain('Role changed')
 })
 
@@ -91,11 +91,11 @@ it('заблокированного можно разблокировать', a
 
 it('VERSION_CONFLICT: показать текст и перечитать список', async () => {
   const site = await open({ [PATCH]: () => failure('VERSION_CONFLICT', 409) })
-  site.handlers[LIST] = () => json({ members: [{ ...budi, role: 'admin', version: 9 }, self] })
-  await chooseRole(site, 'Budi', 'manager')
+  site.handlers[LIST] = () => json({ members: [{ ...budi, full_name: 'Budi Hartono', version: 9 }, self] })
+  await chooseRole(site, 'Budi', 'admin')
   await click(button('Change role', shownDialog()))
   expect(text()).toContain('Someone else has changed this record.')
-  expect(row('Budi').textContent).toContain('Administrator')
+  expect(row('Budi').textContent).toContain('Budi Hartono')
 })
 
 it('добавление: два быстрых нажатия — один запрос', async () => {
@@ -157,10 +157,10 @@ it('чужое изменение во время правки: форма по�
   const site = await open({ [PATCH]: () => failure('VERSION_CONFLICT', 409) })
   await click(button('Edit', row('Budi')))
   await fill('Name', 'Budi S.')
-  site.handlers[LIST] = () => json({ members: [{ ...budi, role: 'manager', version: 9 }, self] })
+  site.handlers[LIST] = () => json({ members: [{ ...budi, role: 'admin', version: 9 }, self] })
   await click(button('Save', shownDialog()))
   expect(shownDialog().textContent).toContain('Someone else has changed this record.')
-  site.handlers[PATCH] = () => json({ ...budi, full_name: 'Budi S.', role: 'manager', version: 10 })
+  site.handlers[PATCH] = () => json({ ...budi, full_name: 'Budi S.', role: 'admin', version: 10 })
   await fill('Name', 'Budi S.')
   await click(button('Save', shownDialog()))
   expect(sent(site).at(-1)?.body).toEqual({ version: 9, full_name: 'Budi S.' })
@@ -196,4 +196,11 @@ it('блокировка администратора во время работ
   await click(button('Block', shownDialog()))
   expect(site.path()).toBe('/denied')
   expect(text()).not.toContain('Server error')
+})
+
+it('выбрать можно только работника или администратора', async () => {
+  const site = await open()
+  const items = site.page.findAllComponents({ name: 'VSelect' }).map((select) => (select.props('items') as { value: string | null }[]).map((item) => item.value))
+  expect(items.length).toBeGreaterThan(1)
+  for (const values of items) expect(values.filter(Boolean)).toEqual(['worker', 'admin'])
 })

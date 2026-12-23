@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const roleSchema = z.enum(['worker', 'manager', 'admin'])
+export const roleSchema = z.enum(['worker', 'admin'])
 export const memberStatusSchema = z.enum(['active', 'blocked'])
 export const localeSchema = z.enum(['id', 'en'])
 

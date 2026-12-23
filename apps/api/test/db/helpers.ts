@@ -36,7 +36,7 @@ export async function insertMember(member: {
   email: string
   normalized?: string
   fullName?: string
-  role?: 'worker' | 'manager' | 'admin'
+  role?: 'worker' | 'admin'
   status?: 'active' | 'blocked'
   authUserId?: string | null
 }): Promise<string> {

@@ -11,7 +11,7 @@ export interface ProductDeps {
   updateProduct(actorId: string, input: UpdateProductInput): Promise<ProductDto>
 }
 
-const managers = ['manager', 'admin'] as const
+const admins = ['admin'] as const
 const failed = { default: json(errorSchema, 'Ошибка') }
 
 const toProduct = (p: ProductDto): Product => ({
@@ -21,13 +21,13 @@ const toProduct = (p: ProductDto): Product => ({
 
 export function productRoutes(route: ReturnType<typeof createRouter>, deps: ProductDeps): void {
   route(
-    managers,
+    admins,
     { method: 'get', path: '/v1/products', summary: 'Справочник продукции', responses: { 200: json(productListSchema, 'Все позиции'), ...failed } },
     async (c) => c.json({ products: (await deps.listProducts()).map(toProduct) }, 200),
   )
 
   route(
-    managers,
+    admins,
     {
       method: 'post', path: '/v1/products', summary: 'Добавить позицию',
       request: { body: body(addProductSchema) },
@@ -40,7 +40,7 @@ export function productRoutes(route: ReturnType<typeof createRouter>, deps: Prod
   )
 
   route(
-    managers,
+    admins,
     {
       method: 'patch', path: '/v1/products/{id}', summary: 'Изменить, скрыть или вернуть позицию',
       request: { params: z.object({ id: z.uuid() }), body: body(updateProductSchema) },

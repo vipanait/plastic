@@ -31,7 +31,7 @@ export const createPages = (history: RouterHistory) =>
       { path: '/privacy', component: PrivacyPage, meta: { public: true } },
       { path: '/', component: HomePage },
       { path: '/users', component: UsersPage, meta: { roles: ['admin'], title: 'nav.users' } },
-      { path: '/products', component: ProductsPage, meta: { roles: ['manager', 'admin'], title: 'nav.products' } },
+      { path: '/products', component: ProductsPage, meta: { roles: ['admin'], title: 'nav.products' } },
       { path: '/:rest(.*)', redirect: '/' },
     ],
   })
