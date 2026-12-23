@@ -142,6 +142,9 @@ email сотрудников и файлы Excel фабрики.
    | `plastic` | `VITE_SUPABASE_URL` | Project URL |
    | `plastic` | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key |
 
+   Часовой пояс фабрики по умолчанию `Asia/Jakarta`. Если фабрика в другом поясе, добавьте в `plastic-api` переменную
+   `FACTORY_TIME_ZONE`, например `Asia/Makassar`: по ней определяется, какой день сегодня.
+
 **Сделано 22.12.2026**, кроме `DATABASE_URL`. Сайт: `https://tsa-app.vercel.app`, API: `https://tsa-api.vercel.app`.
 Адреса записаны в `apps/web/vercel.json`.
 

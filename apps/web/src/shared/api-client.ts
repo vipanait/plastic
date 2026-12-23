@@ -1,4 +1,6 @@
-import type { AddMember, AddProduct, ApiErrorBody, ErrorCode, Locale, Me, Member, Product, UpdateMember, UpdateProduct } from '@plastic/contracts'
+import type {
+  AddMember, AddProduct, ApiErrorBody, Day, DayHistory, DayIssue, DayList, ErrorCode, Locale, Me, Member, Product, SaveDay, UpdateMember, UpdateProduct,
+} from '@plastic/contracts'
 
 const TIMEOUT_MS = 20_000
 
@@ -6,12 +8,15 @@ export class ApiError extends Error {
   readonly code: ErrorCode | 'NETWORK'
   readonly status: number
   readonly fields: string[]
+  /** Что не так с позициями при сохранении дня. */
+  readonly items: DayIssue[]
 
-  constructor(code: ErrorCode | 'NETWORK', status: number, fields: string[] = []) {
+  constructor(code: ErrorCode | 'NETWORK', status: number, fields: string[] = [], items: DayIssue[] = []) {
     super(code)
     this.code = code
     this.status = status
     this.fields = fields
+    this.items = items
   }
 }
 
@@ -68,9 +73,15 @@ export function createApi(deps: ApiDeps) {
     listProducts: async () => (await request<{ products: Product[] }>('GET', '/v1/products')).products,
     addProduct: (body: AddProduct) => request<Product>('POST', '/v1/products', body),
     updateProduct: (id: string, body: UpdateProduct) => request<Product>('PATCH', `/v1/products/${encodeURIComponent(id)}`, body),
+    /** Без периода — последние 7 дней. */
+    listDays: (period?: { from: string; to: string }) => request<DayList>('GET', `/v1/days${period ? `?from=${period.from}&to=${period.to}` : ''}`),
+    getDay: (date: string) => request<Day>('GET', `/v1/days/${date}`),
+    saveDay: (date: string, body: SaveDay) => request<Day>('PATCH', `/v1/days/${date}`, body),
+    dayHistory: (date: string, productId?: string) =>
+      request<DayHistory>('GET', `/v1/days/${date}/history${productId ? `?product_id=${productId}` : ''}`),
   }
 }
 
 /** Ответ без нашего кода прислал не API, а хостинг. */
 const toError = (status: number, body: Partial<ApiErrorBody> | null) =>
-  new ApiError(body?.error?.code ?? 'INTERNAL_ERROR', status, body?.error?.fields)
+  new ApiError(body?.error?.code ?? 'INTERNAL_ERROR', status, body?.error?.fields, body?.error?.items)

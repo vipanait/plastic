@@ -1,0 +1,54 @@
+import type { DayAmounts, DayStatus, OutReason, Product, Role, StockLine, Usual } from '@plastic/domain'
+
+export interface WorkDayInfo {
+  updatedAt: Date
+  /** Имя. null — день перенесён из Excel. */
+  updatedBy: string | null
+}
+
+export interface DayProduct {
+  product: Product
+  stock: StockLine
+  entry: (DayAmounts & { version: number }) | null
+  usual: Usual
+}
+
+export interface DayChange {
+  line: DayProduct
+  before: DayAmounts
+  after: DayAmounts
+  /** Версия, которую получит запись. */
+  version: number
+}
+
+/** Так количества записаны в журнале. */
+export interface AuditedAmounts { product_id: string; in: string; returned: string; out: string; out_other: string; out_reason: OutReason | null; in_is_auto: boolean }
+
+/** Одно сохранение дня из журнала. */
+export interface DayRecord {
+  at: Date
+  /** Роль нынешняя: в журнале её нет. */
+  by: { name: string; role: Role }
+  before: { entries: AuditedAmounts[] }
+  after: { entries: AuditedAmounts[]; confirmed: { product_id: string; code: string }[] }
+  /** Нынешние названия позиций. */
+  names: Record<string, string>
+}
+
+export interface DayRepository {
+  /** Дни с записями, от новых к старым. */
+  list(from: string, to: string): Promise<(WorkDayInfo & { date: string; status: DayStatus })[]>
+  info(date: string): Promise<WorkDayInfo | null>
+  /** Без списка: активные позиции и скрытые с записью за день. Порядок любой. */
+  read(date: string, productIds?: string[]): Promise<DayProduct[]>
+  /** Блокирует эти позиции и PP PACK до конца транзакции и читает их вместе с движением следующих дней. */
+  lock(date: string, productIds: string[]): Promise<DayProduct[]>
+  /** Приход размеров L за день. */
+  sizesL(date: string): Promise<{ productId: string; in: string }[]>
+  /** Возвращает id дня. */
+  save(date: string, memberId: string, changes: DayChange[]): Promise<string>
+  /** Сохранения дня от новых к старым. */
+  records(date: string): Promise<DayRecord[]>
+  /** Есть записи из Excel, которые никто не правил. */
+  hasImported(date: string, productId?: string): Promise<boolean>
+}

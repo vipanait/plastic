@@ -30,6 +30,7 @@ export const auditLog = app.table('audit_log', {
   entityId: uuid('entity_id').notNull(),
   before: jsonb(),
   after: jsonb().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const products = app.table('products', {

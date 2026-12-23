@@ -4,7 +4,6 @@
     "short": "TSA"
   },
   "nav": {
-    "home": "Beranda",
     "users": "Pengguna",
     "signOut": "Keluar",
     "language": "Bahasa",
@@ -12,7 +11,8 @@
     "closeMenu": "Tutup menu",
     "back": "Kembali ke daftar",
     "products": "Barang",
-    "mainMenu": "Menu utama"
+    "mainMenu": "Menu utama",
+    "days": "Hari"
   },
   "users": {
     "addLong": "Tambah pengguna",
@@ -121,16 +121,12 @@
     "worker": "Dapat mengisi data. Laporan, barang, dan daftar pengguna tidak dapat diakses.",
     "admin": "Mendapat akses penuh: laporan, barang, pengguna, dan peran mereka."
   },
-  "home": {
-    "title": "{name}, sistem sedang dikembangkan",
-    "text": "Formulir dan laporan akan segera hadir di sini.",
-    "imageAlt": "Konveyor dengan bal plastik daur ulang"
-  },
   "login": {
     "text": "Masuk dengan akun Google kerja Anda.",
     "google": "Masuk dengan Google",
     "restricted": "Akses hanya untuk orang yang ditambahkan administrator.",
-    "failed": "Gagal masuk. Coba lagi."
+    "failed": "Gagal masuk. Coba lagi.",
+    "imageAlt": "Konveyor dengan bal plastik daur ulang"
   },
   "denied": {
     "title": "Akun ini tidak memiliki akses",
@@ -151,7 +147,8 @@
     "added": "Pengguna ditambahkan",
     "productAdded": "Barang ditambahkan",
     "productHidden": "Barang disembunyikan",
-    "productShown": "Barang kembali ke formulir"
+    "productShown": "Barang kembali ke formulir",
+    "daySaved": "Data disimpan"
   },
   "error": {
     "INVALID_NAME": "Masukkan nama",
@@ -173,7 +170,12 @@
     "FORBIDDEN": "Anda tidak memiliki izin.",
     "VALIDATION_FAILED": "Periksa kembali isian Anda.",
     "NETWORK": "Tidak dapat terhubung ke server. Periksa internet dan coba lagi.",
-    "INTERNAL_ERROR": "Terjadi kesalahan server. Coba lagi."
+    "INTERNAL_ERROR": "Terjadi kesalahan server. Coba lagi.",
+    "INVALID_PARTS": "Retur tidak boleh lebih dari Masuk, keluar lainnya tidak boleh lebih dari Keluar dan harus ada alasannya.",
+    "DATE_IN_FUTURE": "Tanggal ini belum tiba.",
+    "DAY_CLOSED": "Tanggal ini sudah ditutup untuk Anda. Hubungi administrator.",
+    "NOT_ENOUGH_STOCK": "Saldo tidak cukup.",
+    "CONFIRMATION_REQUIRED": "Periksa angka dan konfirmasi."
   },
   "privacy": {
     "title": "Kebijakan privasi",
@@ -188,5 +190,91 @@
     "keepText": "Selama Anda memiliki akses, dan setelah itu selama catatan kerja masih diperlukan. Jika Anda tidak lagi memerlukan situs ini, administrator menutup akses Anda.",
     "rightsTitle": "Pertanyaan Anda",
     "rightsText": "Untuk melihat, memperbaiki, atau menghapus data Anda, hubungi administrator yang memberi Anda akses."
+  },
+  "days": {
+    "today": "Hari ini",
+    "fill": "Isi",
+    "continue": "Lanjutkan",
+    "last": "7 hari terakhir",
+    "other": "Hari lain",
+    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
+    "imported": "Dari Excel"
+  },
+  "dayStatus": {
+    "full": "Terisi",
+    "partial": "Terisi sebagian",
+    "empty": "Kosong"
+  },
+  "dayForm": {
+    "searchPlaceholder": "Nama atau ukuran, misalnya 10X20",
+    "onlyFilled": "Hanya yang terisi",
+    "opening": "Saldo awal",
+    "in": "Masuk",
+    "out": "Keluar",
+    "closing": "Saldo",
+    "details": "Rincian",
+    "filled": "Terisi: {n}",
+    "findSize": "Cari ukuran untuk mengisinya.",
+    "showAll": "Tampilkan semua: {n}",
+    "showMore": "Tampilkan lagi",
+    "nothing": "Tidak ditemukan",
+    "askAdmin": "Jika barang tidak ada, hubungi administrator.",
+    "changes": "Barang diubah: {n}",
+    "changedBy": "Perubahan terakhir: {name}, {time}",
+    "autoIn": "Jumlah ukuran L",
+    "autoSum": "Jumlah ukuran L: {sum}",
+    "useAuto": "Pakai jumlah ini",
+    "counted": "Hasil hitung gudang: {qty}",
+    "shortage": "Kurang {qty}",
+    "minus": "{column} −25",
+    "plus": "{column} +25",
+    "returned": "Retur pembeli",
+    "returnedHint": "Bagian dari Masuk",
+    "outOther": "Keluar lainnya",
+    "outOtherHint": "Bagian dari Keluar: bukan penjualan atau produksi",
+    "reason": "Alasan",
+    "done": "Selesai",
+    "notToday": "Bukan hari ini"
+  },
+  "outReason": {
+    "longsong": "Longsong",
+    "remelt": "Lebur ulang",
+    "defect": "Rusak",
+    "other": "Lainnya"
+  },
+  "warning": {
+    "UNUSUALLY_LARGE": "Angka lebih besar dari biasanya",
+    "UNUSUAL_COLUMN": "Kolom ini biasanya kosong",
+    "NOT_ENOUGH_STOCK": "Saldo menjadi minus"
+  },
+  "confirmDay": {
+    "title": "Periksa angka",
+    "ok": "Sudah benar",
+    "fix": "Perbaiki",
+    "shortageTitle": "Saldo tidak cukup",
+    "shortageText": "Data belum disimpan. Perbaiki angka atau hubungi administrator."
+  },
+  "conflict": {
+    "title": "Angka ini sudah diubah orang lain",
+    "text": "Pilih yang dipakai. Angka Anda yang lain tetap ada.",
+    "mine": "Angka saya: {value}",
+    "theirs": "Angka orang lain: {value}",
+    "save": "Simpan pilihan"
+  },
+  "leave": {
+    "title": "Keluar tanpa menyimpan?",
+    "text": "Angka yang diisi akan hilang.",
+    "confirm": "Keluar",
+    "expiredTitle": "Masuk lagi",
+    "expiredText": "Sesi Anda sudah berakhir dan angka belum disimpan. Agar tidak hilang, tekan Batal, masuk di tab baru, lalu kembali ke sini dan simpan lagi."
+  },
+  "history": {
+    "open": "Riwayat",
+    "title": "Riwayat perubahan",
+    "empty": "Belum ada perubahan",
+    "imported": "Dari Excel: siapa yang mengisi data di file tidak diketahui.",
+    "auto": "dihitung sistem",
+    "confirmed": "Dikonfirmasi: {what}",
+    "manual": "diisi manual"
   }
 }

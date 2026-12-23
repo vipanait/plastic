@@ -10,7 +10,7 @@ import { issuer, jwks, token } from './tokens.ts'
 // Два подключения, чтобы проверить одновременные запросы.
 const dbs = [createDb(apiUrl), createDb(apiUrl)]
 const apps = dbs.map((db) =>
-  buildApp({ db, tokens: createTokenVerifier({ issuer, keys: createLocalJWKSet(jwks) }), identity: { getGoogleIdentity: async () => null }, log: () => {} }),
+  buildApp({ db, tokens: createTokenVerifier({ issuer, keys: createLocalJWKSet(jwks) }), identity: { getGoogleIdentity: async () => null }, today: () => '2026-03-10', log: () => {} }),
 )
 afterAll(() => Promise.all([...dbs.map((db) => db.$client.end()), admin.end()]))
 

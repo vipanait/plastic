@@ -3,6 +3,7 @@ import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { AccessError, ApplicationError } from '../application/access/errors.ts'
+import { DayRejected } from '../application/production/day-rejected.ts'
 import { ProductionError } from '../application/production/errors.ts'
 
 export class Unauthenticated extends Error {}
@@ -30,7 +31,12 @@ const statuses = {
   PRODUCT_HAS_ENTRIES: 409,
   PRODUCT_HAS_BALANCE: 409,
   PP_PACK_REQUIRED: 409,
-} as const satisfies Record<AccessError['code'] | ApplicationError['code'] | ProductionError['code'], ContentfulStatusCode>
+  INVALID_PARTS: 400,
+  DATE_IN_FUTURE: 400,
+  DAY_CLOSED: 403,
+  NOT_ENOUGH_STOCK: 409,
+  CONFIRMATION_REQUIRED: 409,
+} as const satisfies Record<AccessError['code'] | ApplicationError['code'] | ProductionError['code'] | DayRejected['code'], ContentfulStatusCode>
 
 const fieldsOf: Partial<Record<ErrorCode, string[]>> = {
   INVALID_EMAIL: ['email'],
@@ -53,6 +59,10 @@ export const handleError =
       return failure(c, statuses[error.code], code)
     }
     if (error instanceof ProductionError) return failure(c, statuses[error.code], error.code, error.field ? [error.field] : [])
+    if (error instanceof DayRejected) {
+      const items = error.items.map(({ productId, ...issue }) => ({ product_id: productId, ...issue }))
+      return c.json({ error: { code: error.code, items } } satisfies ApiErrorBody, statuses[error.code])
+    }
     // Библиотека так сообщает о битом JSON (400) и о теле не в JSON (415).
     if (error instanceof HTTPException && error.status < 500) return failure(c, 400, 'VALIDATION_FAILED')
     // Тексты ошибок базы содержат значения запроса, в том числе email, поэтому в лог идут только тип, код и место.

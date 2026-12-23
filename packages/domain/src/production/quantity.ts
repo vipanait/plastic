@@ -17,3 +17,9 @@ export function parseQuantity(raw: string): string {
   if (value.gt(MAX)) throw new ProductionError('INVALID_QUANTITY')
   return value.toFixed()
 }
+
+/** Читает количество из запроса к API: точка перед дробной частью, без разделителя тысяч. */
+export function toQuantity(raw: string): string {
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(raw)) throw new ProductionError('INVALID_QUANTITY')
+  return new Decimal(raw).toFixed()
+}

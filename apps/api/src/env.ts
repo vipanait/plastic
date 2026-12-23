@@ -1,9 +1,19 @@
 import { z } from 'zod'
 
+function isTimeZone(name: string): boolean {
+  try {
+    return name.includes('/') && new Intl.DateTimeFormat('en', { timeZone: name }) !== null
+  } catch {
+    return false
+  }
+}
+
 const schema = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//),
   SUPABASE_URL: z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  /** По нему считается «сегодня» (PRD-8). */
+  FACTORY_TIME_ZONE: z.string().refine(isTimeZone).default('Asia/Jakarta'),
 })
 export type Env = z.infer<typeof schema>
 

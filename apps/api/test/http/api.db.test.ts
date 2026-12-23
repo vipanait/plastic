@@ -14,7 +14,7 @@ const app = buildApp({
   db,
   tokens: createTokenVerifier({ issuer, keys: createLocalJWKSet(jwks) }),
   identity: { getGoogleIdentity: async () => (googleEmail ? { authUserId: stranger, email: googleEmail } : null) },
-  log: () => {},
+  today: () => '2026-03-10', log: () => {},
 })
 afterAll(() => Promise.all([db.$client.end(), admin.end()]))
 
@@ -52,6 +52,13 @@ const samples: Record<string, { path: () => string; body?: () => unknown; ok: nu
   'GET /v1/products': { path: () => '/v1/products', ok: 200 },
   'POST /v1/products': { path: () => '/v1/products', body: () => ({ kind: 'lem', name: '10X20' }), ok: 201 },
   'PATCH /v1/products/:id': { path: () => `/v1/products/${productId}`, body: () => ({ version: 1, name: 'BIJI' }), ok: 200 },
+  'GET /v1/days': { path: () => '/v1/days', ok: 200 },
+  'GET /v1/days/:date': { path: () => '/v1/days/2026-03-10', ok: 200 },
+  'GET /v1/days/:date/history': { path: () => '/v1/days/2026-03-10/history', ok: 200 },
+  'PATCH /v1/days/:date': {
+    path: () => '/v1/days/2026-03-10', ok: 200,
+    body: () => ({ entries: [{ product_id: productId, version: 0, in: '1', returned: '0', out: '0', out_other: '0', out_reason: null, in_is_auto: false }], confirmed: [] }),
+  },
 }
 const protectedRoutes = [...declaredRoutes(app)].filter(([, access]) => access !== 'public')
 

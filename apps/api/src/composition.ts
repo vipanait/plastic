@@ -1,3 +1,4 @@
+import { factoryToday } from '@plastic/domain'
 import { createRemoteJWKSet } from 'jose'
 import { addMember } from './application/access/add-member.ts'
 import { changeLocale } from './application/access/change-locale.ts'
@@ -7,7 +8,11 @@ import { listMembers } from './application/access/list-members.ts'
 import type { IdentityProvider, TokenVerifier } from './application/access/ports.ts'
 import { updateMember } from './application/access/update-member.ts'
 import { addProduct } from './application/production/add-product.ts'
+import { dayHistory } from './application/production/day-history.ts'
+import { getDay } from './application/production/get-day.ts'
+import { listDays } from './application/production/list-days.ts'
 import { listProducts } from './application/production/list-products.ts'
+import { saveDay } from './application/production/save-day.ts'
 import { updateProduct } from './application/production/update-product.ts'
 import type { Env } from './env.ts'
 import { createSupabaseIdentity } from './infrastructure/auth/supabase-identity.ts'
@@ -19,7 +24,7 @@ import { createApp } from './presentation/app.ts'
 import type { Log } from './presentation/errors.ts'
 
 /** Единственное место, которое знает обо всех слоях сразу. */
-export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: IdentityProvider; log: Log }) {
+export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: IdentityProvider; today: () => string; log: Log }) {
   const uow = createUnitOfWork(parts.db)
   const production = createProductionUnitOfWork(parts.db)
   return createApp({
@@ -32,6 +37,10 @@ export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: Ident
     listProducts: listProducts(production),
     addProduct: addProduct(production),
     updateProduct: updateProduct(production),
+    listDays: listDays(production, parts.today),
+    getDay: getDay(production, parts.today),
+    saveDay: saveDay(production, parts.today),
+    dayHistory: dayHistory(production, parts.today),
     log: parts.log,
   })
 }
@@ -42,6 +51,7 @@ export function composeFromEnv(env: Env) {
     db: createDb(env.DATABASE_URL),
     tokens: createTokenVerifier({ issuer, keys: createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`)) }),
     identity: createSupabaseIdentity({ supabaseUrl: env.SUPABASE_URL, publishableKey: env.SUPABASE_PUBLISHABLE_KEY }),
+    today: () => factoryToday(new Date(), env.FACTORY_TIME_ZONE),
     log: (entry) => console.error(JSON.stringify(entry)),
   })
 }

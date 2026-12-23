@@ -13,9 +13,8 @@ const hasEntries = sql<boolean>`(
   or exists (select 1 from app.stock_counts where product_id = app.products.id and status = 'active')
 )`
 
-const toItem = (row: Row & { hasEntries: boolean }): CatalogueItem => ({
-  hasEntries: row.hasEntries,
-  product: Product.restore({
+export const toProduct = (row: Row): Product =>
+  Product.restore({
     id: row.id,
     kind: row.kind,
     name: row.name,
@@ -29,8 +28,9 @@ const toItem = (row: Row & { hasEntries: boolean }): CatalogueItem => ({
     status: row.status,
     version: row.version,
     createdBy: row.createdBy,
-  }),
-})
+  })
+
+const toItem = (row: Row & { hasEntries: boolean }): CatalogueItem => ({ hasEntries: row.hasEntries, product: toProduct(row) })
 
 /** Поля таблицы, которые определяет описание позиции. */
 export function toRow({ state }: Product) {

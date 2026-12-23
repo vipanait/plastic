@@ -23,11 +23,26 @@ export const errorCodes = [
   'PRODUCT_HAS_ENTRIES',
   'PRODUCT_HAS_BALANCE',
   'PP_PACK_REQUIRED',
+  'INVALID_PARTS',
+  'DATE_IN_FUTURE',
+  'DAY_CLOSED',
+  'NOT_ENOUGH_STOCK',
+  'CONFIRMATION_REQUIRED',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof errorCodes)[number]
 
+export const dayIssueCodes = [
+  'VERSION_CONFLICT', 'PRODUCT_NOT_FOUND', 'INVALID_QUANTITY', 'INVALID_PARTS', 'NOT_ENOUGH_STOCK', 'UNUSUALLY_LARGE', 'UNUSUAL_COLUMN',
+] as const
+export const dayWarningSchema = z.strictObject({ product_id: z.uuid(), code: z.enum(dayIssueCodes), column: z.enum(['in', 'out']).optional() })
+/** Что не так с позицией при сохранении дня. date — первый день, где остаток станет меньше нуля. */
+export const dayIssueSchema = dayWarningSchema.extend({ date: z.iso.date().optional() })
+
 export const errorSchema = z.object({
-  error: z.object({ code: z.enum(errorCodes), fields: z.array(z.string()).optional() }),
+  error: z.object({ code: z.enum(errorCodes), fields: z.array(z.string()).optional(), items: z.array(dayIssueSchema).optional() }),
 })
+export type DayIssueCode = (typeof dayIssueCodes)[number]
+export type DayWarning = z.infer<typeof dayWarningSchema>
+export type DayIssue = z.infer<typeof dayIssueSchema>
 export type ApiErrorBody = z.infer<typeof errorSchema>

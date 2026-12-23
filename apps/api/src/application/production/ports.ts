@@ -1,10 +1,14 @@
 import type { Product } from '@plastic/domain'
 import type { Actor } from '../access/ports.ts'
-
-export type ProductionAuditAction = 'product.added' | 'product.updated'
+import type { DayRepository } from './day-ports.ts'
 
 export interface ProductionAuditLog {
-  record(entry: { actor: Actor; action: ProductionAuditAction; entity: 'product'; entityId: string; before: object | null; after: object }): Promise<void>
+  record(
+    entry: { actor: Actor; entityId: string; before: object | null; after: object } & (
+      | { action: 'product.added' | 'product.updated'; entity: 'product' }
+      | { action: 'day.saved'; entity: 'work_day' }
+    ),
+  ): Promise<void>
 }
 
 export interface CatalogueItem {
@@ -28,5 +32,5 @@ export interface ProductRepository {
 
 /** Всё внутри work сохраняется целиком или не сохраняется совсем. */
 export interface ProductionUnitOfWork {
-  run<T>(work: (tx: { products: ProductRepository; audit: ProductionAuditLog }) => Promise<T>): Promise<T>
+  run<T>(work: (tx: { products: ProductRepository; days: DayRepository; audit: ProductionAuditLog }) => Promise<T>): Promise<T>
 }

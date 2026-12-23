@@ -1,10 +1,12 @@
 import type { Role } from '@plastic/contracts'
+import { isWorkDate } from '@plastic/domain'
 import { createRouter, type RouterHistory } from 'vue-router'
 import CallbackPage from '../features/auth/CallbackPage.vue'
 import DeniedPage from '../features/auth/DeniedPage.vue'
 import LoginPage from '../features/auth/LoginPage.vue'
 import type { Session } from '../features/auth/session.ts'
-import HomePage from '../features/home/HomePage.vue'
+import DayPage from '../features/days/DayPage.vue'
+import DaysPage from '../features/days/DaysPage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import ProductsPage from '../features/products/ProductsPage.vue'
 import UsersPage from '../features/users/UsersPage.vue'
@@ -29,7 +31,11 @@ export const createPages = (history: RouterHistory) =>
       { path: '/auth/callback', component: CallbackPage, meta: { public: true } },
       // Адрес указан в настройках входа Google.
       { path: '/privacy', component: PrivacyPage, meta: { public: true } },
-      { path: '/', component: HomePage },
+      { path: '/', component: DaysPage },
+      {
+        path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, props: true, meta: { title: 'nav.days' },
+        beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/',
+      },
       { path: '/users', component: UsersPage, meta: { roles: ['admin'], title: 'nav.users' } },
       { path: '/products', component: ProductsPage, meta: { roles: ['admin'], title: 'nav.products' } },
       { path: '/:rest(.*)', redirect: '/' },
