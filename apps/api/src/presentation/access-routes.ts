@@ -14,6 +14,7 @@ import {
 import type { MemberDto } from '../application/access/member-dto.ts'
 import type { Actor } from '../application/access/ports.ts'
 import type { UpdateMemberInput } from '../application/access/update-member.ts'
+import { body, json } from './openapi.ts'
 import type { createRouter } from './route.ts'
 
 export interface AccessDeps {
@@ -25,8 +26,6 @@ export interface AccessDeps {
 
 const everyone = ['worker', 'manager', 'admin'] as const
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({ description, content: { 'application/json': { schema } } })
-const body = <T extends z.ZodType>(schema: T) => ({ required: true, content: { 'application/json': { schema } } })
 const failed = { default: json(errorSchema, 'Ошибка') }
 
 const toMember = (m: MemberDto): Member => ({

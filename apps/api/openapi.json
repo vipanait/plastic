@@ -126,6 +126,15 @@
                             "VERSION_CONFLICT",
                             "LAST_ADMIN",
                             "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -254,6 +263,15 @@
                             "VERSION_CONFLICT",
                             "LAST_ADMIN",
                             "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -376,6 +394,15 @@
                             "VERSION_CONFLICT",
                             "LAST_ADMIN",
                             "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -517,6 +544,15 @@
                             "VERSION_CONFLICT",
                             "LAST_ADMIN",
                             "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -677,6 +713,626 @@
                             "VERSION_CONFLICT",
                             "LAST_ADMIN",
                             "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products": {
+      "get": {
+        "summary": "Справочник продукции",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Все позиции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "lem",
+                              "raw",
+                              "semi",
+                              "finished",
+                              "waste"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "line": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flexible",
+                              "warna",
+                              "pop_ice",
+                              null
+                            ]
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "kg",
+                              "pack"
+                            ]
+                          },
+                          "kg_per_pack": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "is_pp_pack": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "has_entries": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "name",
+                          "line",
+                          "unit",
+                          "kg_per_pack",
+                          "size_code",
+                          "is_pp_pack",
+                          "status",
+                          "has_entries",
+                          "version"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "products"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Добавить позицию",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lem",
+                      "raw",
+                      "semi",
+                      "finished",
+                      "waste"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "flexible",
+                      "warna",
+                      "pop_ice",
+                      null
+                    ]
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "kg",
+                      "pack"
+                    ]
+                  },
+                  "kg_per_pack": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Добавлена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "lem",
+                        "raw",
+                        "semi",
+                        "finished",
+                        "waste"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "flexible",
+                        "warna",
+                        "pop_ice",
+                        null
+                      ]
+                    },
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "kg",
+                        "pack"
+                      ]
+                    },
+                    "kg_per_pack": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "size_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "is_pp_pack": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "hidden"
+                      ]
+                    },
+                    "has_entries": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "line",
+                    "unit",
+                    "kg_per_pack",
+                    "size_code",
+                    "is_pp_pack",
+                    "status",
+                    "has_entries",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/products/{id}": {
+      "patch": {
+        "summary": "Изменить, скрыть или вернуть позицию",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lem",
+                      "raw",
+                      "semi",
+                      "finished",
+                      "waste"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "flexible",
+                      "warna",
+                      "pop_ice",
+                      null
+                    ]
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "kg",
+                      "pack"
+                    ]
+                  },
+                  "kg_per_pack": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "hidden"
+                    ]
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Изменена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "lem",
+                        "raw",
+                        "semi",
+                        "finished",
+                        "waste"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "flexible",
+                        "warna",
+                        "pop_ice",
+                        null
+                      ]
+                    },
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "kg",
+                        "pack"
+                      ]
+                    },
+                    "kg_per_pack": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "size_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "is_pp_pack": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "hidden"
+                      ]
+                    },
+                    "has_entries": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "line",
+                    "unit",
+                    "kg_per_pack",
+                    "size_code",
+                    "is_pp_pack",
+                    "status",
+                    "has_entries",
+                    "version"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },

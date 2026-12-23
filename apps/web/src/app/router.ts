@@ -6,13 +6,15 @@ import LoginPage from '../features/auth/LoginPage.vue'
 import type { Session } from '../features/auth/session.ts'
 import HomePage from '../features/home/HomePage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
+import ProductsPage from '../features/products/ProductsPage.vue'
 import UsersPage from '../features/users/UsersPage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Страница открыта без входа. */
     public?: boolean
-    role?: Role
+    /** Кому открыта страница. Не указано — всем, кто вошёл. */
+    roles?: readonly Role[]
     /** Ключ заголовка для верхней панели телефона. Без него там стоит TSA. */
     title?: string
   }
@@ -28,7 +30,8 @@ export const createPages = (history: RouterHistory) =>
       // Адрес указан в настройках входа Google.
       { path: '/privacy', component: PrivacyPage, meta: { public: true } },
       { path: '/', component: HomePage },
-      { path: '/users', component: UsersPage, meta: { role: 'admin', title: 'nav.users' } },
+      { path: '/users', component: UsersPage, meta: { roles: ['admin'], title: 'nav.users' } },
+      { path: '/products', component: ProductsPage, meta: { roles: ['manager', 'admin'], title: 'nav.products' } },
       { path: '/:rest(.*)', redirect: '/' },
     ],
   })
@@ -44,6 +47,6 @@ export function guardPages(router: ReturnType<typeof createPages>, session: Sess
     if (!session.me.value) await session.load()
     if (session.loadError.value) return true // App покажет ошибку и кнопку повтора вместо страницы.
     if (!session.me.value) return false // Сессия уже увела на вход или отказ.
-    return !to.meta.role || to.meta.role === session.me.value.role || '/'
+    return !to.meta.roles || to.meta.roles.includes(session.me.value.role) || '/'
   })
 }

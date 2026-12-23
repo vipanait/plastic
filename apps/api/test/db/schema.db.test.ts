@@ -15,10 +15,9 @@ it('RLS включена на всех таблицах схемы app', async (
     select c.relname as name, c.relrowsecurity as rls
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'app' and c.relkind = 'r' order by 1`
-  expect([...tables]).toEqual([
-    { name: 'audit_log', rls: true },
-    { name: 'members', rls: true },
-  ])
+  expect([...tables]).toEqual(
+    ['audit_log', 'day_entries', 'imports', 'members', 'products', 'stock_counts', 'work_days'].map((name) => ({ name, rls: true })),
+  )
 })
 
 it('один и тот же нормализованный email нельзя добавить дважды', async () => {

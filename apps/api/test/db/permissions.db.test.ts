@@ -17,6 +17,13 @@ describe('plastic_api', () => {
     'delete from app.audit_log',
     'truncate app.audit_log',
     'delete from app.members',
+    'delete from app.products',
+    'delete from app.work_days',
+    'delete from app.day_entries',
+    'delete from app.stock_counts',
+    'delete from app.imports',
+    'truncate app.day_entries',
+    "insert into app.imports (id, last_date, checksums, entry_count) values (gen_random_uuid(), '2026-01-01', '[]', 0)",
     'create table app.hack (id int)',
     'select app.before_user_created(\'{}\')',
   ])('не может: %s', async (query) => {
@@ -38,7 +45,10 @@ describe('plastic_api', () => {
 })
 
 describe.each(['anon', 'authenticated'])('%s', (role) => {
-  it.each(['select * from app.members', 'select * from app.audit_log', "select app.normalize_email('a')", "select app.before_user_created('{}')"])(
+  it.each([
+    ...['members', 'audit_log', 'products', 'work_days', 'day_entries', 'stock_counts', 'imports'].map((table) => `select * from app.${table}`),
+    "select app.normalize_email('a')", "select app.before_user_created('{}')",
+  ])(
     'не может: %s',
     async (query) => {
       await expect(attempt(role, query)).rejects.toMatchObject(denied)

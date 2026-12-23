@@ -12,6 +12,7 @@ const deps = (overrides: Partial<AppDeps> = {}): AppDeps => ({
   tokens: { verify: async () => 'user' },
   getCurrentMember: async () => member,
   listMembers: unused, addMember: unused, updateMember: unused, changeLocale: unused,
+  listProducts: unused, addProduct: unused, updateProduct: unused,
   log: () => {},
   ...overrides,
 })
@@ -26,6 +27,9 @@ it('роли маршрутов совпадают со спецификацие
     'GET /v1/members': ['admin'],
     'POST /v1/members': ['admin'],
     'PATCH /v1/members/:id': ['admin'],
+    'GET /v1/products': ['manager', 'admin'],
+    'POST /v1/products': ['manager', 'admin'],
+    'PATCH /v1/products/:id': ['manager', 'admin'],
   })
 })
 

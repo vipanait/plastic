@@ -1,9 +1,10 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { type AccessDeps, accessRoutes } from './access-routes.ts'
 import { failure, handleError, type Log } from './errors.ts'
+import { type ProductDeps, productRoutes } from './product-routes.ts'
 import { type App, type AppEnv, assertAllDeclared, createRouter, type GuardDeps } from './route.ts'
 
-export interface AppDeps extends GuardDeps, AccessDeps {
+export interface AppDeps extends GuardDeps, AccessDeps, ProductDeps {
   log: Log
 }
 
@@ -29,6 +30,7 @@ export function createApp(deps: AppDeps): App {
     (c) => c.json({ status: 'ok' as const }, 200),
   )
   accessRoutes(route, deps)
+  productRoutes(route, deps)
   assertAllDeclared(app)
   return app
 }
