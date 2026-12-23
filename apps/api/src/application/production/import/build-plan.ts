@@ -1,0 +1,238 @@
+import { compareProducts, parseSize, Product, type ProductDetails, ProductionError, type ProductState } from '@plastic/domain'
+import { cleanJenisName, jenisBarang, PP_PACK, sizeAliases } from './jenis-barang.ts'
+import type { ImportReport } from './report.ts'
+import { ImportProblem, type Sheet, type SheetDay, type SheetKind } from './sheets.ts'
+
+export interface PlannedEntry { productId: string; date: string; in: string; out: string; inIsAuto: boolean }
+export interface PlannedCount { productId: string; date: string; qty: string; note: string }
+export interface ImportPlan {
+  products: ProductState[]
+  entries: PlannedEntry[]
+  counts: PlannedCount[]
+  lastDate: string
+  /** Числа прямо из Excel: с ними сверяется база после загрузки. Без позиций, у которых в Excel остатка нет. */
+  expected: { balances: Map<string, string>; months: ImportReport['months'] }
+  report: ImportReport
+}
+
+/** Расхождение до 0,05 — округление, а не правка остатка. */
+const TOLERANCE = 5
+const kinds: readonly SheetKind[] = ['lem', 'jenis']
+
+const text = (hundredths: number) => String(hundredths / 100)
+const moves = (day: SheetDay | undefined) => day !== undefined && (day.in !== 0 || day.out !== 0)
+const shift = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
+const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => void (map.get(key)?.push(value) ?? map.set(key, [value]))
+
+interface Position { opening: number; days: Map<string, SheetDay>; rows: number[] }
+/** Лист, где одинаковые позиции уже сложены. dates — только дни, которые берутся с этого листа. */
+interface Page { kind: SheetKind; title: string; dates: string[]; positions: Map<string, Position> }
+
+/** Превращает листы в то, что будет записано в базу. Правила: PRD-11. */
+export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => crypto.randomUUID()): ImportPlan {
+  const names = readNames(sheets)
+  const pages = sharePages(sheets, names.of)
+  const lastDate = sheets.flatMap((sheet) => sheet.rows.flatMap((row) => [...row.days].filter(([, day]) => moves(day)).map(([date]) => date))).sort().at(-1)
+  if (!lastDate) throw new ImportProblem(['В файлах нет движения'])
+
+  const ids = new Map<string, string>()
+  const idOf = (name: string) => ids.get(name) ?? ids.set(name, newId()).get(name)!
+  const entries = new Map<string, { name: string; kind: SheetKind; date: string; in: number; out: number }>()
+  const counts = new Map<string, PlannedCount>()
+  const balances = new Map<string, number>()
+  const excel = new Map<string, number | null>()
+  const months = new Map<string, { kind: SheetKind; month: string; in: number; out: number }>()
+  const corrections: ImportReport['corrections'] = []
+  const ignored: ImportReport['ignored'] = []
+  const gone: string[] = []
+  let openings = 0
+
+  const correct = (name: string, date: string, qty: number, note: string) => {
+    const difference = { name, date, excel: text(qty), computed: text(balances.get(name) ?? 0) }
+    if (date > lastDate) return void ignored.push(difference)
+    corrections.push(difference)
+    count(name, date, qty, note)
+  }
+  const count = (name: string, date: string, qty: number, note: string) => {
+    counts.set(`${name}|${date}`, { productId: idOf(name), date, qty: text(qty), note })
+    balances.set(name, qty)
+  }
+
+  for (const kind of kinds) {
+    let previous: Page | undefined
+    for (const page of pages.filter((candidate) => candidate.kind === kind && candidate.dates.length > 0)) {
+      const before = shift(page.dates[0]!, -1)
+      for (const name of previous?.positions.keys() ?? []) {
+        const left = balances.get(name) ?? 0
+        if (before <= lastDate && !page.positions.has(name) && Math.abs(left) > TOLERANCE) {
+          gone.push(`${name}: на листе ${previous!.title} остаток ${text(left)}, на листе ${page.title} такой позиции нет`)
+        }
+      }
+      for (const [name, { opening, days }] of page.positions) {
+        idOf(name)
+        if (!previous && opening !== 0) {
+          openings++
+          count(name, before, opening, 'Excel: SALDO AWAL')
+        } else if (Math.abs(opening - (balances.get(name) ?? 0)) > TOLERANCE) {
+          correct(name, before, opening, 'Excel: SALDO AWAL')
+        }
+        for (const date of page.dates) {
+          const day = days.get(date)
+          if (!day) continue
+          if (moves(day)) {
+            entries.set(`${name}|${date}`, { name, kind, date, in: day.in, out: day.out })
+            const key = `${date.slice(0, 7)}|${kind}`
+            const month = months.get(key) ?? { kind, month: date.slice(0, 7), in: 0, out: 0 }
+            months.set(key, { ...month, in: month.in + day.in, out: month.out + day.out })
+          }
+          const balance = (balances.get(name) ?? 0) + day.in - day.out
+          balances.set(name, balance)
+          if (day.balance !== null && Math.abs(day.balance - balance) > TOLERANCE) correct(name, date, day.balance, 'Excel: SALDO')
+          if (date <= lastDate) excel.set(name, day.balance)
+        }
+        if (!excel.has(name)) excel.set(name, opening)
+      }
+      previous = page
+    }
+  }
+  if (gone.length > 0) throw new ImportProblem(gone)
+
+  const moved = new Set([...entries.values()].map((entry) => entry.name))
+  const products = [...ids].map(([name, id]) => {
+    const { details, sortOrder } = names.known.get(name)!
+    const product = Product.create(id, details, { sortOrder, createdBy: null, isPpPack: name === PP_PACK })
+    if (!moved.has(name) && (balances.get(name) ?? 0) === 0 && name !== PP_PACK) product.hide('0')
+    return product.state
+  }).sort(compareProducts)
+  const order = new Map(products.map((product, index) => [product.name, index]))
+
+  const sizesL = new Map<string, number>()
+  for (const { name, kind, date, in: income } of entries.values()) {
+    if (kind === 'lem' && parseSize(name).mark === 'L') sizesL.set(date, (sizesL.get(date) ?? 0) + income)
+  }
+  const list = [...entries.values()].sort((a, b) => order.get(a.name)! - order.get(b.name)! || a.date.localeCompare(b.date))
+  const packs = new Map(list.filter((entry) => entry.name === PP_PACK).map((entry) => [entry.date, entry.in]))
+  const days = [...new Set(list.map((entry) => entry.date))].sort()
+  const shownMonths = [...months.values()]
+    .sort((a, b) => a.month.localeCompare(b.month) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind))
+    .map((month) => ({ ...month, in: text(month.in), out: text(month.out) }))
+
+  return {
+    products,
+    entries: list.map(({ name, date, in: income, out }) => ({
+      productId: idOf(name), date, in: text(income), out: text(out), inIsAuto: name === PP_PACK && income === (sizesL.get(date) ?? 0),
+    })),
+    counts: [...counts.values()],
+    lastDate,
+    expected: { balances: new Map([...excel].flatMap(([name, qty]) => (qty === null ? [] : [[idOf(name), text(qty)] as const]))), months: shownMonths },
+    report: {
+      firstDate: days[0]!,
+      lastDate,
+      products: products.length,
+      hidden: products.filter((product) => product.status === 'hidden').map((product) => product.name),
+      entries: { jenis: list.filter((entry) => entry.kind === 'jenis').length, lem: list.filter((entry) => entry.kind === 'lem').length },
+      days: days.length,
+      openings,
+      renamed: names.renamed,
+      merged: pages.flatMap((page) => [...page.positions].filter(([, { rows }]) => rows.length > 1).map(([name, { rows }]) => ({ sheet: page.title, name, rows }))),
+      corrections,
+      ignored,
+      blank: [...excel].filter(([name, qty]) => qty === null && balances.get(name) !== 0).map(([name]) => ({ name, computed: text(balances.get(name)!) })),
+      ppPack: ids.has(PP_PACK)
+        ? days
+            .filter((date) => (packs.get(date) ?? 0) !== (sizesL.get(date) ?? 0))
+            .map((date) => ({ date, excel: text(packs.get(date) ?? 0), sizes: text(sizesL.get(date) ?? 0) }))
+        : [],
+      missing: kinds.flatMap((kind) => missingDates(sheets.filter((sheet) => sheet.kind === kind), lastDate).map((date) => ({ kind, date }))),
+      months: shownMonths,
+      notes: sheets.flatMap((sheet) => sheet.notes),
+    },
+  }
+}
+
+/** Находит каждой строке позицию системы. Останавливается, если что-то не узнано. */
+function readNames(sheets: readonly Sheet[]) {
+  const known = new Map<string, { details: ProductDetails; sortOrder: number }>()
+  const found = new Map<string, string>()
+  const renamed = new Map<string, string>()
+  const problems: string[] = []
+  const table = new Map(jenisBarang.map((details, index) => [details.name, { details, sortOrder: index + 1 }]))
+  for (const { kind, title, rows } of sheets) {
+    for (const { row, name: raw } of rows) {
+      const key = `${kind}|${raw}`
+      if (found.has(key)) continue
+      const position = kind === 'lem' ? readSize(raw) : table.get(cleanJenisName(raw))
+      if (!position) {
+        problems.push(`${title}!A${row}: ${kind === 'lem' ? 'непонятный размер' : 'незнакомая позиция'} «${raw}»`)
+        continue
+      }
+      const { name } = position.details
+      known.set(name, position)
+      found.set(key, name)
+      const written = raw.trim().toUpperCase().replace(/\s+/g, ' ')
+      if (written !== name) renamed.set(written, name)
+    }
+  }
+  if (problems.length > 0) throw new ImportProblem(problems)
+  return { known, of: (kind: SheetKind, raw: string) => found.get(`${kind}|${raw}`)!, renamed: [...renamed].map(([from, to]) => ({ from, to })) }
+}
+
+function readSize(raw: string): { details: ProductDetails; sortOrder: number } | null {
+  try {
+    const { name } = parseSize(raw)
+    return { details: { kind: 'lem', name: sizeAliases[name] ?? name, line: null, unit: 'kg', kgPerPack: null }, sortOrder: 0 }
+  } catch (error) {
+    if (error instanceof ProductionError) return null
+    throw error
+  }
+}
+
+/** Складывает одинаковые позиции и решает, с какого листа брать каждый день. */
+function sharePages(sheets: readonly Sheet[], nameOf: (kind: SheetKind, raw: string) => string): Page[] {
+  const pages = [...sheets]
+    .sort((a, b) => a.dates[0]!.localeCompare(b.dates[0]!) || a.dates.at(-1)!.localeCompare(b.dates.at(-1)!))
+    .map((sheet): Page => {
+      const positions = new Map<string, Position>()
+      for (const row of sheet.rows) {
+        const name = nameOf(sheet.kind, row.name)
+        const same = positions.get(name)
+        positions.set(name, same ? add(same, row) : { opening: row.opening, days: row.days, rows: [row.row] })
+      }
+      return { kind: sheet.kind, title: sheet.title, dates: sheet.dates, positions }
+    })
+  const holders = new Map<string, Page[]>()
+  for (const page of pages) for (const date of page.dates) push(holders, `${page.kind}|${date}`, page)
+
+  const problems: string[] = []
+  const taken = new Map<Page, string[]>()
+  for (const [key, candidates] of holders) {
+    const date = key.split('|')[1]!
+    const active = candidates.filter((page) => [...page.positions.values()].some(({ days }) => moves(days.get(date))))
+    const versions = new Set(active.map((page) => movement(page, date)))
+    if (versions.size > 1) problems.push(`${date}: на листах ${active.map((page) => page.title).join(' и ')} разное движение`)
+    // Без движения или с одинаковым движением берём более поздний лист: его начальный остаток относится к дню перед ним.
+    push(taken, (active.length > 0 ? active : candidates).at(-1)!, date)
+  }
+  if (problems.length > 0) throw new ImportProblem(problems)
+  return pages.map((page) => ({ ...page, dates: (taken.get(page) ?? []).sort() }))
+}
+
+const movement = (page: Page, date: string) =>
+  JSON.stringify([...page.positions].flatMap(([name, { days }]) => (moves(days.get(date)) ? [[name, days.get(date)!.in, days.get(date)!.out]] : [])).sort())
+
+function add(position: Position, row: Sheet['rows'][number]): Position {
+  const days = new Map(position.days)
+  for (const [date, day] of row.days) {
+    const same = days.get(date)
+    days.set(date, same ? { in: same.in + day.in, out: same.out + day.out, balance: same.balance === null || day.balance === null ? null : same.balance + day.balance } : day)
+  }
+  return { opening: position.opening + row.opening, days, rows: [...position.rows, row.row] }
+}
+
+function missingDates(sheets: readonly Sheet[], lastDate: string): string[] {
+  const present = new Set(sheets.flatMap((sheet) => sheet.dates))
+  const missing: string[] = []
+  const first = [...present].sort()[0]
+  for (let date = first ?? lastDate; date < lastDate; date = shift(date, 1)) if (!present.has(date)) missing.push(date)
+  return missing
+}
