@@ -14,10 +14,11 @@ export interface Size {
   mark: SizeMark | null
 }
 
-const pattern = /^(\d{1,4}(?:\.\d{1,2})?)X(\d{1,4}(?:\.\d{1,2})?)(?:X(0\.\d{1,2}))?(L|PP)?$/
+const pattern = /^(\d{1,4}(?:\.\d{1,2})?)X(\d{1,4}(?:\.\d{1,2})?)(?:X(0\.\d{1,2}))?\s*(L|PP)?$/
 
 export function parseSize(raw: string): Size {
-  const text = raw.toUpperCase().replace(/[Х*×]/g, 'X').replace(/,/g, '.').replace(/\s+/g, '')
+  // Пробел внутри чисел — ошибка: иначе «10X20 0.8» молча стало бы размером 10X200.8.
+  const text = raw.trim().toUpperCase().replace(/[Х*×]/g, 'X').replace(/,/g, '.').replace(/\s*X\s*/g, 'X')
   const parts = pattern.exec(text)
   if (!parts) throw new ProductionError('INVALID_SIZE', 'name')
   const [width, height, thickness] = [parts[1], parts[2], parts[3]].map((part) => (part === undefined ? null : new Decimal(part)))

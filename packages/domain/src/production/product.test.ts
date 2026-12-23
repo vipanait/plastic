@@ -82,6 +82,11 @@ describe('скрытие', () => {
     expect(() => create().hide('0.1')).toThrowError(code('PRODUCT_HAS_BALANCE'))
     expect(() => create().hide('-1')).toThrowError(code('PRODUCT_HAS_BALANCE'))
   })
+  it('PP PACK скрыть нельзя: его приход считается сам', () => {
+    const product = Product.create('p1', { ...pack, line: null }, { sortOrder: 1, createdBy: null, isPpPack: true })
+    expect(() => product.hide('0')).toThrowError(code('PP_PACK_REQUIRED'))
+    expect(product.state.status).toBe('active')
+  })
   it('без остатка можно, и можно вернуть', () => {
     const product = create()
     product.hide('0.00')
@@ -96,4 +101,12 @@ it('порядок формы: размеры, сырьё, заготовки, �
     Product.create(name, { kind, name, line: null, unit: 'kg', kgPerPack: null }, { sortOrder, createdBy: null }).state
   const states = [make('BS', 'waste', 1), make('B', 'raw', 2), make('A', 'raw', 3), make('10X20', 'lem', 0), make('6X15', 'lem', 0), make('W', 'finished', 9), make('S', 'semi', 9)]
   expect(states.sort(compareProducts).map((state) => state.name)).toEqual(['6X15', '10X20', 'B', 'A', 'S', 'W', 'BS'])
+})
+
+it('Pop Ice идёт отдельным разделом после остальной готовой продукции', () => {
+  const make = (name: string, line: ProductDetails['line'], sortOrder: number) =>
+    Product.create(name, { kind: 'finished', name, line, unit: 'kg', kgPerPack: null }, { sortOrder, createdBy: null }).state
+  const waste = Product.create('BS', { kind: 'waste', name: 'BS', line: null, unit: 'kg', kgPerPack: null }, { sortOrder: 0, createdBy: null }).state
+  const states = [waste, make('POP ICE', 'pop_ice', 2), make('WARNA', 'warna', 1), make('NEW', 'warna', 3)]
+  expect(states.sort(compareProducts).map((state) => state.name)).toEqual(['WARNA', 'NEW', 'POP ICE', 'BS'])
 })

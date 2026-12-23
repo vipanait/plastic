@@ -29,6 +29,7 @@ const statuses = {
   PRODUCT_ALREADY_EXISTS: 409,
   PRODUCT_HAS_ENTRIES: 409,
   PRODUCT_HAS_BALANCE: 409,
+  PP_PACK_REQUIRED: 409,
 } as const satisfies Record<AccessError['code'] | ApplicationError['code'] | ProductionError['code'], ContentfulStatusCode>
 
 const fieldsOf: Partial<Record<ErrorCode, string[]>> = {

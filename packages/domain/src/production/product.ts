@@ -2,7 +2,7 @@ import { Decimal } from 'decimal.js'
 import { ProductionError } from './errors.ts'
 import { compareSizes, parseSize, type Size } from './size.ts'
 
-/** Порядок разделов такой же, как в форме дня. */
+/** Порядок разделов формы дня. Pop Ice — отдельный раздел внутри finished, см. compareProducts. */
 export const productKinds = ['lem', 'raw', 'semi', 'finished', 'waste'] as const
 export type ProductKind = (typeof productKinds)[number]
 export const productLines = ['flexible', 'warna', 'pop_ice'] as const
@@ -76,6 +76,8 @@ export class Product {
 
   /** Остаток строкой, как его отдаёт база. */
   hide(balance: string): void {
+    // Приход PP PACK считается из размеров L, без неё форма дня была бы неполной.
+    if (this.#state.isPpPack) throw new ProductionError('PP_PACK_REQUIRED')
     if (!new Decimal(balance).isZero()) throw new ProductionError('PRODUCT_HAS_BALANCE')
     this.#state = { ...this.#state, status: 'hidden' }
   }
@@ -86,10 +88,14 @@ export class Product {
 }
 
 export function compareProducts(a: ProductState, b: ProductState): number {
-  const byKind = productKinds.indexOf(a.kind) - productKinds.indexOf(b.kind)
-  if (byKind !== 0) return byKind
+  const bySection = section(a) - section(b)
+  if (bySection !== 0) return bySection
   return a.size && b.size ? compareSizes(a.size, b.size) : a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)
 }
+
+/** Раздел формы дня: Pop Ice стоит между остальной готовой продукцией и отходами (PRD-9). */
+const section = ({ kind, line }: ProductState): number =>
+  productKinds.indexOf(kind) + (kind === 'finished' && line === 'pop_ice' ? 0.5 : 0)
 
 function check(details: ProductDetails): ProductDetails & Pick<ProductState, 'nameNormalized' | 'size'> {
   const { kind, line, unit } = details

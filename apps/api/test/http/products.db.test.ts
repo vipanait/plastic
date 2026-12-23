@@ -110,6 +110,24 @@ describe('правка', () => {
     expect(await update(id, { kg_per_pack: '4' })).toEqual(failure(409, 'PRODUCT_HAS_ENTRIES', ['kg_per_pack']))
   })
 
+  it('первая запись и смена веса одновременно: вес ждёт запись и не меняется', async () => {
+    const id = await insertProduct({ name: 'X', kind: 'finished', unit: 'pack', kg_per_pack: 3 })
+    await admin`insert into app.work_days (work_date) values ('2026-03-01')`
+    let answer: ReturnType<typeof update> | undefined
+    await admin.begin(async (tx) => {
+      await tx`insert into app.day_entries (product_id, work_date, qty_in) values (${id}, '2026-03-01', 5)`
+      answer = update(id, { kg_per_pack: '4' })
+      // Ждём, пока правка упрётся в блокировку, иначе порядок был бы случайным.
+      await expect.poll(async () => (await tx`select 1 from pg_locks where not granted`).length, { timeout: 5000 }).toBeGreaterThan(0)
+    })
+    expect(await answer).toEqual(failure(409, 'PRODUCT_HAS_ENTRIES', ['kg_per_pack']))
+  })
+
+  it('PP PACK скрыть нельзя', async () => {
+    const id = await insertProduct({ name: 'PP PACK', is_pp_pack: true })
+    expect(await update(id, { status: 'hidden' })).toEqual(failure(409, 'PP_PACK_REQUIRED'))
+  })
+
   it('новое название занято', async () => {
     await insertProduct({ name: 'A' })
     expect(await update(await insertProduct({ name: 'B' }), { name: 'a' })).toEqual(failure(409, 'PRODUCT_ALREADY_EXISTS', ['name']))

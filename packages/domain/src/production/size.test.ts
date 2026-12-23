@@ -13,13 +13,14 @@ it.each([
   ['35X37  l', '35X37 L', '353', 'L'],
   ['10X30PP', '10X30 PP', '103', 'PP'],
   ['12X30X0.8 L', '12X30X0.8 L', '128', 'L'],
+  ['10 x 20 x 0,8 l', '10X20X0.8 L', '108', 'L'],
 ])('«%s» → %s, код %s', (raw, name, code, mark) => {
   const size = parseSize(raw)
   expect(size).toMatchObject({ name, mark })
   expect(sizeCode(size)).toBe(code)
 })
 
-it.each(['', '10', '10X', 'AX20', '10X20X8', '10X20 M', '0X20', '10X0', '10X20X0.0', '10X20 L PP'])('«%s» — не размер', (raw) => {
+it.each(['', '10', '10X', 'AX20', '10X20X8', '10X20 M', '0X20', '10X0', '10X20X0.0', '10X20 L PP', '10X20 0.8', '10X20 0,8 L', '10X20 08', '1 0X20'])('«%s» — не размер', (raw) => {
   expect(() => parseSize(raw)).toThrowError(expect.objectContaining({ code: 'INVALID_SIZE' }))
 })
 

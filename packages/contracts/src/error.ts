@@ -22,6 +22,7 @@ export const errorCodes = [
   'PRODUCT_ALREADY_EXISTS',
   'PRODUCT_HAS_ENTRIES',
   'PRODUCT_HAS_BALANCE',
+  'PP_PACK_REQUIRED',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof errorCodes)[number]
