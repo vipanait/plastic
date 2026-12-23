@@ -8,7 +8,7 @@ const line = '#004D43'
 </script>
 
 <template>
-  <svg role="img" :aria-label="$t('home.imageAlt')" viewBox="0 0 472 156" class="image">
+  <svg role="img" :aria-label="$t('login.imageAlt')" viewBox="0 0 472 156" class="image">
     <g v-for="bale in bales" :key="bale.x" :transform="`translate(${bale.x} 8)`">
       <path d="M0 0h92v66H0z" :fill="bale.front" />
       <path d="M68 0h24v66H68z" :fill="bale.side" />

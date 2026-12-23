@@ -1,0 +1,12 @@
+import type { Locale } from '@plastic/contracts'
+
+/** Рабочая дата ГГГГ-ММ-ДД — это день на фабрике, поэтому часовой пояс устройства её не сдвигает. */
+export const formatDay = (date: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date))
+
+export const formatTime = (moment: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(moment))
+
+/** Календарь отдаёт полночь по времени устройства. */
+export const toWorkDate = (date: Date): string =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')

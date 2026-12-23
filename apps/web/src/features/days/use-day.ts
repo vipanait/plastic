@@ -1,0 +1,251 @@
+import type { Day, DayIssue, DayProduct, DayWarning, SaveDay } from '@plastic/contracts'
+import {
+  checkAmounts, closingBalance, type Column, type DayAmounts, emptyAmounts, findWarnings, firstShortage, type OutReason, parseQuantity, sameAmounts,
+  sumOfSizesL, type Warning,
+} from '@plastic/domain'
+import { computed, ref } from 'vue'
+import { type Api, ApiError } from '../../shared/api-client.ts'
+import { errorKey } from '../../shared/error-key.ts'
+import { foldName } from '../../shared/fold-name.ts'
+
+/** Числа в том виде, как их набрал человек. */
+export interface Draft { in: string; returned: string; out: string; outOther: string; outReason: OutReason | null; inIsAuto: boolean }
+type NumberField = 'in' | 'returned' | 'out' | 'outOther'
+const numberFields = ['in', 'returned', 'out', 'outOther'] as const
+
+export interface Row {
+  product: DayProduct
+  draft: Draft
+  /** Поля, которые не читаются как число, и parts — часть больше целого или нет причины. */
+  wrong: Partial<Record<NumberField | 'parts', true>>
+  changed: boolean
+  /** Есть приход или расход. */
+  filled: boolean
+  /** Стоит показывать, даже если позиции без чисел скрыты. */
+  listed: boolean
+  /** Остаток на конец дня. Пусто, пока числа не читаются. */
+  closing: string | null
+  warnings: Warning[]
+  /** Сколько не хватает, если после правки остаток станет меньше нуля. */
+  shortage: string | null
+}
+
+export const sectionKeys = ['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste'] as const
+export type SectionKey = (typeof sectionKeys)[number]
+export interface Section { key: SectionKey; rows: Row[]; filled: number }
+
+export interface Conflict { productId: string; name: string; column: Column; mine: string; minePart: string; theirs: string; theirsPart: string }
+export type SaveResult = 'saved' | 'invalid' | 'confirm' | 'shortage' | 'conflict'
+
+const read = (text: string): string => (text.trim() === '' ? '0' : parseQuantity(text))
+const readable = (text: string): boolean => {
+  try {
+    read(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Что записано в базе. Приход PP PACK считает система, пока его не изменил человек. */
+const stored = ({ entry, is_pp_pack }: DayProduct): DayAmounts =>
+  entry
+    ? { in: entry.in, returned: entry.returned, out: entry.out, outOther: entry.out_other, outReason: entry.out_reason, inIsAuto: entry.in_is_auto }
+    : { ...emptyAmounts, inIsAuto: is_pp_pack }
+
+const columnFields = { in: ['in', 'returned', 'inIsAuto'], out: ['out', 'outOther', 'outReason'] } as const
+const partField = { in: 'returned', out: 'outOther' } as const
+const pick = (draft: Draft, column: Column): Partial<Draft> => Object.fromEntries(columnFields[column].map((field) => [field, draft[field]]))
+
+/** Форма одного дня: введённые числа живут здесь, пока их не сохранят. */
+export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, format: (value: string) => string) {
+  const day = ref<Day | null>(null)
+  const drafts = ref<Record<string, Draft>>({})
+  const loading = ref(false)
+  const busy = ref(false)
+  /** Ключ текста, если день не загрузился. */
+  const error = ref<string | null>(null)
+  const query = ref('')
+  const onlyFilled = ref(false)
+  /** О чём сервер спросил или почему отказал. */
+  const issues = ref<DayIssue[]>([])
+  const confirmed = ref<DayWarning[]>([])
+  const conflicts = ref<Conflict[]>([])
+  let theirs: Record<string, Draft> = {}
+
+  const toText = (value: string) => (value === '0' ? '' : format(value))
+  const toDraft = (amounts: DayAmounts): Draft => ({
+    in: toText(amounts.in), returned: toText(amounts.returned), out: toText(amounts.out), outOther: toText(amounts.outOther),
+    outReason: amounts.outReason, inIsAuto: amounts.inIsAuto,
+  })
+
+  const sizesL = computed(() =>
+    sumOfSizesL((day.value?.products ?? []).filter((product) => product.size_mark === 'L').map((product) => {
+      const text = drafts.value[product.id]?.in
+      return { mark: 'L', in: text === undefined ? stored(product).in : readable(text) ? read(text) : '0' }
+    })))
+
+  function build(product: DayProduct, edited: Draft | undefined, sum: string): Row {
+    const before = stored(product)
+    const draft = edited ? { ...edited } : toDraft(before)
+    if (draft.inIsAuto) draft.in = toText(sum)
+    const row: Row = { product, draft, wrong: {}, changed: true, filled: true, listed: true, closing: null, warnings: [], shortage: null }
+    for (const field of numberFields) if (!readable(draft[field])) row.wrong[field] = true
+    if (Object.keys(row.wrong).length > 0) return row
+
+    const outOther = read(draft.outOther)
+    const amounts: DayAmounts = {
+      in: read(draft.in), returned: read(draft.returned), out: read(draft.out), outOther, inIsAuto: draft.inIsAuto,
+      // Без другого расхода причина не нужна, даже если её успели выбрать.
+      outReason: outOther === '0' ? null : draft.outReason,
+    }
+    // Автоматический приход пересчитает сервер, отправлять его не нужно.
+    row.changed = !sameAmounts(amounts, amounts.inIsAuto && before.inIsAuto ? { ...before, in: amounts.in } : before)
+    row.filled = amounts.in !== '0' || amounts.out !== '0'
+    row.listed = row.filled || edited !== undefined
+    const stock = { opening: product.opening, count: product.count, later: [] }
+    row.closing = closingBalance(stock, amounts)
+    row.warnings = findWarnings(product.kind, amounts, before, {
+      inMax: product.usual.in_max, inCount: product.usual.in_count, outMax: product.usual.out_max, outCount: product.usual.out_count,
+      entries: product.usual.entries, inFilled: product.usual.in_filled, outFilled: product.usual.out_filled,
+    })
+    if (firstShortage(date, stock, before, amounts)) row.shortage = row.closing.replace('-', '')
+    try {
+      checkAmounts(amounts)
+    } catch {
+      row.wrong.parts = true
+    }
+    return row
+  }
+
+  // Позиций сотни, а меняется одна: остальные строки не пересчитываем при каждом нажатии.
+  const untouched = computed(() => new Map((day.value?.products ?? []).map((product) => [product.id, build(product, undefined, stored(product).in)])))
+  const rows = computed(() =>
+    (day.value?.products ?? []).map((product) => {
+      const edited = drafts.value[product.id]
+      return edited || product.is_pp_pack ? build(product, edited, sizesL.value) : untouched.value.get(product.id)!
+    }))
+  const changed = computed(() => rows.value.filter((row) => row.changed))
+  const dirty = computed(() => changed.value.length > 0)
+
+  const sectionOf = ({ product }: Row): SectionKey => (product.kind === 'finished' && product.line === 'pop_ice' ? 'pop_ice' : product.kind)
+  const sections = computed((): Section[] => {
+    const text = foldName(query.value)
+    return sectionKeys.map((key) => {
+      const all = rows.value.filter((row) => sectionOf(row) === key)
+      return {
+        key, filled: all.filter((row) => row.filled).length,
+        rows: all.filter((row) => (!onlyFilled.value || row.listed) && foldName(row.product.name).includes(text)),
+      }
+    }).filter((section) => section.rows.length > 0)
+  })
+
+  async function load(): Promise<void> {
+    loading.value = true
+    try {
+      day.value = await api.getDay(date)
+      error.value = null
+    } catch (cause) {
+      error.value = errorKey(cause)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function edit(id: string, change: Partial<Draft>): void {
+    const row = rows.value.find((item) => item.product.id === id)
+    if (!row) return
+    const byHand = change.in !== undefined ? { inIsAuto: false } : {}
+    drafts.value[id] = { ...row.draft, ...byHand, ...change }
+    // Подтверждали прежнее число. У размера L вместе с ним изменился и PP PACK.
+    const pack = row.product.size_mark === 'L' ? rows.value.find((item) => item.product.is_pp_pack)?.product.id : undefined
+    confirmed.value = confirmed.value.filter((item) => item.product_id !== id && item.product_id !== pack)
+  }
+
+  async function save(): Promise<SaveResult> {
+    if (rows.value.some((row) => Object.keys(row.wrong).length > 0)) return 'invalid'
+    busy.value = true
+    try {
+      return await send(true)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function send(mayRepeat: boolean): Promise<SaveResult> {
+    if (!dirty.value) return 'saved'
+    const body: SaveDay = {
+      entries: changed.value.map(({ product, draft }) => ({
+        product_id: product.id, version: product.entry?.version ?? 0, in: read(draft.in), returned: read(draft.returned), out: read(draft.out),
+        out_other: read(draft.outOther), out_reason: read(draft.outOther) === '0' ? null : draft.outReason, in_is_auto: draft.inIsAuto,
+      })),
+      confirmed: confirmed.value,
+    }
+    try {
+      day.value = await api.saveDay(date, body)
+      drafts.value = {}
+      confirmed.value = []
+      issues.value = []
+      return 'saved'
+    } catch (cause) {
+      if (!(cause instanceof ApiError)) throw cause
+      if (cause.code === 'CONFIRMATION_REQUIRED' || cause.code === 'NOT_ENOUGH_STOCK') {
+        issues.value = cause.items
+        return cause.code === 'CONFIRMATION_REQUIRED' ? 'confirm' : 'shortage'
+      }
+      if (cause.code === 'VERSION_CONFLICT' || cause.code === 'PRODUCT_NOT_FOUND') await merge()
+      if (cause.code !== 'VERSION_CONFLICT') throw cause
+      if (conflicts.value.length > 0) return 'conflict'
+      if (!mayRepeat) throw cause
+      return send(false)
+    }
+  }
+
+  /** Перечитывает день и накладывает на него мои числа. Вопрос остаётся, только если одну колонку изменили оба. */
+  async function merge(): Promise<void> {
+    const old = new Map((day.value?.products ?? []).map((product) => [product.id, toDraft(stored(product))]))
+    const fresh = await api.getDay(date)
+    const found: Conflict[] = []
+    const next: Record<string, Draft> = {}
+    theirs = {}
+    for (const product of fresh.products) {
+      const mine = drafts.value[product.id]
+      const before = old.get(product.id)
+      if (!mine || !before) continue
+      const now = toDraft(stored(product))
+      const draft = { ...mine }
+      for (const column of ['in', 'out'] as const) {
+        const same = (a: Draft, b: Draft) => columnFields[column].every((field) => a[field] === b[field] || (field === 'in' && a.inIsAuto && b.inIsAuto))
+        if (same(now, before) || same(now, mine)) continue
+        if (same(mine, before)) Object.assign(draft, pick(now, column))
+        else {
+          const part = partField[column]
+          found.push({ productId: product.id, name: product.name, column, mine: mine[column] || '0', minePart: mine[part], theirs: now[column] || '0', theirsPart: now[part] })
+        }
+      }
+      next[product.id] = draft
+      theirs[product.id] = now
+    }
+    day.value = fresh
+    drafts.value = next
+    conflicts.value = found
+  }
+
+  return {
+    day, rows, sections, changed, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, load, edit, save,
+    /** Человек подтвердил все заданные вопросы. */
+    confirm(): Promise<SaveResult> {
+      confirmed.value = [...confirmed.value, ...issues.value.map(({ product_id, code, column }) => ({ product_id, code, ...(column ? { column } : {}) }))]
+      return save()
+    },
+    /** Выбор по каждому расхождению, в порядке conflicts. */
+    resolve(choices: readonly ('mine' | 'theirs')[]): Promise<SaveResult> {
+      conflicts.value.forEach(({ productId, column }, index) => {
+        if (choices[index] === 'theirs') Object.assign(drafts.value[productId]!, pick(theirs[productId]!, column))
+      })
+      conflicts.value = []
+      return save()
+    },
+  }
+}
+export type DayForm = ReturnType<typeof useDay>

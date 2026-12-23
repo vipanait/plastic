@@ -27,7 +27,7 @@ async function retry() {
       <LoadError :text="loadError" :busy="retrying" @retry="retry" />
     </v-main>
     <RouterView v-else-if="route.meta.public" />
-    <AppShell v-else-if="me"><RouterView /></AppShell>
+    <AppShell v-else-if="me"><RouterView :key="route.path" /></AppShell>
     <v-main v-else><LoadingState /></v-main>
     <v-snackbar :model-value="notice.current.value !== null" @update:model-value="notice.close">
       {{ notice.current.value && $t(notice.current.value.key) }}

@@ -26,7 +26,7 @@ it('у каждого кода ошибки API есть перевод', () => 
 it('знак @ и имя в тексте показываются как есть', () => {
   const { t } = createTexts('en').global
   expect(t('error.INVALID_EMAIL')).toBe('Enter an email, for example name@gmail.com')
-  expect(t('home.title', { name: 'Budi {x} @y' })).toBe('Budi {x} @y, the system is in development')
+  expect(t('blockDialog.blockTitle', { name: 'Budi {x} @y' })).toBe('Block Budi {x} @y?')
 })
 
 it.each([

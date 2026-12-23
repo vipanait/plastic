@@ -1,14 +1,16 @@
 import { expect, it } from 'vitest'
 import { budi, button, click, dewi, json, openSite, text } from '../../test/site.ts'
 
-const as = (me: object) => ({ 'GET /v1/me': () => json(me), 'GET /v1/members': () => json({ members: [] }), 'GET /v1/products': () => json({ products: [] }) })
+const as = (me: object) => ({ 'GET /v1/me': () => json(me), 'GET /v1/members': () => json({ members: [] }), 'GET /v1/products': () => json({ products: [] }),
+  'GET /v1/days': () => json({ today: '2026-03-10', first_open: null, days: [] }),
+})
 const menu = () => document.querySelector('nav')
 const menuItems = () => [...(menu()?.querySelectorAll('a') ?? [])].map((link) => link.textContent?.trim())
 const hidden = (element: Element | null) => element === null || element.closest('[inert]') !== null
 
 it('меню администратора', async () => {
   await openSite({ api: as({ ...dewi, locale: 'id' }) })
-  expect(menuItems()).toEqual(['Beranda', 'Barang', 'Pengguna'])
+  expect(menuItems()).toEqual(['Hari', 'Barang', 'Pengguna'])
   expect(hidden(menu())).toBe(false)
   expect(text()).toContain('TSA')
   expect(text()).not.toContain('Catatan Produksi')
@@ -47,12 +49,12 @@ it('на телефоне меню закрывается крестиком и 
   await click(button('Close menu'))
   expect(hidden(menu())).toBe(true)
   await click(button('Menu'))
-  await click(button('Home'))
+  await click(button('Days'))
   expect(hidden(menu())).toBe(true)
 })
 
 it('текущая страница отмечена в меню', async () => {
   await openSite({ path: '/users', api: as(dewi) })
   expect(button('Users').getAttribute('aria-current')).toBe('page')
-  expect(button('Home').getAttribute('aria-current')).toBeNull()
+  expect(button('Days').getAttribute('aria-current')).toBeNull()
 })

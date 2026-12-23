@@ -1,0 +1,220 @@
+import type { Day, DayProduct } from '@plastic/contracts'
+import { flushPromises } from '@vue/test-utils'
+import { expect, it } from 'vitest'
+import { day, entry, item, size, TODAY, type } from '../../../test/days.ts'
+import { budi, button, click, dewi, json, openSite, text } from '../../../test/site.ts'
+
+const GET = `GET /v1/days/${TODAY}`
+const PATCH = `PATCH /v1/days/${TODAY}`
+type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
+const rejected = (code: string, items: object[]) => json({ error: { code, items } }, 409)
+const open = (products: DayProduct[], options: { me?: object; width?: number; api?: Api; change?: Partial<Day> } = {}) =>
+  openSite({
+    path: `/days/${TODAY}`, width: options.width ?? 1280,
+    api: { 'GET /v1/me': () => json(options.me ?? budi), [GET]: () => json(day(products, options.change)), ...options.api },
+  })
+const field = (label: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+const row = (name: string) => [...document.querySelectorAll<HTMLElement>('main tbody tr, main .v-list-item')].find((found) => found.textContent!.includes(name))!
+const dialog = () => [...document.querySelectorAll<HTMLElement>('.v-dialog')].filter((found) => getComputedStyle(found).display !== 'none').at(-1)
+const blur = async (input: HTMLInputElement) => { input.dispatchEvent(new Event('blur')); await flushPromises() }
+type Site = Awaited<ReturnType<typeof open>>
+const sent = (site: Site) => site.calls.filter((call) => call.method === 'PATCH').map((call) => call.body as any)
+
+it.each([1280, 390])('вносим приход и расход, остаток меняется, день сохраняется (ширина %i)', async (width) => {
+  const biji = item('BIJI', { opening: '10' })
+  const site = await open([biji], { width, api: { [PATCH]: () => json(day([{ ...biji, entry: entry({ in: '1500', out: '36.3' }) }], { updated_at: '2026-03-10T07:20:00.000Z', updated_by: 'Budi Santoso' })) } })
+  expect(text()).toContain('Tuesday, March 10, 2026')
+  expect(button('Save').disabled).toBe(true)
+  await type(field('BIJI: In'), '1.500')
+  await type(field('BIJI: Out'), '36,3')
+  expect(row('BIJI').textContent).toContain('1,473.7')
+  await blur(field('BIJI: In'))
+  // Работник видит, как его поняли, ещё до сохранения.
+  expect(field('BIJI: In').value).toBe('1,500')
+  expect(text()).toContain('Items changed: 1')
+  await click(button('Save'))
+  expect(sent(site)[0].entries).toEqual([expect.objectContaining({ product_id: biji.id, in: '1500', out: '36.3' })])
+  expect(text()).toContain('Day saved')
+  expect(text()).toContain('Last changed by Budi Santoso')
+  expect(button('Save').disabled).toBe(true)
+})
+
+it('на индонезийском слова из файлов и запятая в дробях', async () => {
+  await open([item('BIJI', { opening: '1234.5' })], { me: { ...budi, locale: 'id' } })
+  expect(row('BIJI').textContent).toContain('1.234,5')
+  for (const word of ['Masuk', 'Keluar', 'Saldo']) expect(text()).toContain(word)
+})
+
+it.each([1280, 390])('размеры: видны внесённые, остальные находит поиск (ширина %i)', async (width) => {
+  await open([size('10X20', { entry: entry({ in: '25' }) }), size('12X25'), size('8X15')], { width })
+  expect(row('10X20')).toBeTruthy()
+  expect(row('12X25')).toBeUndefined()
+  await type(field('Search'), '12х25')
+  expect(row('12X25')).toBeTruthy()
+  await type(field('12X25: In'), '50')
+  await type(field('Search'), '')
+  expect(row('12X25')).toBeTruthy()
+  await click(button('Show all: 3'))
+  expect(row('8X15')).toBeTruthy()
+})
+
+it('на телефоне у размеров кнопки −25 и +25, ниже нуля не уходят', async () => {
+  await open([size('10X20', { entry: entry({ in: '30' }) })], { width: 390 })
+  await click(button('10X20: In +25'))
+  expect(field('10X20: In').value).toBe('55')
+  for (let i = 0; i < 3; i++) await click(button('10X20: In −25'))
+  expect(field('10X20: In').value).toBe('')
+})
+
+it('возврат и другой расход — в «Подробнее»', async () => {
+  const biji = item('BIJI', { opening: '100' })
+  const site = await open([biji], { api: { [PATCH]: () => json(day([biji])) } })
+  await type(field('BIJI: In'), '10')
+  await type(field('BIJI: Out'), '5')
+  await click(button('BIJI: Details'))
+  await type(field('Returned by buyers'), '3')
+  await type(field('Other out'), '2')
+  expect(dialog()!.textContent).toContain('needs a reason')
+  const select = site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Reason')!
+  select.vm.$emit('update:modelValue', 'defect')
+  await flushPromises()
+  expect(dialog()!.textContent).not.toContain('needs a reason')
+  await click(button('Done'))
+  expect(row('BIJI').textContent).toContain('Returned by buyers: 3')
+  expect(row('BIJI').textContent).toContain('Defect: 2')
+  await click(button('Save'))
+  expect(sent(site)[0].entries[0]).toMatchObject({ in: '10', returned: '3', out: '5', out_other: '2', out_reason: 'defect' })
+})
+
+it('непонятное число: день не отправлен, неверная позиция на виду', async () => {
+  const site = await open([size('10X20'), item('BIJI')])
+  await type(field('BIJI: In'), 'abc')
+  await type(field('Search'), '10X20')
+  await click(button('Save'))
+  expect(sent(site)).toHaveLength(0)
+  expect(row('BIJI').textContent).toContain('Enter a number')
+})
+
+it('PP PACK: приход считается сам, его можно изменить и вернуть', async () => {
+  await open([size('10X20 L', { entry: entry({ in: '10' }) }), item('PP PACK', { is_pp_pack: true, entry: entry({ in: '10', in_is_auto: true }) })])
+  expect(row('PP PACK').textContent).toContain('Sum of L sizes')
+  await type(field('10X20 L: In'), '12.5')
+  expect(field('PP PACK: In').value).toBe('12.5')
+  await type(field('PP PACK: In'), '12')
+  expect(row('PP PACK').textContent).toContain('Sum of L sizes: 12.5')
+  await click(button('Use this sum'))
+  expect(field('PP PACK: In').value).toBe('12.5')
+})
+
+it('необычное число: вопрос, подтверждение и повтор', async () => {
+  const biji = item('BIJI')
+  const site = await open([biji], { api: { [PATCH]: () => rejected('CONFIRMATION_REQUIRED', [{ product_id: biji.id, code: 'UNUSUALLY_LARGE', column: 'in' }]) } })
+  await type(field('BIJI: In'), '9000')
+  expect(row('BIJI').textContent).toContain('Unusually large number')
+  await click(button('Save'))
+  expect(dialog()!.textContent).toMatch(/Check the numbers.*BIJI.*In.*9,000.*Unusually large number/s)
+  await click(button('Fix'))
+  expect(field('BIJI: In').value).toBe('9000')
+  await click(button('Save'))
+  site.handlers[PATCH] = () => json(day([biji]))
+  await click(button('All correct'))
+  expect(sent(site).at(-1).confirmed).toEqual([{ product_id: biji.id, code: 'UNUSUALLY_LARGE', column: 'in' }])
+  expect(text()).toContain('Day saved')
+})
+
+it('не хватает остатка: работнику названы позиция и день, подтвердить нельзя', async () => {
+  const biji = item('BIJI')
+  await open([biji], { api: { [PATCH]: () => rejected('NOT_ENOUGH_STOCK', [{ product_id: biji.id, code: 'NOT_ENOUGH_STOCK', date: '2026-03-12' }]) } })
+  await type(field('BIJI: Out'), '4')
+  expect(row('BIJI').textContent).toContain('Short by 4')
+  await click(button('Save'))
+  expect(dialog()!.textContent).toMatch(/Not enough stock.*BIJI.*Thursday, March 12, 2026/s)
+  expect([...dialog()!.querySelectorAll('button')].map((found) => found.textContent!.trim())).toEqual(['Fix'])
+})
+
+it('оба изменили одно число: видно чужое, выбор сохраняется', async () => {
+  const biji = item('BIJI', { entry: entry({ in: '1' }) })
+  const site = await open([biji], { api: { [PATCH]: () => rejected('VERSION_CONFLICT', [{ product_id: biji.id, code: 'VERSION_CONFLICT' }]) } })
+  await type(field('BIJI: In'), '5')
+  site.handlers[GET] = () => json(day([{ ...biji, entry: entry({ in: '6', version: 2 }) }]))
+  await click(button('Save'))
+  expect(dialog()!.textContent).toMatch(/Someone else changed.*BIJI.*Mine: 5.*Theirs: 6/s)
+  site.handlers[PATCH] = () => json(day([{ ...biji, entry: entry({ in: '5', version: 3 }) }]))
+  await click(button('Save the choice'))
+  expect(sent(site).at(-1).entries).toEqual([expect.objectContaining({ in: '5', version: 2 })])
+})
+
+it('уход с несохранёнными числами спрашивает, после сохранения — нет', async () => {
+  const site = await open([item('BIJI')])
+  await click(button('Back to the list'))
+  expect(site.path()).toBe('/')
+  await site.router.push(`/days/${TODAY}`)
+  await flushPromises()
+  await type(field('BIJI: In'), '4')
+  await click(button('Back to the list'))
+  expect(site.path()).toBe(`/days/${TODAY}`)
+  expect(dialog()!.textContent).toContain('Leave without saving?')
+  await click(button('Cancel'))
+  expect(field('BIJI: In').value).toBe('4')
+  await click(button('Back to the list'))
+  await click(button('Leave'))
+  expect(site.path()).toBe('/')
+})
+
+it('закрытие вкладки с несохранёнными числами предупреждает', async () => {
+  await open([item('BIJI')])
+  const leave = () => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented }
+  expect(leave()).toBe(false)
+  await type(field('BIJI: In'), '4')
+  expect(leave()).toBe(true)
+})
+
+it('закрытый день: причина вместо формы', async () => {
+  await open([], { api: { [GET]: () => json({ error: { code: 'DAY_CLOSED' } }, 403) } })
+  expect(text()).toContain('This day is closed for you.')
+})
+
+it('пересчёт склада показан у позиции', async () => {
+  await open([item('BIJI', { opening: '10', count: '7' })])
+  expect(row('BIJI').textContent).toContain('Stock count: 7')
+})
+
+const zero = { in: '0', returned: '0', out: '0', out_other: '0', out_reason: null, in_is_auto: false }
+const HISTORY = `GET /v1/days/${TODAY}/history`
+
+it.each([1280, 390])('история дня: кто, роль и что было → стало (ширина %i)', async (width) => {
+  const biji = item('BIJI')
+  await open([biji], {
+    width, me: dewi,
+    api: {
+      [HISTORY]: () => json({
+        imported: true,
+        changes: [
+          { at: '2026-03-10T07:20:00.000Z', by: { name: 'Dewi', role: 'admin' }, items: [
+            { product_id: biji.id, name: 'BIJI', before: { ...zero, in: '7', out: '25' }, after: { ...zero, in: '7', out: '250', out_other: '10', out_reason: 'defect' }, confirmed: ['UNUSUALLY_LARGE'] },
+            { product_id: 'x', name: 'PP PACK', before: zero, after: { ...zero, in: '40', in_is_auto: true }, confirmed: [] },
+          ] },
+        ],
+      }),
+    },
+  })
+  await click(button('History'))
+  const shown = dialog()!.textContent!.replace(/\s+/g, ' ')
+  expect(shown).toMatch(/Dewi.*Administrator/)
+  expect(shown).toContain('Out: 25 → 250')
+  expect(shown).toContain('Other out: 0 → 10')
+  expect(shown).toContain('Reason: Defect')
+  expect(shown).toContain('Confirmed: Unusually large number')
+  expect(shown).toMatch(/In: 0 → 40.*calculated by the system/)
+  expect(shown).not.toContain('In: 7')
+  expect(shown).toContain('From Excel')
+})
+
+it('история одной позиции открывается из «Подробнее»; пустая так и говорит', async () => {
+  const biji = item('BIJI')
+  const site = await open([biji], { api: { [`${HISTORY}?product_id=${biji.id}`]: () => json({ imported: false, changes: [] }) } })
+  await click(button('BIJI: Details'))
+  await click(button('History', dialog()))
+  expect(site.calls.at(-1)!.path).toContain(`product_id=${biji.id}`)
+  expect(dialog()!.textContent).toContain('No changes yet')
+})

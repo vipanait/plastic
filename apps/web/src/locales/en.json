@@ -4,7 +4,6 @@
     "short": "TSA"
   },
   "nav": {
-    "home": "Home",
     "users": "Users",
     "signOut": "Sign out",
     "language": "Language",
@@ -12,7 +11,8 @@
     "closeMenu": "Close menu",
     "back": "Back to the list",
     "products": "Products",
-    "mainMenu": "Main menu"
+    "mainMenu": "Main menu",
+    "days": "Days"
   },
   "users": {
     "addLong": "Add user",
@@ -121,16 +121,12 @@
     "worker": "Can enter data. Reports, products and the user list will be closed.",
     "admin": "Gets full access: reports, products, users and their roles."
   },
-  "home": {
-    "title": "{name}, the system is in development",
-    "text": "Forms and reports will appear here soon.",
-    "imageAlt": "Conveyor with bales of recycled plastic"
-  },
   "login": {
     "text": "Sign in with your work Google account.",
     "google": "Sign in with Google",
     "restricted": "Only people added by an administrator have access.",
-    "failed": "Could not sign in. Try again."
+    "failed": "Could not sign in. Try again.",
+    "imageAlt": "Conveyor with bales of recycled plastic"
   },
   "denied": {
     "title": "This account has no access",
@@ -151,7 +147,8 @@
     "added": "User added",
     "productAdded": "Item added",
     "productHidden": "Item hidden",
-    "productShown": "Item is back in the form"
+    "productShown": "Item is back in the form",
+    "daySaved": "Day saved"
   },
   "error": {
     "INVALID_NAME": "Enter a name",
@@ -173,7 +170,12 @@
     "FORBIDDEN": "You do not have permission.",
     "VALIDATION_FAILED": "Check the fields.",
     "NETWORK": "Cannot reach the server. Check your internet and try again.",
-    "INTERNAL_ERROR": "Server error. Try again."
+    "INTERNAL_ERROR": "Server error. Try again.",
+    "INVALID_PARTS": "Returns cannot exceed In. Other out cannot exceed Out and needs a reason.",
+    "DATE_IN_FUTURE": "This day has not come yet.",
+    "DAY_CLOSED": "This day is closed for you. Ask an administrator.",
+    "NOT_ENOUGH_STOCK": "Not enough stock.",
+    "CONFIRMATION_REQUIRED": "Check the numbers and confirm them."
   },
   "privacy": {
     "title": "Privacy policy",
@@ -188,5 +190,87 @@
     "keepText": "While you have access, and after that for as long as the work records are needed. When you no longer need the site, an administrator closes your access.",
     "rightsTitle": "Your questions",
     "rightsText": "To see, correct, or delete your data, contact the administrator who gave you access."
+  },
+  "days": {
+    "today": "Today",
+    "fill": "Fill in",
+    "continue": "Continue",
+    "last": "Last 7 days",
+    "other": "Another day",
+    "askAdmin": "For an older day, ask an administrator.",
+    "imported": "From Excel"
+  },
+  "dayStatus": {
+    "full": "Filled",
+    "partial": "Partly filled",
+    "empty": "Empty"
+  },
+  "dayForm": {
+    "searchPlaceholder": "Name or size, for example 10X20",
+    "onlyFilled": "Only with data",
+    "opening": "Opening",
+    "in": "In",
+    "out": "Out",
+    "closing": "Balance",
+    "details": "Details",
+    "filled": "Filled: {n}",
+    "findSize": "Find a size to fill it in.",
+    "showAll": "Show all: {n}",
+    "showMore": "Show more",
+    "nothing": "Nothing found",
+    "askAdmin": "If an item is missing, ask an administrator.",
+    "changes": "Items changed: {n}",
+    "changedBy": "Last changed by {name}, {time}",
+    "autoIn": "Sum of L sizes",
+    "autoSum": "Sum of L sizes: {sum}",
+    "useAuto": "Use this sum",
+    "counted": "Stock count: {qty}",
+    "shortage": "Short by {qty}",
+    "minus": "{column} −25",
+    "plus": "{column} +25",
+    "returned": "Returned by buyers",
+    "returnedHint": "Part of In",
+    "outOther": "Other out",
+    "outOtherHint": "Part of Out: not a sale and not production",
+    "reason": "Reason",
+    "done": "Done"
+  },
+  "outReason": {
+    "longsong": "Longsong",
+    "remelt": "Remelted",
+    "defect": "Defect",
+    "other": "Other"
+  },
+  "warning": {
+    "UNUSUALLY_LARGE": "Unusually large number",
+    "UNUSUAL_COLUMN": "This column is usually empty",
+    "NOT_ENOUGH_STOCK": "Balance goes below zero"
+  },
+  "confirmDay": {
+    "title": "Check the numbers",
+    "ok": "All correct",
+    "fix": "Fix",
+    "shortageTitle": "Not enough stock",
+    "shortageText": "The day is not saved. Fix the numbers or ask an administrator."
+  },
+  "conflict": {
+    "title": "Someone else changed these numbers",
+    "text": "Choose what to keep. Your other numbers are still here.",
+    "mine": "Mine: {value}",
+    "theirs": "Theirs: {value}",
+    "save": "Save the choice"
+  },
+  "leave": {
+    "title": "Leave without saving?",
+    "text": "The numbers you entered will be lost.",
+    "confirm": "Leave"
+  },
+  "history": {
+    "open": "History",
+    "title": "Change history",
+    "empty": "No changes yet",
+    "imported": "From Excel: it is not known who entered this data in the file.",
+    "auto": "calculated by the system",
+    "confirmed": "Confirmed: {what}"
   }
 }

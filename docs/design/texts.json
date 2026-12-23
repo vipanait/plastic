@@ -9,11 +9,6 @@
     "id": "TSA",
     "en": "TSA"
   },
-  "nav.home": {
-    "ru": "Главная",
-    "id": "Beranda",
-    "en": "Home"
-  },
   "nav.users": {
     "ru": "Пользователи",
     "id": "Pengguna",
@@ -214,16 +209,6 @@
     "id": "Kembali ke daftar",
     "en": "Back to the list"
   },
-  "home.title": {
-    "ru": "{name}, система в разработке",
-    "id": "{name}, sistem sedang dikembangkan",
-    "en": "{name}, the system is in development"
-  },
-  "home.text": {
-    "ru": "Скоро здесь появятся формы и отчёты.",
-    "id": "Formulir dan laporan akan segera hadir di sini.",
-    "en": "Forms and reports will appear here soon."
-  },
   "login.text": {
     "ru": "Войдите рабочим аккаунтом Google.",
     "id": "Masuk dengan akun Google kerja Anda.",
@@ -253,11 +238,6 @@
     "ru": "Войти другим аккаунтом",
     "id": "Masuk dengan akun lain",
     "en": "Use another account"
-  },
-  "home.imageAlt": {
-    "ru": "Конвейер с кипами переработанного пластика",
-    "id": "Konveyor dengan bal plastik daur ulang",
-    "en": "Conveyor with bales of recycled plastic"
   },
   "roleDialog.worker": {
     "ru": "Сможет вносить данные. Отчёты, продукция и список пользователей будут закрыты.",
@@ -383,5 +363,365 @@
     "ru": "Ошибка на сервере. Попробуйте ещё раз.",
     "id": "Terjadi kesalahan server. Coba lagi.",
     "en": "Server error. Try again."
+  },
+  "nav.days": {
+    "ru": "Дни",
+    "id": "Hari",
+    "en": "Days"
+  },
+  "days.today": {
+    "ru": "Сегодня",
+    "id": "Hari ini",
+    "en": "Today"
+  },
+  "days.fill": {
+    "ru": "Заполнить",
+    "id": "Isi",
+    "en": "Fill in"
+  },
+  "days.continue": {
+    "ru": "Продолжить",
+    "id": "Lanjutkan",
+    "en": "Continue"
+  },
+  "days.last": {
+    "ru": "Последние 7 дней",
+    "id": "7 hari terakhir",
+    "en": "Last 7 days"
+  },
+  "days.other": {
+    "ru": "Другой день",
+    "id": "Hari lain",
+    "en": "Another day"
+  },
+  "days.askAdmin": {
+    "ru": "За день старше обратитесь к администратору.",
+    "id": "Untuk hari yang lebih lama, hubungi administrator.",
+    "en": "For an older day, ask an administrator."
+  },
+  "days.imported": {
+    "ru": "Из Excel",
+    "id": "Dari Excel",
+    "en": "From Excel"
+  },
+  "dayStatus.full": {
+    "ru": "Заполнен",
+    "id": "Terisi",
+    "en": "Filled"
+  },
+  "dayStatus.partial": {
+    "ru": "Частично",
+    "id": "Terisi sebagian",
+    "en": "Partly filled"
+  },
+  "dayStatus.empty": {
+    "ru": "Пусто",
+    "id": "Kosong",
+    "en": "Empty"
+  },
+  "dayForm.searchPlaceholder": {
+    "ru": "Название или размер, например 10X20",
+    "id": "Nama atau ukuran, misalnya 10X20",
+    "en": "Name or size, for example 10X20"
+  },
+  "dayForm.onlyFilled": {
+    "ru": "Только с данными",
+    "id": "Hanya yang terisi",
+    "en": "Only with data"
+  },
+  "dayForm.opening": {
+    "ru": "Было",
+    "id": "Saldo awal",
+    "en": "Opening"
+  },
+  "dayForm.in": {
+    "ru": "Приход",
+    "id": "Masuk",
+    "en": "In"
+  },
+  "dayForm.out": {
+    "ru": "Расход",
+    "id": "Keluar",
+    "en": "Out"
+  },
+  "dayForm.closing": {
+    "ru": "Остаток",
+    "id": "Saldo",
+    "en": "Balance"
+  },
+  "dayForm.details": {
+    "ru": "Подробнее",
+    "id": "Rincian",
+    "en": "Details"
+  },
+  "dayForm.filled": {
+    "ru": "Заполнено: {n}",
+    "id": "Terisi: {n}",
+    "en": "Filled: {n}"
+  },
+  "dayForm.findSize": {
+    "ru": "Найдите размер, чтобы внести его.",
+    "id": "Cari ukuran untuk mengisinya.",
+    "en": "Find a size to fill it in."
+  },
+  "dayForm.showAll": {
+    "ru": "Показать все: {n}",
+    "id": "Tampilkan semua: {n}",
+    "en": "Show all: {n}"
+  },
+  "dayForm.showMore": {
+    "ru": "Показать ещё",
+    "id": "Tampilkan lagi",
+    "en": "Show more"
+  },
+  "dayForm.nothing": {
+    "ru": "Ничего не найдено",
+    "id": "Tidak ditemukan",
+    "en": "Nothing found"
+  },
+  "dayForm.askAdmin": {
+    "ru": "Если нужной позиции нет, обратитесь к администратору.",
+    "id": "Jika barang tidak ada, hubungi administrator.",
+    "en": "If an item is missing, ask an administrator."
+  },
+  "dayForm.changes": {
+    "ru": "Изменено позиций: {n}",
+    "id": "Barang diubah: {n}",
+    "en": "Items changed: {n}"
+  },
+  "dayForm.changedBy": {
+    "ru": "Последняя правка: {name}, {time}",
+    "id": "Perubahan terakhir: {name}, {time}",
+    "en": "Last changed by {name}, {time}"
+  },
+  "dayForm.autoIn": {
+    "ru": "Сумма размеров L",
+    "id": "Jumlah ukuran L",
+    "en": "Sum of L sizes"
+  },
+  "dayForm.autoSum": {
+    "ru": "Сумма размеров L: {sum}",
+    "id": "Jumlah ukuran L: {sum}",
+    "en": "Sum of L sizes: {sum}"
+  },
+  "dayForm.useAuto": {
+    "ru": "Вернуть расчёт",
+    "id": "Pakai jumlah ini",
+    "en": "Use this sum"
+  },
+  "dayForm.counted": {
+    "ru": "Пересчёт склада: {qty}",
+    "id": "Hasil hitung gudang: {qty}",
+    "en": "Stock count: {qty}"
+  },
+  "dayForm.shortage": {
+    "ru": "Не хватает {qty}",
+    "id": "Kurang {qty}",
+    "en": "Short by {qty}"
+  },
+  "dayForm.minus": {
+    "ru": "{column} −25",
+    "id": "{column} −25",
+    "en": "{column} −25"
+  },
+  "dayForm.plus": {
+    "ru": "{column} +25",
+    "id": "{column} +25",
+    "en": "{column} +25"
+  },
+  "dayForm.returned": {
+    "ru": "Возврат покупателя",
+    "id": "Retur pembeli",
+    "en": "Returned by buyers"
+  },
+  "dayForm.returnedHint": {
+    "ru": "Часть прихода",
+    "id": "Bagian dari Masuk",
+    "en": "Part of In"
+  },
+  "dayForm.outOther": {
+    "ru": "Другой расход",
+    "id": "Keluar lainnya",
+    "en": "Other out"
+  },
+  "dayForm.outOtherHint": {
+    "ru": "Часть расхода: не продажа и не производство",
+    "id": "Bagian dari Keluar: bukan penjualan atau produksi",
+    "en": "Part of Out: not a sale and not production"
+  },
+  "dayForm.reason": {
+    "ru": "Причина",
+    "id": "Alasan",
+    "en": "Reason"
+  },
+  "dayForm.done": {
+    "ru": "Готово",
+    "id": "Selesai",
+    "en": "Done"
+  },
+  "outReason.longsong": {
+    "ru": "Longsong",
+    "id": "Longsong",
+    "en": "Longsong"
+  },
+  "outReason.remelt": {
+    "ru": "Переплавка",
+    "id": "Lebur ulang",
+    "en": "Remelted"
+  },
+  "outReason.defect": {
+    "ru": "Брак",
+    "id": "Rusak",
+    "en": "Defect"
+  },
+  "outReason.other": {
+    "ru": "Другое",
+    "id": "Lainnya",
+    "en": "Other"
+  },
+  "warning.UNUSUALLY_LARGE": {
+    "ru": "Необычно большое число",
+    "id": "Angka lebih besar dari biasanya",
+    "en": "Unusually large number"
+  },
+  "warning.UNUSUAL_COLUMN": {
+    "ru": "Эту колонку обычно не заполняют",
+    "id": "Kolom ini biasanya kosong",
+    "en": "This column is usually empty"
+  },
+  "warning.NOT_ENOUGH_STOCK": {
+    "ru": "Остаток станет меньше нуля",
+    "id": "Saldo menjadi minus",
+    "en": "Balance goes below zero"
+  },
+  "confirmDay.title": {
+    "ru": "Проверьте числа",
+    "id": "Periksa angka",
+    "en": "Check the numbers"
+  },
+  "confirmDay.ok": {
+    "ru": "Всё верно",
+    "id": "Sudah benar",
+    "en": "All correct"
+  },
+  "confirmDay.fix": {
+    "ru": "Исправить",
+    "id": "Perbaiki",
+    "en": "Fix"
+  },
+  "confirmDay.shortageTitle": {
+    "ru": "Не хватает остатка",
+    "id": "Saldo tidak cukup",
+    "en": "Not enough stock"
+  },
+  "confirmDay.shortageText": {
+    "ru": "День не сохранён. Исправьте числа или обратитесь к администратору.",
+    "id": "Data belum disimpan. Perbaiki angka atau hubungi administrator.",
+    "en": "The day is not saved. Fix the numbers or ask an administrator."
+  },
+  "conflict.title": {
+    "ru": "Эти числа изменил другой человек",
+    "id": "Angka ini sudah diubah orang lain",
+    "en": "Someone else changed these numbers"
+  },
+  "conflict.text": {
+    "ru": "Выберите, что оставить. Остальные ваши числа на месте.",
+    "id": "Pilih yang dipakai. Angka Anda yang lain tetap ada.",
+    "en": "Choose what to keep. Your other numbers are still here."
+  },
+  "conflict.mine": {
+    "ru": "Моё: {value}",
+    "id": "Angka saya: {value}",
+    "en": "Mine: {value}"
+  },
+  "conflict.theirs": {
+    "ru": "Другого: {value}",
+    "id": "Angka orang lain: {value}",
+    "en": "Theirs: {value}"
+  },
+  "conflict.save": {
+    "ru": "Сохранить выбор",
+    "id": "Simpan pilihan",
+    "en": "Save the choice"
+  },
+  "leave.title": {
+    "ru": "Уйти без сохранения?",
+    "id": "Keluar tanpa menyimpan?",
+    "en": "Leave without saving?"
+  },
+  "leave.text": {
+    "ru": "Введённые числа пропадут.",
+    "id": "Angka yang diisi akan hilang.",
+    "en": "The numbers you entered will be lost."
+  },
+  "leave.confirm": {
+    "ru": "Уйти",
+    "id": "Keluar",
+    "en": "Leave"
+  },
+  "history.open": {
+    "ru": "История",
+    "id": "Riwayat",
+    "en": "History"
+  },
+  "history.title": {
+    "ru": "История изменений",
+    "id": "Riwayat perubahan",
+    "en": "Change history"
+  },
+  "history.empty": {
+    "ru": "Изменений не было",
+    "id": "Belum ada perubahan",
+    "en": "No changes yet"
+  },
+  "history.imported": {
+    "ru": "Перенос из Excel: кто вносил эти данные в файл, неизвестно.",
+    "id": "Dari Excel: siapa yang mengisi data di file tidak diketahui.",
+    "en": "From Excel: it is not known who entered this data in the file."
+  },
+  "history.auto": {
+    "ru": "расчёт системы",
+    "id": "dihitung sistem",
+    "en": "calculated by the system"
+  },
+  "history.confirmed": {
+    "ru": "Подтверждено: {what}",
+    "id": "Dikonfirmasi: {what}",
+    "en": "Confirmed: {what}"
+  },
+  "toast.daySaved": {
+    "ru": "День сохранён",
+    "id": "Data hari ini disimpan",
+    "en": "Day saved"
+  },
+  "error.INVALID_PARTS": {
+    "ru": "Возврат не может быть больше прихода, другой расход — больше расхода. Для другого расхода нужна причина.",
+    "id": "Retur tidak boleh lebih dari Masuk, keluar lainnya tidak boleh lebih dari Keluar dan harus ada alasannya.",
+    "en": "Returns cannot exceed In. Other out cannot exceed Out and needs a reason."
+  },
+  "error.DATE_IN_FUTURE": {
+    "ru": "Этот день ещё не наступил.",
+    "id": "Hari ini belum tiba.",
+    "en": "This day has not come yet."
+  },
+  "error.DAY_CLOSED": {
+    "ru": "Этот день для вас закрыт. Обратитесь к администратору.",
+    "id": "Hari ini sudah ditutup untuk Anda. Hubungi administrator.",
+    "en": "This day is closed for you. Ask an administrator."
+  },
+  "error.NOT_ENOUGH_STOCK": {
+    "ru": "Не хватает остатка.",
+    "id": "Saldo tidak cukup.",
+    "en": "Not enough stock."
+  },
+  "error.CONFIRMATION_REQUIRED": {
+    "ru": "Проверьте числа и подтвердите их.",
+    "id": "Periksa angka dan konfirmasi.",
+    "en": "Check the numbers and confirm them."
+  },
+  "login.imageAlt": {
+    "ru": "Конвейер с тюками переработанного пластика",
+    "id": "Konveyor dengan bal plastik daur ulang",
+    "en": "Conveyor with bales of recycled plastic"
   }
 }
