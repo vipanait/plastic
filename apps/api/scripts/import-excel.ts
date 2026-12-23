@@ -31,6 +31,7 @@ async function main(): Promise<number> {
     }
     const plan = buildPlan(sheets)
     console.log(formatReport(plan.report))
+    if (plan.lastDate > today()) console.log(`\nВНИМАНИЕ: последний день с движением — ${plan.lastDate}, это в будущем. Проверьте даты.`)
     if (!input.replace) {
       console.log('\nЭто проверка. База не изменена. Чтобы загрузить данные, добавьте --replace.')
       return 0
@@ -74,13 +75,18 @@ async function load(plan: ImportPlan, paths: string[]): Promise<number> {
   }
 }
 
+const today = () => {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+}
+
 async function readFileOf(kind: SheetKind, path: string): Promise<Sheet[]> {
   if (!existsSync(path)) throw new ImportProblem([`Файл не найден: ${path}`])
   let sheets: Sheet[]
   try {
     sheets = await readWorkbook(path)
   } catch (error) {
-    if (error instanceof ImportProblem) throw new ImportProblem([`Файл ${basename(path)}:`, error.message])
+    if (error instanceof ImportProblem) throw error
     throw new ImportProblem([`Не удалось прочитать ${path}. Нужен файл .xlsx`])
   }
   const other = sheets.find((sheet) => sheet.kind !== kind)

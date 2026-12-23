@@ -5,15 +5,15 @@ import { ImportProblem, type Sheet, type SheetKind } from './sheets.ts'
 
 type Move = [income: number, outcome: number, balance?: number | null]
 /** Лист с выдуманными данными в килограммах. Остаток, если не указан, считается сам. */
-function sheet(kind: SheetKind, from: string, rows: [name: string, opening: number, ...moves: Move[]][], days = Math.max(1, ...rows.map((row) => row.length - 2))): Sheet {
+function sheet(kind: SheetKind, from: string, rows: [name: string, opening: number | null, ...moves: Move[]][], days = Math.max(1, ...rows.map((row) => row.length - 2))): Sheet {
   const dates = Array.from({ length: days }, (_, day) => new Date(Date.parse(from) + day * 86_400_000).toISOString().slice(0, 10))
   const cents = (value: number) => Math.round(value * 100)
   return {
-    file: 'x.xlsx', title: from.slice(0, 7), kind, dates, notes: [],
+    file: 'x.xlsx', title: from.slice(0, 7), kind, dates, notes: [], rounded: [],
     rows: rows.map(([name, opening, ...moves], index) => {
-      let balance = opening
+      let balance = opening ?? 0
       return {
-        row: index + 3, name, opening: cents(opening),
+        row: index + 3, name, opening: opening === null ? null : cents(opening),
         days: new Map(dates.map((date, day) => {
           const [income, outcome, typed] = moves[day] ?? [0, 0]
           balance = typed ?? balance + income - outcome
@@ -96,8 +96,8 @@ describe('названия', () => {
 
 describe('остатки', () => {
   it('ручная правка внутри листа становится пересчётом, разница до 0,05 — нет', () => {
-    const result = plan(sheet('jenis', '2026-01-01', [['BONGGOLAN', 0, [10, 0, 10.05], [5, 0, 40], [1, 0]]]))
-    expect(result.named(result.counts)).toEqual([{ name: 'BONGGOLAN', date: '2026-01-02', qty: '40', note: 'Excel: SALDO' }])
+    const result = plan(sheet('jenis', '2026-01-01', [['BONGGOLAN', 0, [10, 0, 10.05], [5, 0, 40], [1, 0]], ['BS', 0, [10, 0, 10.06]]]))
+    expect(result.named(result.counts)).toEqual([{ name: 'BONGGOLAN', date: '2026-01-02', qty: '40', note: 'Excel: SALDO' }, { name: 'BS', date: '2026-01-01', qty: '10.06', note: 'Excel: SALDO' }])
     expect(formatReport(result.report)).toMatch(/BONGGOLAN.*2026-01-02.*40.*15/)
   })
   it('начальный остаток следующего месяца отличается: пересчёт за день до него', () => {
@@ -162,4 +162,67 @@ it('пропущенный день и месячные суммы видны в
   const result = plan(sheet('jenis', '2026-01-30', [['BS', 0, [1, 0]]]), sheet('jenis', '2026-02-01', [['BS', 1, [2, 1]]]))
   expect(result.report.missing).toEqual([{ kind: 'jenis', date: '2026-01-31' }])
   expect(result.expected.months).toEqual([{ kind: 'jenis', month: '2026-01', in: '1', out: '0' }, { kind: 'jenis', month: '2026-02', in: '2', out: '1' }])
+})
+
+describe('пустой начальный остаток', () => {
+  it('это не ноль: остаток продолжается, позиция названа в отчёте', () => {
+    const january = sheet('jenis', '2027-01-01', [['BS', null, [0, 0, null], [2, 0, null]], ['PE PACK', 3, [0, 0], [0, 0]]])
+    const result = plan(sheet('jenis', '2026-12-31', [['BS', 0, [10, 0, null]], ['PE PACK', 3]]), january)
+    expect(result.named(result.counts)).toEqual([{ name: 'PE PACK', date: '2026-12-30', qty: '3', note: 'Excel: SALDO AWAL' }])
+    expect(formatReport(result.report)).toMatch(/начальный остаток пустой.*BS.*10/is)
+    expect(formatReport(result.report)).toMatch(/нет остатка.*BS: по расчёту 12/s)
+  })
+  it('при сложении строк пустое и число дают число', () => {
+    const result = plan(sheet('jenis', '2026-01-01', [['BS', null, [1, 0]], ['BS', 4]]))
+    expect(result.counts.map((count) => count.qty)).toEqual(['4'])
+  })
+})
+
+describe('заранее подготовленный следующий месяц', () => {
+  const december = sheet('jenis', '2026-12-29', [['BS', 0, [5, 0], [1, 0], [0, 0]], ['PE PACK', 7]])
+  const january = sheet('jenis', '2027-01-01', [['BS', 0], ['PIGMENT V', 7]], 31)
+  it('ничего не меняет: ни остатков, ни сверки, ни списка позиций', () => {
+    const alone = plan(december)
+    const result = plan(december, january)
+    expect(result.named(result.counts)).toEqual(alone.named(alone.counts))
+    expect([...result.expected.balances.values()]).toEqual([...alone.expected.balances.values()])
+    expect(result.products.map((product) => product.name)).toEqual(['PE PACK', 'BS'])
+  })
+  it('в отчёте каждая позиция один раз', () => {
+    const lines = formatReport(plan(december, january).report).split('\n')
+    expect(lines.filter((line) => line.includes('BS,'))).toHaveLength(1)
+  })
+  it('месяц кончился движением, а в новом остатки пустые: склад не обнуляется', () => {
+    const result = plan(sheet('jenis', '2026-12-31', [['BS', 0, [5, 0]]]), sheet('jenis', '2027-01-01', [['BS', null]], 31))
+    expect(result.counts).toEqual([])
+    expect([...result.expected.balances.values()]).toEqual(['5'])
+  })
+})
+
+it('файлы кончаются в разные дни: предупреждение и оба периода', () => {
+  const text = formatReport(plan(sheet('jenis', '2026-01-01', [['BS', 0, [1, 0], [1, 0], [1, 0]]]), sheet('lem', '2026-01-01', [['10X20', 0, [1, 0], [0, 0], [0, 0]]])).report)
+  expect(text).toMatch(/ВНИМАНИЕ.*разные дни/)
+  expect(text).toContain('Jenis Barang: 2026-01-01 — 2026-01-03')
+  expect(text).toContain('Mesin Lem: 2026-01-01 — 2026-01-01')
+  expect(formatReport(plan(sheet('jenis', '2026-01-01', [['BS', 0, [1, 0]]]), sheet('lem', '2026-01-01', [['10X20', 0, [1, 0]]])).report)).not.toContain('ВНИМАНИЕ')
+})
+
+it('дни двух листов перемешаны: перенос останавливается', () => {
+  const june = sheet('jenis', '2026-06-28', [['BS', 10, [1, 0], [0, 0], [2, 0]]])
+  const july = sheet('jenis', '2026-06-29', [['BS', 11, [3, 0], [0, 0], [4, 0]]])
+  expect(problem(june, july)).toContain('перемешаны')
+})
+
+it('кириллица в названии Jenis Barang читается как латиница', () => {
+  expect(plan(sheet('jenis', '2026-01-01', [['РР РАСК', 0, [1, 0]]])).products.map((product) => product.name)).toEqual(['PP PACK'])
+})
+
+it('пропущенные дни подряд показаны промежутком', () => {
+  const text = formatReport(plan(sheet('jenis', '2026-01-01', [['BS', 0, [1, 0]]]), sheet('jenis', '2026-01-05', [['BS', 1, [1, 0]]])).report)
+  expect(text).toContain('2026-01-02 — 2026-01-04')
+})
+
+it('в ошибках и отчёте назван файл', () => {
+  expect(problem(sheet('jenis', '2026-01-01', [['EMBER', 0]]))).toContain('x.xlsx')
+  expect(problem(sheet('jenis', '2026-01-01', [['BS', 0, [1, 0]], ['PE PACK', 7]]), sheet('jenis', '2026-01-02', [['BS', 1, [1, 0]]]))).toContain('x.xlsx')
 })

@@ -17,10 +17,10 @@ const problem = async (changes: Partial<FakeSheet>) => {
 it('читает даты, приход, расход и остаток в сотых долях', async () => {
   expect(await read()).toEqual([
     {
-      file: 'book.xlsx', title: 'NOVEMBER', kind: 'jenis', dates: ['2026-11-01', '2026-11-02'], notes: [],
+      file: 'book.xlsx', title: 'NOVEMBER', kind: 'jenis', dates: ['2026-11-01', '2026-11-02'], notes: [], rounded: [],
       rows: [
         { row: 3, name: 'BIJI PPY', opening: 1000, days: new Map([['2026-11-01', { in: 500, out: 0, balance: 1500 }], ['2026-11-02', { in: 0, out: 250, balance: 1250 }]]) },
-        { row: 4, name: 'BS', opening: 0, days: new Map([['2026-11-01', { in: 0, out: 0, balance: 0 }], ['2026-11-02', { in: 100, out: 0, balance: 100 }]]) },
+        { row: 4, name: 'BS', opening: null, days: new Map([['2026-11-01', { in: 0, out: 0, balance: 0 }], ['2026-11-02', { in: 100, out: 0, balance: 100 }]]) },
       ],
     },
   ])
@@ -32,7 +32,7 @@ it('вид листа определяется по A1', async () => {
 })
 
 it('TOTAL и #REF! пропущены, позиции под TOTAL прочитаны', async () => {
-  const rows: FakeSheet['rows'] = [['BS', 1], ['TOTAL', 1, [9, 9]], ['POP ICE BAL 5', 2], ['Total', 2], [{ formula: 'A9:U9', result: { error: '#REF!' } }, 3]]
+  const rows: FakeSheet['rows'] = [['BS', 1], ['TOTAL', 1, [9, 9]], ['POP ICE BAL 5', 2], ['Total', 2], [{ formula: 'A9:U9', result: { error: '#REF!' } }, null]]
   expect((await read({ rows }))[0]!.rows.map((row) => row.name)).toEqual(['BS', 'POP ICE BAL 5'])
 })
 
@@ -50,7 +50,7 @@ it('пустой подготовленный день без даты не ме
 
 it('заметка под таблицей: день и весь текст', async () => {
   const [sheet] = await read({ cells: { F9: 'retur', G9: 25, C10: '  ' } })
-  expect(sheet!.notes).toEqual(['NOVEMBER, 2026-11-02: retur 25'])
+  expect(sheet!.notes).toEqual(['book.xlsx: NOVEMBER, 2026-11-02: retur 25'])
 })
 
 it.each([
@@ -64,12 +64,40 @@ it('файл с непосчитанными формулами останавл
   const empty = { formula: 'Z1' }
   expect(await problem({ cells: { E3: empty, H3: empty, E4: empty, H4: empty } })).toContain('NOVEMBER!E3')
   const [sheet] = await read({ cells: { B3: empty, E3: empty } })
-  expect(sheet!.rows[0]).toMatchObject({ opening: 0 })
+  expect(sheet!.rows[0]).toMatchObject({ opening: null })
   expect(sheet!.rows[0]!.days.get('2026-11-01')).toEqual({ in: 500, out: 0, balance: null })
+  expect(await problem({ cells: { C3: empty } })).toContain('NOVEMBER!C3')
 })
 
 it('число в строке без названия не теряется молча', async () => {
   expect(await problem({ rows: [['BS', 1], [null, null, [7, null]], ['BONGGOLAN', 1]] })).toContain('NOVEMBER!C4')
+})
+
+it('название формулой: текст читается, число под таблицей без названия и без заметки останавливает', async () => {
+  const [sheet] = await read({ cells: { A4: { formula: 'OKT!A4', result: 'PE PACK' } } })
+  expect(sheet!.rows.map((row) => row.name)).toEqual(['BIJI PPY', 'PE PACK'])
+  expect(await problem({ cells: { C7: 5 } })).toContain('NOVEMBER!C7')
+  expect(await problem({ cells: { B7: 5 } })).toContain('NOVEMBER!B7')
+  expect(await problem({ cells: { A4: { formula: 'A9', result: '#REF!' } , F4: 1 } })).toContain('NOVEMBER!F4')
+})
+
+it('день внутри таблицы потерял дату и заголовок', async () => {
+  const cells = { F1: null, F2: null, G2: null, H2: null, I1: new Date('2026-11-03'), I2: 'MASUK', J2: 'KELUAR', K2: 'SALDO' }
+  expect(await problem({ cells: { ...cells, G3: 4 } })).toContain('NOVEMBER!G3')
+})
+
+it('нет слова SALDO над остатком', async () => expect(await problem({ cells: { E2: 'x' } })).toContain('NOVEMBER!E2'))
+
+it('заметки из строки TOTAL, колонки B и примечаний к ячейкам', async () => {
+  const [sheet] = await read({ rows: [['BS', 1, [1, null]], ['TOTAL', 1, [1, null]]], cells: { F4: 'cek', B8: 'stok lama', C3: { note: 'retur toko', value: 1 } } })
+  const notes = sheet!.notes.join('\n')
+  for (const part of ['2026-11-02: cek', 'stok lama', 'NOVEMBER!C3: retur toko']) expect(notes).toContain(part)
+})
+
+it('больше двух знаков после запятой: округлено и названо', async () => {
+  const [sheet] = await read({ cells: { C3: 1.236 } })
+  expect(sheet!.rows[0]!.days.get('2026-11-01')!.in).toBe(124)
+  expect(sheet!.rounded).toEqual(['book.xlsx: NOVEMBER!C3: 1.236'])
 })
 
 it('даты не по порядку или с чужим годом', async () => {

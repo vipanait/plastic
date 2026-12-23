@@ -31,6 +31,10 @@ export const PP_PACK = 'PP PACK'
 /** Описки в названиях размеров. Ждём подтверждения бизнеса. */
 export const sizeAliases: Readonly<Record<string, string>> = { '12X27X0.8': '12X28X0.8' }
 
+const lookAlikes: Readonly<Record<string, string>> = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X' }
+/** Заменяет русские буквы, которые не отличить от латинских. */
+export const latin = (text: string): string => text.toUpperCase().replace(/[АВЕКМНОРСТХ]/g, (letter) => lookAlikes[letter]!)
+
 /** Приводит название из Jenis Barang к виду из таблицы выше. */
 export const cleanJenisName = (raw: string): string =>
-  raw.trim().toUpperCase().replace(/\s+/g, ' ').replace(/,/g, '.').replace(/\bHTAM\b/g, 'HITAM')
+  latin(raw).trim().replace(/\s+/g, ' ').replace(/,/g, '.').replace(/\bHTAM\b/g, 'HITAM')

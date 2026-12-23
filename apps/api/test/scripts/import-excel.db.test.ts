@@ -49,7 +49,7 @@ const amount = async () => Number((await admin`select count(*) as amount from ap
 
 it('пробный запуск печатает отчёт, базу не спрашивает и не меняет', async () => {
   const { code, output } = await run(files(), { url: null })
-  expect(output).toContain('Период: 2026-01-30 — 2026-02-01')
+  expect(output).toContain('Jenis Barang: 2026-01-30 — 2026-02-01')
   expect(output).toContain('База не изменена')
   expect(output).not.toContain('Строка подключения')
   expect(code).toBe(0)

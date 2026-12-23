@@ -42,7 +42,13 @@ export async function makeWorkbook(sheets: FakeSheet[]): Promise<string> {
         sheet.getCell(row, column + 2).value = { formula: 'B3+C3-D3', result: balance }
       }
     }
-    for (const [address, value] of Object.entries(cells)) sheet.getCell(address).value = value as ExcelJS.CellValue
+    for (const [address, value] of Object.entries(cells)) {
+      const cell = sheet.getCell(address)
+      if (cell.isMerged && Number(cell.row) === 1) sheet.unMergeCells(1, Number(cell.col), 1, Number(cell.col) + 2)
+      const noted = value as { note?: string; value?: ExcelJS.CellValue } | null
+      if (noted?.note) cell.note = noted.note
+      cell.value = noted?.note ? noted.value! : (value as ExcelJS.CellValue)
+    }
   }
   const path = join(await mkdtemp(join(tmpdir(), 'plastic-excel-')), 'book.xlsx')
   await book.xlsx.writeFile(path)
