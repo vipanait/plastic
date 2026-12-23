@@ -20,10 +20,14 @@ async function main(): Promise<number> {
     console.error(usage)
     return 1
   }
-  const url = process.env.DATABASE_URL ?? (await askHidden('Строка подключения роли plastic_api (ввод не виден): '))
+  const url = (process.env.DATABASE_URL ?? (await askHidden('Строка подключения роли plastic_api (ввод не виден): '))).trim()
+  if (url === '') {
+    console.error('Строка подключения не введена. Ничего не изменено.')
+    return 1
+  }
   let db: ReturnType<typeof createDb> | undefined
   try {
-    db = createDb(url.trim())
+    db = createDb(url)
     await addMember(createUnitOfWork(db))({ kind: 'system' }, { email: input.email, fullName: input.name, role: 'admin' })
     console.log('Администратор добавлен. Теперь можно войти на сайт через Google.')
     return 0

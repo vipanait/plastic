@@ -40,6 +40,8 @@
     "showHidden": "Tampilkan yang disembunyikan",
     "emptyTitle": "Tidak ditemukan",
     "emptyText": "Periksa nama, atau atur ulang filter.",
+    "noneTitle": "Belum ada barang",
+    "noneText": "Barang muncul di sini setelah data dimuat dari Excel.",
     "reset": "Atur ulang",
     "edit": "Ubah",
     "hide": "Sembunyikan",
@@ -80,7 +82,7 @@
     "weight": "Kilogram per kemasan",
     "weightRange": "Masukkan berat dari 0,01 sampai 999,99 kg, misalnya 5,35",
     "locked": "Barang ini sudah memiliki catatan. Bagian, jalur, satuan, dan berat tidak dapat diubah lagi karena laporan lama akan ikut berubah. Untuk berat baru, tambahkan barang baru.",
-    "newHint": "Barang langsung muncul di formulir harian."
+    "newHint": "Barang akan muncul di formulir harian."
   },
   "role": {
     "worker": "Karyawan",

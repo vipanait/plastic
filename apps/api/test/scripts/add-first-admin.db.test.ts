@@ -6,12 +6,14 @@ import { admin, apiUrl, insertMember, resetDb } from '../db/helpers.ts'
 beforeEach(resetDb)
 afterAll(() => admin.end())
 
-function run(args: string[], databaseUrl = apiUrl): Promise<{ code: number | null; output: string }> {
+function run(args: string[], databaseUrl: string | null = apiUrl): Promise<{ code: number | null; output: string }> {
+  const { DATABASE_URL: _, ...env } = process.env
   return new Promise((done) => {
     const child = spawn(process.execPath, ['scripts/add-first-admin.ts', ...args], {
       cwd: resolve(import.meta.dirname, '../..'),
-      env: { ...process.env, DATABASE_URL: databaseUrl },
+      env: { ...env, ...(databaseUrl === null ? {} : { DATABASE_URL: databaseUrl }) },
     })
+    child.stdin.end()
     let output = ''
     child.stdout.on('data', (chunk) => { output += chunk })
     child.stderr.on('data', (chunk) => { output += chunk })
@@ -59,3 +61,9 @@ it.each(['postgresql://plastic_api:very-secret@127.0.0.1:1/postgres', 'plastic_a
     expect(output).not.toContain('very-secret')
   },
 )
+
+it('строку подключения не ввели', async () => {
+  const { code, output } = await run(args, null)
+  expect(output).toContain('Строка подключения не введена')
+  expect(code).toBe(1)
+})

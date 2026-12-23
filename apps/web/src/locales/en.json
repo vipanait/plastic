@@ -40,6 +40,8 @@
     "showHidden": "Show hidden",
     "emptyTitle": "Nothing found",
     "emptyText": "Check the name, or reset the filters.",
+    "noneTitle": "No items yet",
+    "noneText": "They appear here after the data is loaded from Excel.",
     "reset": "Reset",
     "edit": "Edit",
     "hide": "Hide",
@@ -80,7 +82,7 @@
     "weight": "Kilograms in one pack",
     "weightRange": "Enter a weight from 0.01 to 999.99 kg, for example 5.35",
     "locked": "This item already has records. The section, line, unit and weight can no longer be changed: past reports would change too. For a new weight, add a new item.",
-    "newHint": "The item appears in the daily form right away."
+    "newHint": "The item will appear in the daily form."
   },
   "role": {
     "worker": "Worker",

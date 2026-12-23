@@ -7,13 +7,14 @@ import { buildPlan, type ImportPlan } from '../src/application/production/import
 import { formatReport, kindNames } from '../src/application/production/import/report.ts'
 import { ImportProblem, type Sheet, type SheetKind } from '../src/application/production/import/sheets.ts'
 import { createDb, type Db } from '../src/infrastructure/db/client.ts'
-import { countPersonData, replaceProduction } from '../src/infrastructure/db/import-store.ts'
+import { countPersonData, ImportOutcomeUnknown, replaceProduction } from '../src/infrastructure/db/import-store.ts'
 import { readWorkbook } from '../src/infrastructure/excel/read-workbook.ts'
 import { ask, askHidden } from './prompt.ts'
 
 // Перенос из Excel: спецификация, PRD-11. Без --replace только проверяет файлы.
 const usage = `Запуск: pnpm --filter @plastic/api import-excel --jenis <файл> --mesin-lem <файл> [--replace]
-Файлов за разные годы может быть несколько: повторите оба параметра одинаковое число раз.`
+Файлов за разные годы может быть несколько: повторите оба параметра одинаковое число раз.
+Если в пути есть пробелы, возьмите его в кавычки: "JENIS BARANG.xlsx".`
 const NOTHING_CHANGED = 'Ничего не изменено.'
 
 process.exitCode = await main()
@@ -46,10 +47,16 @@ async function main(): Promise<number> {
 
 async function load(plan: ImportPlan, paths: string[]): Promise<number> {
   const checksums = await Promise.all(paths.map(async (path) => createHash('sha256').update(await readFile(path)).digest('hex')))
-  const url = process.env.MIGRATIONS_DATABASE_URL ?? (await askHidden('\nСтрока подключения MIGRATIONS_DATABASE_URL (ввод не виден): '))
+  const saved = process.env.MIGRATIONS_DATABASE_URL
+  const url = (saved ?? (await askHidden('\nСтрока подключения MIGRATIONS_DATABASE_URL (ввод не виден): '))).trim()
+  if (url === '') {
+    console.error(`Строка подключения не введена. ${NOTHING_CHANGED}`)
+    return 1
+  }
   let db: Db | undefined
   try {
-    db = createDb(url.trim())
+    db = createDb(url)
+    console.log(`\n${target(url)}${saved === undefined ? '' : ', строка взята из переменной MIGRATIONS_DATABASE_URL'}`)
     const person = await countPersonData(db)
     if (person.entries + person.products + person.counts > 0) {
       console.log(`\nВ базе есть данные, которые внесли люди: записей — ${person.entries}, позиций — ${person.products}, пересчётов — ${person.counts}.`)
@@ -64,10 +71,16 @@ async function load(plan: ImportPlan, paths: string[]): Promise<number> {
     return 0
   } catch (error) {
     if (error instanceof ImportProblem) throw error
+    if (error instanceof ImportOutcomeUnknown) {
+      console.error('Связь прервалась во время сохранения. Загрузились данные или нет, неизвестно. Запустите команду ещё раз: повтор безопасен.')
+      return 1
+    }
     // Текст ошибки базы не выводим: в нём может быть строка подключения.
     const { code, cause } = error as { code?: string; cause?: { code?: string } }
     const reason = cause?.code ?? code ?? 'неизвестен'
     console.error(`Не удалось загрузить данные. Код ошибки: ${reason}. ${NOTHING_CHANGED}`)
+    if (reason === '55P03') console.error('База занята другой операцией. Повторите через минуту.')
+    if (reason === '42P01') console.error('В базе ещё нет нужных таблиц. Дождитесь конца выпуска на GitHub.')
     if (reason === '42501') console.error('У этой роли нет прав. Нужна строка MIGRATIONS_DATABASE_URL, а не DATABASE_URL.')
     return 1
   } finally {
@@ -75,9 +88,16 @@ async function load(plan: ImportPlan, paths: string[]): Promise<number> {
   }
 }
 
-const today = () => {
+function today(): string {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+}
+
+/** Какая база изменится. Пароль не показываем: берём только адрес и код проекта Supabase. */
+function target(url: string): string {
+  const { hostname, username } = new URL(url)
+  const project = /^postgres\.([a-z]{20})$/.exec(username)?.[1]
+  return `База: ${hostname}${project ? `, проект ${project}` : ''}`
 }
 
 async function readFileOf(kind: SheetKind, path: string): Promise<Sheet[]> {

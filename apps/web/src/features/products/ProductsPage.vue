@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Product } from '@plastic/contracts'
-import { mdiMagnify, mdiPencilOutline, mdiPlus } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { mdiMagnify, mdiPackageVariant, mdiPencilOutline, mdiPlus } from '@mdi/js'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import LoadError from '../../shared/LoadError.vue'
@@ -39,6 +39,12 @@ function openForm(product: Product | null) {
   editedId.value = product?.id ?? null
   formOpen.value = true
 }
+// Позиции больше нет, например данные заново перенесли из Excel. Без этого форма стала бы формой новой позиции.
+watch(edited, (now) => {
+  if (now || !formOpen.value || !editedId.value) return
+  formOpen.value = false
+  notice.show('error.PRODUCT_NOT_FOUND')
+})
 function saved(toast: string) {
   formOpen.value = false
   notice.show(toast)
@@ -77,7 +83,10 @@ function saved(toast: string) {
       </v-row>
 
       <v-empty-state
-        v-if="filtered.length === 0" :icon="mdiMagnify" :title="$t('products.emptyTitle')" :text="$t('products.emptyText')"
+        v-if="products.length === 0" :icon="mdiPackageVariant" :title="$t('products.noneTitle')" :text="$t('products.noneText')"
+      />
+      <v-empty-state
+        v-else-if="filtered.length === 0" :icon="mdiMagnify" :title="$t('products.emptyTitle')" :text="$t('products.emptyText')"
       >
         <template #actions><v-btn color="primary" variant="text" @click="reset">{{ $t('products.reset') }}</v-btn></template>
       </v-empty-state>

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
+import { type AddressInfo, connect, createServer } from 'node:net'
 import { basename, dirname, resolve } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { buildPlan } from '../../src/application/production/import/build-plan.ts'
@@ -87,7 +88,11 @@ it('загружает позиции, дни, записи и пересчёт�
     imports: [{ date: '2026-02-01', entry_count: 6, files: 2 }],
   })
   expect(await admin`select 1 from app.members`).toHaveLength(1)
-  expect(await admin`select 1 from app.audit_log`).toHaveLength(1)
+  expect([...(await admin`select actor_kind, action, entity, before, after from app.audit_log order by id offset 1`)]).toEqual([{
+    actor_kind: 'system', action: 'production.imported', entity: 'import', before: { entries: 0, products: 0, counts: 0 },
+    after: { last_date: '2026-02-01', products: 5, entries: 6, counts: 3, checksums: [expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)] },
+  }])
+  expect(await admin`select 1 from app.audit_log l join app.imports i on i.id = l.entity_id`).toHaveLength(1)
 })
 
 it('повторная загрузка даёт те же данные и ничего не спрашивает', async () => {
@@ -113,6 +118,9 @@ it.each([
   }
   expect((await load({ answer: 'replace\n' })).code).toBe(0)
   expect(await amount()).toBe(5)
+  // Журнал хранит, сколько введённых людьми строк удалено.
+  const [record] = await admin`select before from app.audit_log where action = 'production.imported'`
+  expect(Object.values(record!.before as object).reduce((sum: number, count: number) => sum + count, 0)).toBe(1)
 })
 
 it('пока вы подтверждали, появились новые записи: загрузка останавливается', async () => {
@@ -174,4 +182,65 @@ it('строка роли API не подходит, и команда гово�
   const { code, output } = await load({ url: apiUrl })
   expect(code).toBe(1)
   expect(output).toContain('MIGRATIONS_DATABASE_URL')
+})
+
+it('таблица занята: загрузка сдаётся через несколько секунд, прежние данные целы', async () => {
+  await load()
+  const before = await saved()
+  const { code, output } = await admin.begin(async (tx) => {
+    await tx`select 1 from app.products limit 1`
+    return load()
+  })
+  expect(output).toContain('База занята')
+  expect(output).toContain('Ничего не изменено')
+  expect(code).toBe(1)
+  expect(await saved()).toEqual(before)
+}, 20_000)
+
+it('связь прервалась во время сохранения: команда не обещает, что ничего не изменено', async () => {
+  const { hostname, port } = new URL(migrationsUrl)
+  let loaded = false
+  const proxy = createServer((client) => {
+    const server = connect(Number(port), hostname)
+    client.on('error', () => {})
+    server.on('error', () => {})
+    server.on('data', (chunk) => { if (!client.destroyed) client.write(chunk) })
+    client.on('data', (chunk) => {
+      server.write(chunk)
+      const sent = chunk.toString('latin1')
+      // Первый commit закрывает подсчёт введённых людьми строк, нужен следующий, после записи данных.
+      loaded ||= sent.includes('production.imported')
+      if (loaded && /commit/i.test(sent)) client.destroy()
+    })
+    client.on('close', () => server.end())
+  })
+  await new Promise<void>((ready) => proxy.listen(0, '127.0.0.1', ready))
+  const url = new URL(migrationsUrl)
+  url.host = `127.0.0.1:${(proxy.address() as AddressInfo).port}`
+  const { code, output } = await load({ url: url.href })
+  proxy.close()
+  expect(output).toContain('неизвестно')
+  // База успела сохранить: обещание «ничего не изменено» было бы ложью.
+  expect(await amount()).toBe(5)
+  expect(output).not.toContain('Ничего не изменено')
+  expect(code).toBe(1)
+})
+
+it('перед загрузкой видно, какая база изменится', async () => {
+  const { output } = await load()
+  expect(output).toContain(`База: ${new URL(migrationsUrl).hostname}`)
+  expect(output).toContain('из переменной MIGRATIONS_DATABASE_URL')
+  expect(output).not.toContain('postgres:postgres')
+})
+
+it('строку подключения не ввели', async () => {
+  const { code, output } = await load({ url: null })
+  expect(output).toContain('Строка подключения не введена')
+  expect(output).not.toContain('Код ошибки')
+  expect(code).toBe(1)
+})
+
+it('путь с пробелами без кавычек: подсказка про кавычки', async () => {
+  const { output } = await run(['--jenis', 'JENIS', 'BARANG.xlsx', '--mesin-lem', lem], { url: null })
+  expect(output).toContain('кавычки')
 })

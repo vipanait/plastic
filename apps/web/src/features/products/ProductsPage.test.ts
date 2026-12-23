@@ -300,3 +300,20 @@ it('два быстрых нажатия отправляют один запр�
   await flushPromises()
   expect(sent(site)).toHaveLength(1)
 })
+
+it('позиции больше нет: форма закрыта и не превращается в «Новая позиция»', async () => {
+  const site = await open({ api: { [patch(biji)]: () => failure('PRODUCT_NOT_FOUND', 404) } })
+  await click(button('Edit', row('BIJI')))
+  await fill('Name', 'BIJI 2')
+  site.handlers[LIST] = () => json({ products: [small] })
+  await click(button('Save', dialog()))
+  expect(site.page.findComponent({ name: 'ProductFormDialog' }).props('modelValue')).toBe(false)
+  expect(text()).toContain('Item not found')
+})
+
+it('продукции ещё нет: сказано, откуда она появится, без сброса фильтров', async () => {
+  await open({ products: [] })
+  expect(text()).toContain('No items yet')
+  expect(text()).toContain('Excel')
+  expect([...document.querySelectorAll('main button')].some((item) => item.textContent?.includes('Reset'))).toBe(false)
+})

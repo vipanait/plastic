@@ -2,6 +2,7 @@ import { Product } from '@plastic/domain'
 import { sql } from 'drizzle-orm'
 import type { ImportPlan } from '../../application/production/import/build-plan.ts'
 import { ImportProblem } from '../../application/production/import/sheets.ts'
+import { writeAudit } from './audit-log.ts'
 import { balancesAt } from './balances.ts'
 import type { Db, Tx } from './client.ts'
 import { toRow } from './product-repository.ts'
@@ -9,9 +10,25 @@ import { dayEntries, imports, products, stockCounts, workDays } from './schema.t
 
 export interface PersonData { entries: number; products: number; counts: number }
 
-/** Сколько строк внесли или исправили люди. Перенос оставляет автора пустым, а версию первой. */
-export async function countPersonData(db: Pick<Tx, 'execute'>): Promise<PersonData> {
-  const [row] = await db.execute<Record<keyof PersonData, string>>(sql`select
+/** Связь пропала, когда база уже сохраняла данные: успела или нет, отсюда не узнать. */
+export class ImportOutcomeUnknown extends Error {}
+
+/** Сколько строк внесли или исправили люди. */
+export const countPersonData = (db: Db): Promise<PersonData> => limited(db, countIn)
+
+/**
+ * Транзакция с ограничением ожидания: не ждёт занятую таблицу дольше 5 секунд, иначе за ней встал бы и сайт.
+ * Если компьютер уснул посреди загрузки, база сама отменит её через минуту и снимет блокировку.
+ */
+const limited = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> =>
+  db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('lock_timeout', '5s', true), set_config('idle_in_transaction_session_timeout', '60s', true)`)
+    return work(tx)
+  })
+
+/** Перенос оставляет автора пустым, а версию первой. */
+async function countIn(tx: Tx): Promise<PersonData> {
+  const [row] = await tx.execute<Record<keyof PersonData, string>>(sql`select
     (select count(*) from app.day_entries where updated_by is not null or version > 1) as entries,
     (select count(*) from app.products where created_by is not null or version > 1) as products,
     (select count(*) from app.stock_counts where source = 'person' or version > 1) as counts`)
@@ -23,10 +40,11 @@ export async function countPersonData(db: Pick<Tx, 'execute'>): Promise<PersonDa
  * confirmed — сколько введённых людьми строк человек согласился удалить.
  */
 export async function replaceProduction(db: Db, plan: ImportPlan, checksums: string[], confirmed: PersonData): Promise<void> {
-  await db.transaction(async (tx) => {
+  let ready = false
+  await limited(db, async (tx) => {
     // Пока идёт перенос, сайт ждёт: иначе чужая запись потерялась бы между проверкой и удалением.
     await tx.execute(sql`lock table app.products, app.work_days, app.day_entries, app.stock_counts, app.imports in access exclusive mode`)
-    const now = await countPersonData(tx)
+    const now = await countIn(tx)
     if (now.entries !== confirmed.entries || now.products !== confirmed.products || now.counts !== confirmed.counts) {
       throw new ImportProblem(['Пока вы подтверждали, в базе появились новые данные. Запустите команду ещё раз'])
     }
@@ -43,9 +61,19 @@ export async function replaceProduction(db: Db, plan: ImportPlan, checksums: str
       tx.insert(stockCounts).values(rows.map(({ productId, date, qty, note }) => ({
         id: crypto.randomUUID(), productId, countDate: date, qty, note, source: 'import' as const,
       }))))
-    await tx.insert(imports).values({ id: crypto.randomUUID(), lastDate: plan.lastDate, checksums, entryCount: plan.entries.length })
+    const id = crypto.randomUUID()
+    await tx.insert(imports).values({ id, lastDate: plan.lastDate, checksums, entryCount: plan.entries.length })
 
     await verify(tx, plan)
+    await writeAudit(tx, {
+      actor: { kind: 'system' }, action: 'production.imported', entity: 'import', entityId: id,
+      // Сколько введённых людьми строк удалено.
+      before: { ...confirmed },
+      after: { last_date: plan.lastDate, products: plan.products.length, entries: plan.entries.length, counts: plan.counts.length, checksums },
+    })
+    ready = true
+  }).catch((error: unknown) => {
+    throw ready ? new ImportOutcomeUnknown('commit', { cause: error }) : error
   })
 }
 
