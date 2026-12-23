@@ -10,6 +10,8 @@ import DaysPage from '../features/days/DaysPage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import ProductsPage from '../features/products/ProductsPage.vue'
 import DayReportPage from '../features/reports/DayReportPage.vue'
+import MonthReportPage from '../features/reports/MonthReportPage.vue'
+import { isMonth } from '../features/reports/months.ts'
 import UsersPage from '../features/users/UsersPage.vue'
 import LoadingState from '../shared/LoadingState.vue'
 
@@ -39,6 +41,10 @@ export const createPages = (history: RouterHistory) =>
       {
         path: '/reports/day', component: DayReportPage, meta: { roles: ['admin'], title: 'nav.dayReport' },
         props: ({ query }) => ({ date: typeof query.date === 'string' && isWorkDate(query.date) ? query.date : undefined }),
+      },
+      {
+        path: '/reports/month', component: MonthReportPage, meta: { roles: ['admin'], title: 'nav.monthReport' },
+        props: ({ query }) => ({ month: typeof query.month === 'string' && isMonth(query.month) ? query.month : undefined }),
       },
       {
         path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, meta: { title: 'nav.days' },

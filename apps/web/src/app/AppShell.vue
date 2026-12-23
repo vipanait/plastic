@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Role } from '@plastic/contracts'
-import { mdiAccountMultipleOutline, mdiCalendarEdit, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
+import { mdiAccountMultipleOutline, mdiCalendarEdit, mdiCalendarMonthOutline, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -14,6 +14,7 @@ const { me, signOut } = useSession()
 
 const pages: { to: string; icon: string; title: string; roles: Role[] }[] = [
   { to: '/reports/day', icon: mdiFileChartOutline, title: 'nav.dayReport', roles: ['admin'] },
+  { to: '/reports/month', icon: mdiCalendarMonthOutline, title: 'nav.monthReport', roles: ['admin'] },
   { to: '/days', icon: mdiCalendarEdit, title: 'nav.days', roles: ['admin'] },
   { to: '/products', icon: mdiPackageVariantClosed, title: 'nav.products', roles: ['admin'] },
   { to: '/users', icon: mdiAccountMultipleOutline, title: 'nav.users', roles: ['admin'] },

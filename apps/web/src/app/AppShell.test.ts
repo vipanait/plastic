@@ -10,7 +10,7 @@ const hidden = (element: Element | null) => element === null || element.closest(
 
 it('меню администратора', async () => {
   await openSite({ api: as({ ...dewi, locale: 'id' }) })
-  expect(menuItems()).toEqual(['Laporan harian', 'Hari', 'Barang', 'Pengguna'])
+  expect(menuItems()).toEqual(['Laporan harian', 'Laporan bulanan', 'Hari', 'Barang', 'Pengguna'])
   expect(hidden(menu())).toBe(false)
   expect(text()).toContain('TSA')
   expect(text()).not.toContain('Catatan Produksi')

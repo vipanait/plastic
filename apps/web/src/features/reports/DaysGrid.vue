@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import type { ReportDays } from '@plastic/contracts'
+import { mdiMagnify } from '@mdi/js'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useDisplay } from 'vuetify'
+import { foldName } from '../../shared/fold-name.ts'
+import { useQuantity } from '../../shared/numbers.ts'
+import { datesBetween } from './months.ts'
+
+const props = defineProps<{ report: ReportDays }>()
+const { t } = useI18n()
+const { mobile } = useDisplay()
+const format = useQuantity()
+const measure = ref<'in' | 'out' | 'closing'>('in')
+const query = ref('')
+
+const dates = computed(() => datesBetween(props.report.from, props.report.to))
+const headers = computed(() => [
+  { key: 'name', title: t('productForm.name'), fixed: true, sortable: false, width: mobile.value ? 140 : 240 },
+  ...(measure.value === 'closing' ? [{ key: 'opening', title: t('dayForm.opening'), align: 'end' as const, sortable: false }] : []),
+  ...dates.value.map((date) => ({ key: date, title: String(Number(date.slice(8))), align: 'end' as const, sortable: false })),
+])
+/** Нули прихода и расхода не показываем: так видно, в какие дни что-то было. */
+const show = (value: string) => (value === '0' && measure.value !== 'closing' ? '' : format(value))
+const rows = computed(() => props.report.products.filter((product) => foldName(product.name).includes(foldName(query.value))).map((product) => {
+  const days = new Map(product.days.map((day) => [day.date, day]))
+  let balance = product.opening
+  const cells = dates.value.map((date): [string, string] => {
+    const day = days.get(date)
+    balance = day?.closing ?? balance
+    return [date, show(measure.value === 'closing' ? balance : (day?.[measure.value] ?? '0'))]
+  })
+  return { id: product.id, name: product.name, opening: format(product.opening), ...Object.fromEntries(cells) }
+}))
+</script>
+
+<template>
+  <div>
+    <v-row density="comfortable" class="mb-2">
+      <v-col cols="12" md="6">
+        <v-text-field
+          v-model="query" type="text" :placeholder="$t('dayForm.searchPlaceholder')" :aria-label="$t('products.search')" :prepend-inner-icon="mdiMagnify"
+          variant="outlined" density="comfortable" hide-details
+        />
+      </v-col>
+      <v-col cols="12" md="6">
+        <v-btn-toggle v-model="measure" mandatory variant="outlined" color="primary" divided :aria-label="$t('report.measure')">
+          <v-btn v-for="key in (['in', 'out', 'closing'] as const)" :key="key" :value="key">{{ $t(`dayForm.${key}`) }}</v-btn>
+        </v-btn-toggle>
+      </v-col>
+    </v-row>
+    <v-card variant="outlined">
+      <v-data-table-virtual :headers="headers" :items="rows" item-value="id" density="compact" fixed-header height="65vh" :mobile="false" :no-data-text="$t('report.nothing')" />
+    </v-card>
+  </div>
+</template>

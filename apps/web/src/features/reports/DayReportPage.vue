@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Locale } from '@plastic/contracts'
 import { addDays } from '@plastic/domain'
-import { mdiCalendar, mdiCalendarEdit, mdiChevronLeft, mdiChevronRight, mdiFileChartOutline, mdiHistory, mdiScaleBalance } from '@mdi/js'
+import { mdiCalendar, mdiCalendarEdit, mdiChevronLeft, mdiChevronRight, mdiDownload, mdiFileChartOutline, mdiHistory, mdiScaleBalance } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -16,6 +16,7 @@ import { useSession } from '../auth/session.ts'
 import DayHistoryDialog from '../days/DayHistoryDialog.vue'
 import DayPickerDialog from '../days/DayPickerDialog.vue'
 import DayReportRows from './DayReportRows.vue'
+import ExportDialog from './ExportDialog.vue'
 import ProcessingTable from './ProcessingTable.vue'
 import StockCountDialog from './StockCountDialog.vue'
 
@@ -47,6 +48,7 @@ function pick(date: string) {
   void go(date)
 }
 const showHistory = ref(false)
+const exporting = ref(false)
 const correcting = ref<{ productId?: string } | null>(null)
 function corrected() {
   correcting.value = null
@@ -69,6 +71,7 @@ function corrected() {
         <v-btn color="primary" variant="flat" :prepend-icon="mdiCalendarEdit" :to="`/days/${report.date}?from=report`">{{ $t('report.openForm') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiScaleBalance" @click="correcting = {}">{{ $t('count.open') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiHistory" @click="showHistory = true">{{ $t('history.open') }}</v-btn>
+        <v-btn variant="outlined" :prepend-icon="mdiDownload" @click="exporting = true">{{ $t('export.open') }}</v-btn>
       </div>
       <p v-if="changedBy" class="mb-4">{{ changedBy }}</p>
 
@@ -80,6 +83,7 @@ function corrected() {
 
       <DayPickerDialog v-if="picking" v-model="picking" :today="report.today" :first-open="null" @pick="pick" />
       <DayHistoryDialog v-if="showHistory" v-model="showHistory" :date="report.date" />
+      <ExportDialog v-if="exporting" :from="report.date" :to="report.date" :today="report.today" @close="exporting = false" />
       <StockCountDialog
         v-if="correcting" :date="report.date" :today="report.today" :product-id="correcting.productId" @close="correcting = null" @saved="corrected"
       />
