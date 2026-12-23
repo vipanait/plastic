@@ -1,0 +1,115 @@
+import { Decimal } from 'decimal.js'
+import type { Movement, StockCount } from './balance.ts'
+import { type OutReason, outReasons } from './day-entry.ts'
+import { ProductionError } from './errors.ts'
+import { type ProductLine, productLines, type ProductState } from './product.ts'
+import { sizeCode } from './size.ts'
+
+export function checkPeriod(from: string, to: string, today: string): void {
+  if (from > today || to > today) throw new ProductionError('DATE_IN_FUTURE')
+}
+
+export interface StockDay {
+  date: string
+  in: string
+  out: string
+  /** Остаток по расчёту, без пересчёта этого дня. */
+  expected: string
+  count: string | null
+  closing: string
+}
+
+/** Остаток по дням, в которые что-то произошло. Формула та же, что у balanceAt. */
+export function stockDays(opening: string, movements: readonly Movement[], counts: readonly StockCount[]): StockDay[] {
+  const dates = [...new Set([...movements, ...counts].map((item) => item.date))].sort()
+  const moved = new Map(movements.map((item) => [item.date, item]))
+  const counted = new Map(counts.map((item) => [item.date, item.qty]))
+  let balance = new Decimal(opening)
+  return dates.map((date) => {
+    const { in: income, out } = moved.get(date) ?? { in: '0', out: '0' }
+    const expected = balance.plus(income).minus(out)
+    const count = counted.get(date) ?? null
+    balance = count === null ? expected : new Decimal(count)
+    return { date, in: income, out, expected: expected.toFixed(), count, closing: balance.toFixed() }
+  })
+}
+
+export interface ItemPeriod {
+  product: Pick<ProductState, 'id' | 'kind' | 'line' | 'unit' | 'kgPerPack' | 'isPpPack' | 'size'>
+  in: string
+  returned: string
+  out: string
+  outOther: Record<OutReason, string>
+  /** Остаток на конец периода. */
+  closing: string
+}
+
+export const totalKeys = ['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'] as const
+export type TotalKey = (typeof totalKeys)[number]
+export interface TotalTable { items: { productId: string; qty: string; kg: string }[]; /** Упаковки переведены в кг. */ kg: string }
+export interface Processing { line: ProductLine; taken: string; produced: string; loss: string; /** Пусто, если заготовок не брали. */ percent: string | null }
+export interface PeriodTotals {
+  tables: Record<TotalKey, TotalTable>
+  reasons: { reason: OutReason; kg: string }[]
+  processing: Processing[]
+  lem: { produced: string; sold: string; toPpPack: string; outOther: string; closing: string }
+  sizeCodes: { code: string; closing: string }[]
+}
+
+const sum = (values: readonly Decimal.Value[]) => values.reduce<Decimal>((total, value) => total.plus(value), new Decimal(0))
+
+/** Итоги периода по таблице PRD-6. */
+export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
+  const rows = items.map((item) => {
+    const outOther = sum(Object.values(item.outOther))
+    return { ...item, outOther, reasons: item.outOther, made: new Decimal(item.in).minus(item.returned), used: new Decimal(item.out).minus(outOther) }
+  })
+  type Row = (typeof rows)[number]
+  const toKg = ({ product }: Row, qty: Decimal.Value) => new Decimal(qty).times(product.kgPerPack ?? 1)
+
+  const table = (fits: (product: Row['product']) => boolean, value: (row: Row) => Decimal): TotalTable => {
+    const found = rows.filter((row) => fits(row.product) && !value(row).isZero())
+    return {
+      items: found.map((row) => ({ productId: row.product.id, qty: value(row).toFixed(), kg: toKg(row, value(row)).toFixed() })),
+      kg: sum(found.map((row) => toKg(row, value(row)))).toFixed(),
+    }
+  }
+  const tables: PeriodTotals['tables'] = {
+    production: table(({ kind, isPpPack }) => kind === 'semi' || kind === 'finished' || kind === 'waste' || isPpPack, (row) => row.made),
+    usage: table(({ kind }) => kind === 'raw' || kind === 'semi', (row) => row.used),
+    purchase: table(({ kind, isPpPack }) => kind === 'raw' && !isPpPack, (row) => row.made),
+    sales: table(({ kind }) => kind === 'finished', (row) => row.used),
+    waste_shipped: table(({ kind }) => kind === 'waste', (row) => row.used),
+    returned: table(() => true, (row) => new Decimal(row.returned)),
+    out_other: table(() => true, (row) => row.outOther),
+  }
+
+  const reasons = outReasons.map((reason) => ({ reason, kg: sum(rows.map((row) => toKg(row, row.reasons[reason]))) }))
+    .filter(({ kg }) => !kg.isZero()).map(({ reason, kg }) => ({ reason, kg: kg.toFixed() }))
+
+  const processing = productLines.flatMap((line): Processing[] => {
+    const of = (kind: 'semi' | 'finished') => rows.filter(({ product }) => product.line === line && product.kind === kind)
+    const taken = sum(of('semi').map((row) => toKg(row, row.used)))
+    const produced = sum(of('finished').map((row) => toKg(row, row.made)))
+    if (taken.isZero() && produced.isZero()) return []
+    const loss = taken.minus(produced)
+    return [{ line, taken: taken.toFixed(), produced: produced.toFixed(), loss: loss.toFixed(), percent: taken.isZero() ? null : loss.div(taken).times(100).toDecimalPlaces(1).toFixed() }]
+  })
+
+  const lem = rows.filter(({ product }) => product.kind === 'lem')
+  const used = (isL: boolean) => sum(lem.filter(({ product }) => (product.size?.mark === 'L') === isL).map((row) => row.used)).toFixed()
+  const codes = new Map<string, { width: number; closing: Decimal }>()
+  for (const { product, closing } of lem) {
+    const code = sizeCode(product.size!)
+    codes.set(code, { width: Number(product.size!.width), closing: (codes.get(code)?.closing ?? new Decimal(0)).plus(closing) })
+  }
+  return {
+    tables, reasons, processing,
+    lem: {
+      produced: sum(lem.map((row) => row.made)).toFixed(), sold: used(false), toPpPack: used(true),
+      outOther: sum(lem.map((row) => row.outOther)).toFixed(), closing: sum(lem.map((row) => row.closing)).toFixed(),
+    },
+    sizeCodes: [...codes].filter(([, { closing }]) => !closing.isZero())
+      .sort(([a, left], [b, right]) => left.width - right.width || a.localeCompare(b)).map(([code, { closing }]) => ({ code, closing: closing.toFixed() })),
+  }
+}
