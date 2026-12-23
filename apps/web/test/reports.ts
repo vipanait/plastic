@@ -15,6 +15,6 @@ export const dayReport = (products: Row[], change: Partial<DayReport> = {}): Day
 const table = { items: [], kg: '0' }
 export const totals = (change: Partial<TotalsReport> = {}): TotalsReport => ({
   from: '2026-03-01', to: TODAY, today: TODAY, products: [], reasons: [], processing: [], size_codes: [], counts: [],
-  lem: { produced: '0', sold: '0', to_pp_pack: '0', out_other: '0', closing: '0' }, ...change,
+  lem: { produced: '0', sold: '0', to_pp_pack: '0', longsong_pp: '0', out_other: '0', closing: '0' }, ...change,
   tables: { production: table, usage: table, purchase: table, sales: table, waste_shipped: table, returned: table, out_other: table, ...change.tables },
 })

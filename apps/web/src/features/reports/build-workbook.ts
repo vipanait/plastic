@@ -84,7 +84,7 @@ function addTotals(sheet: Worksheet, report: TotalsReport): void {
   }
   block(id.report.processing, [id.report.taken, id.report.produced, id.report.loss, '%'], report.processing.map((row): Cell[] =>
     [id.line[row.line], Number(row.taken), Number(row.produced), Number(row.loss), row.percent === null ? null : Number(row.percent)]))
-  block('Mesin Lem', ['KG'], (['produced', 'sold', 'to_pp_pack', 'out_other', 'closing'] as const).map((key): Cell[] => [id.lemTotal[key], Number(report.lem[key])]))
+  block('Mesin Lem', ['KG'], (['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', 'closing'] as const).map((key): Cell[] => [id.lemTotal[key], Number(report.lem[key])]))
   block(id.report.sizeCodes, ['KG'], report.size_codes.map((row): Cell[] => [row.code, Number(row.closing)]))
 
   sheet.getColumn(1).width = 36

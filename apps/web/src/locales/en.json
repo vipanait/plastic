@@ -329,6 +329,7 @@
     "produced": "Produced",
     "sold": "Sold",
     "to_pp_pack": "Moved to PP PACK",
+    "longsong_pp": "Longsong PP, inside the factory",
     "out_other": "Other out",
     "closing": "Closing balance"
   },

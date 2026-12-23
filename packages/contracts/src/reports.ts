@@ -47,7 +47,7 @@ export const totalsReportSchema = z.object({
   tables: z.record(totalKeySchema, totalTableSchema),
   reasons: z.array(z.object({ reason: outReasonSchema, kg: z.string() })),
   processing: z.array(processingSchema),
-  lem: z.object({ produced: z.string(), sold: z.string(), to_pp_pack: z.string(), out_other: z.string(), closing: z.string() }),
+  lem: z.object({ produced: z.string(), sold: z.string(), to_pp_pack: z.string(), longsong_pp: z.string(), out_other: z.string(), closing: z.string() }),
   size_codes: z.array(z.object({ code: z.string(), closing: z.string() })),
   /** Пересчёты склада по возрастанию даты. У начального остатка расчёта и разницы нет. */
   counts: z.array(z.object({

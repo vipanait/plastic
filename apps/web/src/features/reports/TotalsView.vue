@@ -15,7 +15,7 @@ const quantity = (product: ReportProduct, qty: string) => (product.unit === 'pac
 const tables = computed(() => totalKeys.map((key: TotalKey) => ({
   key, kg: props.report.tables[key].kg, items: props.report.tables[key].items.map((item) => ({ ...item, product: products.value.get(item.product_id)! })),
 })))
-const lemKeys = ['produced', 'sold', 'to_pp_pack', 'out_other', 'closing'] as const
+const lemKeys = ['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', 'closing'] as const
 </script>
 
 <template>

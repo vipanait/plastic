@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n'
 import QuantityField from './QuantityField.vue'
 import type { Draft, Row } from './use-day.ts'
 
-defineProps<{ row: Row; busy: boolean }>()
+const props = defineProps<{ row: Row; busy: boolean }>()
 const open = defineModel<boolean>({ required: true })
 defineEmits<{ edit: [change: Partial<Draft>]; history: [] }>()
 const { t } = useI18n()
-const reasons = computed(() => (['longsong', 'remelt', 'defect', 'other'] as const).map((value) => ({ value, title: t(`outReason.${value}`) })))
+// «Брак» фабрика называет longsong, поэтому отдельно его не выбирают. У старой записи причина остаётся видна.
+const reasons = computed(() => (['longsong', 'remelt', 'other', ...(props.row.draft.outReason === 'defect' ? ['defect' as const] : [])] as const)
+  .map((value) => ({ value, title: t(`outReason.${value}`) })))
 </script>
 
 <template>

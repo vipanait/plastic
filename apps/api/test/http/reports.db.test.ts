@@ -100,7 +100,7 @@ describe('итоги', () => {
     expect(table('out_other')).toEqual([{ '10X20': '10', BIJI: '2' }, '12'])
     expect(report.reasons).toEqual([{ reason: 'longsong', kg: '10' }, { reason: 'remelt', kg: '2' }])
     expect(report.processing).toEqual([{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }])
-    expect(report.lem).toEqual({ produced: '50.5', sold: '20', to_pp_pack: '25', out_other: '10', closing: '45.5' })
+    expect(report.lem).toEqual({ produced: '50.5', sold: '20', to_pp_pack: '25', longsong_pp: '0', out_other: '10', closing: '45.5' })
     expect(report.size_codes).toEqual([{ code: '103', closing: '45.5' }])
     expect(report.products.map((row: any) => row.name)).toEqual(['9X20 L', '10X20', 'BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
     expect(report.counts).toEqual([{ product_id: ids.biji, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' }])

@@ -76,14 +76,22 @@ it('возврат и другой расход — в «Подробнее»', 
   await type(field('Other out'), '2')
   expect(dialog()!.textContent).toContain('needs a reason')
   const select = site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Reason')!
-  select.vm.$emit('update:modelValue', 'defect')
+  expect(select.props('items').map((option: { value: string }) => option.value)).toEqual(['longsong', 'remelt', 'other'])
+  select.vm.$emit('update:modelValue', 'remelt')
   await flushPromises()
   expect(dialog()!.textContent).not.toContain('needs a reason')
   await click(button('Done'))
   expect(row('BIJI').textContent).toContain('Returned by buyers: 3')
-  expect(row('BIJI').textContent).toContain('Defect: 2')
+  expect(row('BIJI').textContent).toContain('Remelted: 2')
   await click(button('Save'))
-  expect(sent(site)[0].entries[0]).toMatchObject({ in: '10', returned: '3', out: '5', out_other: '2', out_reason: 'defect' })
+  expect(sent(site)[0].entries[0]).toMatchObject({ in: '10', returned: '3', out: '5', out_other: '2', out_reason: 'remelt' })
+})
+
+it('прежняя причина «брак» видна у старой записи, но для новых её нет', async () => {
+  const site = await open([item('BIJI', { opening: '100', entry: entry({ out: '5', out_other: '2', out_reason: 'defect' }) })])
+  await click(button('BIJI: Details'))
+  const select = site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Reason')!
+  expect(select.props('items').map((option: { title: string }) => option.title)).toEqual(['Longsong', 'Remelted', 'Other', 'Defect'])
 })
 
 it('непонятное число: день не отправлен, неверная позиция на виду', async () => {
