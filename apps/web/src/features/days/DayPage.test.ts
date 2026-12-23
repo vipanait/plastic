@@ -91,7 +91,11 @@ it('прежняя причина «брак» видна у старой зап
   const site = await open([item('BIJI', { opening: '100', entry: entry({ out: '5', out_other: '2', out_reason: 'defect' }) })])
   await click(button('BIJI: Details'))
   const select = site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Reason')!
-  expect(select.props('items').map((option: { title: string }) => option.title)).toEqual(['Longsong', 'Remelted', 'Other', 'Defect'])
+  const titles = () => select.props('items').map((option: { title: string }) => option.title)
+  expect(titles()).toEqual(['Longsong', 'Remelted', 'Other', 'Defect'])
+  select.vm.$emit('update:modelValue', 'longsong')
+  await flushPromises()
+  expect(titles()).toContain('Defect')
 })
 
 it('непонятное число: день не отправлен, неверная позиция на виду', async () => {
