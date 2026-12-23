@@ -5,7 +5,7 @@ import { buildApp } from '../../src/composition.ts'
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.ts'
 import { createDb } from '../../src/infrastructure/db/client.ts'
 import { declaredRoutes } from '../../src/presentation/route.ts'
-import { admin, apiUrl, insertMember, resetDb } from '../db/helpers.ts'
+import { admin, apiUrl, insertMember, insertProduct, resetDb } from '../db/helpers.ts'
 import { issuer, jwks, token } from './tokens.ts'
 
 const db = createDb(apiUrl)
@@ -21,9 +21,11 @@ afterAll(() => Promise.all([db.$client.end(), admin.end()]))
 const users = { worker: randomUUID(), manager: randomUUID(), admin: randomUUID(), blocked: randomUUID() }
 const stranger = randomUUID()
 let ids: Record<keyof typeof users, string>
+let productId: string
 beforeEach(async () => {
   googleEmail = null
   await resetDb()
+  productId = await insertProduct()
   ids = {
     worker: await insertMember({ email: 'worker@example.com', authUserId: users.worker }),
     manager: await insertMember({ email: 'manager@example.com', role: 'manager', authUserId: users.manager }),
@@ -48,6 +50,9 @@ const samples: Record<string, { path: () => string; body?: () => unknown; ok: nu
   'GET /v1/members': { path: () => '/v1/members', ok: 200 },
   'POST /v1/members': { path: () => '/v1/members', body: () => ({ email: 'new@example.com', full_name: 'New', role: 'worker' }), ok: 201 },
   'PATCH /v1/members/:id': { path: () => `/v1/members/${ids.worker}`, body: () => ({ version: 1, role: 'manager' }), ok: 200 },
+  'GET /v1/products': { path: () => '/v1/products', ok: 200 },
+  'POST /v1/products': { path: () => '/v1/products', body: () => ({ kind: 'lem', name: '10X20' }), ok: 201 },
+  'PATCH /v1/products/:id': { path: () => `/v1/products/${productId}`, body: () => ({ version: 1, name: 'BIJI' }), ok: 200 },
 }
 const protectedRoutes = [...declaredRoutes(app)].filter(([, access]) => access !== 'public')
 

@@ -6,6 +6,8 @@ export type ApplicationErrorCode =
   | 'VERSION_CONFLICT'
   | 'ACCESS_NOT_ALLOWED'
   | 'FORBIDDEN'
+  | 'PRODUCT_NOT_FOUND'
+  | 'PRODUCT_ALREADY_EXISTS'
 
 export class ApplicationError extends Error {
   readonly code: ApplicationErrorCode

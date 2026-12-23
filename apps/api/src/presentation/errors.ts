@@ -3,6 +3,7 @@ import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { AccessError, ApplicationError } from '../application/access/errors.ts'
+import { ProductionError } from '../application/production/errors.ts'
 
 export class Unauthenticated extends Error {}
 
@@ -20,12 +21,21 @@ const statuses = {
   VERSION_CONFLICT: 409,
   LAST_ADMIN: 409,
   CANNOT_CHANGE_SELF: 409,
-} as const satisfies Record<AccessError['code'] | ApplicationError['code'], ContentfulStatusCode>
+  INVALID_QUANTITY: 400,
+  INVALID_SIZE: 400,
+  INVALID_PRODUCT_NAME: 400,
+  INVALID_PRODUCT: 400,
+  PRODUCT_NOT_FOUND: 404,
+  PRODUCT_ALREADY_EXISTS: 409,
+  PRODUCT_HAS_ENTRIES: 409,
+  PRODUCT_HAS_BALANCE: 409,
+} as const satisfies Record<AccessError['code'] | ApplicationError['code'] | ProductionError['code'], ContentfulStatusCode>
 
 const fieldsOf: Partial<Record<ErrorCode, string[]>> = {
   INVALID_EMAIL: ['email'],
   EMAIL_ALREADY_EXISTS: ['email'],
   INVALID_NAME: ['full_name'],
+  PRODUCT_ALREADY_EXISTS: ['name'],
 }
 
 export function failure(c: Context, status: ContentfulStatusCode, code: ErrorCode, fields = fieldsOf[code]) {
@@ -41,6 +51,7 @@ export const handleError =
       const code = error.code === 'ALREADY_LINKED' ? 'ACCESS_NOT_ALLOWED' : error.code
       return failure(c, statuses[error.code], code)
     }
+    if (error instanceof ProductionError) return failure(c, statuses[error.code], error.code, error.field ? [error.field] : [])
     // Библиотека так сообщает о битом JSON (400) и о теле не в JSON (415).
     if (error instanceof HTTPException && error.status < 500) return failure(c, 400, 'VALIDATION_FAILED')
     // Тексты ошибок базы содержат значения запроса, в том числе email, поэтому в лог идут только тип, код и место.

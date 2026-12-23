@@ -14,6 +14,14 @@ export const errorCodes = [
   'VERSION_CONFLICT',
   'LAST_ADMIN',
   'CANNOT_CHANGE_SELF',
+  'INVALID_QUANTITY',
+  'INVALID_SIZE',
+  'INVALID_PRODUCT_NAME',
+  'INVALID_PRODUCT',
+  'PRODUCT_NOT_FOUND',
+  'PRODUCT_ALREADY_EXISTS',
+  'PRODUCT_HAS_ENTRIES',
+  'PRODUCT_HAS_BALANCE',
   'INTERNAL_ERROR',
 ] as const
 export type ErrorCode = (typeof errorCodes)[number]

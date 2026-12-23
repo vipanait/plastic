@@ -6,10 +6,14 @@ import { linkAccount } from './application/access/link-account.ts'
 import { listMembers } from './application/access/list-members.ts'
 import type { IdentityProvider, TokenVerifier } from './application/access/ports.ts'
 import { updateMember } from './application/access/update-member.ts'
+import { addProduct } from './application/production/add-product.ts'
+import { listProducts } from './application/production/list-products.ts'
+import { updateProduct } from './application/production/update-product.ts'
 import type { Env } from './env.ts'
 import { createSupabaseIdentity } from './infrastructure/auth/supabase-identity.ts'
 import { createTokenVerifier } from './infrastructure/auth/token-verifier.ts'
 import { createDb, type Db } from './infrastructure/db/client.ts'
+import { createProductionUnitOfWork } from './infrastructure/db/production-unit-of-work.ts'
 import { createUnitOfWork } from './infrastructure/db/unit-of-work.ts'
 import { createApp } from './presentation/app.ts'
 import type { Log } from './presentation/errors.ts'
@@ -17,6 +21,7 @@ import type { Log } from './presentation/errors.ts'
 /** Единственное место, которое знает обо всех слоях сразу. */
 export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: IdentityProvider; log: Log }) {
   const uow = createUnitOfWork(parts.db)
+  const production = createProductionUnitOfWork(parts.db)
   return createApp({
     tokens: parts.tokens,
     getCurrentMember: getCurrentMember(uow, linkAccount(uow, parts.identity)),
@@ -24,6 +29,9 @@ export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: Ident
     addMember: addMember(uow),
     updateMember: updateMember(uow),
     changeLocale: changeLocale(uow),
+    listProducts: listProducts(production),
+    addProduct: addProduct(production),
+    updateProduct: updateProduct(production),
     log: parts.log,
   })
 }

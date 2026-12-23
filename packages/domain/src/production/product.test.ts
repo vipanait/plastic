@@ -1,4 +1,3 @@
-import { Decimal } from 'decimal.js'
 import { describe, expect, it } from 'vitest'
 import { compareProducts, Product, type ProductDetails } from './product.ts'
 
@@ -80,12 +79,12 @@ describe('правка', () => {
 
 describe('скрытие', () => {
   it('с остатком нельзя, даже с отрицательным', () => {
-    expect(() => create().hide(new Decimal('0.1'))).toThrowError(code('PRODUCT_HAS_BALANCE'))
-    expect(() => create().hide(new Decimal('-1'))).toThrowError(code('PRODUCT_HAS_BALANCE'))
+    expect(() => create().hide('0.1')).toThrowError(code('PRODUCT_HAS_BALANCE'))
+    expect(() => create().hide('-1')).toThrowError(code('PRODUCT_HAS_BALANCE'))
   })
   it('без остатка можно, и можно вернуть', () => {
     const product = create()
-    product.hide(new Decimal(0))
+    product.hide('0.00')
     expect(product.state.status).toBe('hidden')
     product.show()
     expect(product.state.status).toBe('active')

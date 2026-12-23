@@ -74,8 +74,9 @@ export class Product {
     this.#state = { ...this.#state, ...next }
   }
 
-  hide(balance: Decimal): void {
-    if (!balance.isZero()) throw new ProductionError('PRODUCT_HAS_BALANCE')
+  /** Остаток строкой, как его отдаёт база. */
+  hide(balance: string): void {
+    if (!new Decimal(balance).isZero()) throw new ProductionError('PRODUCT_HAS_BALANCE')
     this.#state = { ...this.#state, status: 'hidden' }
   }
 
