@@ -6,6 +6,9 @@ export type ProductionErrorCode =
   | 'PRODUCT_HAS_ENTRIES'
   | 'PRODUCT_HAS_BALANCE'
   | 'PP_PACK_REQUIRED'
+  | 'INVALID_PARTS'
+  | 'DATE_IN_FUTURE'
+  | 'DAY_CLOSED'
 
 export type ProductField = 'kind' | 'name' | 'line' | 'unit' | 'kg_per_pack'
 
