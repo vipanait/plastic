@@ -19,7 +19,7 @@ export interface Row {
   /** Поля, которые не читаются как число, и parts — часть больше целого или нет причины. */
   wrong: Partial<Record<NumberField | 'parts', true>>
   changed: boolean
-  /** Есть приход или расход. */
+  /** Человек внёс приход или расход. Автоматический приход PP PACK не считается. */
   filled: boolean
   /** Стоит показывать, даже если позиции без чисел скрыты. */
   listed: boolean
@@ -101,8 +101,8 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
     }
     // Автоматический приход пересчитает сервер, отправлять его не нужно.
     row.changed = !sameAmounts(amounts, amounts.inIsAuto && before.inIsAuto ? { ...before, in: amounts.in } : before)
-    row.filled = amounts.in !== '0' || amounts.out !== '0'
-    row.listed = row.filled || edited !== undefined
+    row.filled = (amounts.in !== '0' && !amounts.inIsAuto) || amounts.out !== '0'
+    row.listed = row.filled || amounts.in !== '0' || edited !== undefined
     const stock = { opening: product.opening, count: product.count, later: [] }
     row.closing = closingBalance(stock, amounts)
     row.warnings = findWarnings(product.kind, amounts, before, {

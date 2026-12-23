@@ -148,7 +148,7 @@
     "productAdded": "Barang ditambahkan",
     "productHidden": "Barang disembunyikan",
     "productShown": "Barang kembali ke formulir",
-    "daySaved": "Data hari ini disimpan"
+    "daySaved": "Data disimpan"
   },
   "error": {
     "INVALID_NAME": "Masukkan nama",
@@ -172,8 +172,8 @@
     "NETWORK": "Tidak dapat terhubung ke server. Periksa internet dan coba lagi.",
     "INTERNAL_ERROR": "Terjadi kesalahan server. Coba lagi.",
     "INVALID_PARTS": "Retur tidak boleh lebih dari Masuk, keluar lainnya tidak boleh lebih dari Keluar dan harus ada alasannya.",
-    "DATE_IN_FUTURE": "Hari ini belum tiba.",
-    "DAY_CLOSED": "Hari ini sudah ditutup untuk Anda. Hubungi administrator.",
+    "DATE_IN_FUTURE": "Tanggal ini belum tiba.",
+    "DAY_CLOSED": "Tanggal ini sudah ditutup untuk Anda. Hubungi administrator.",
     "NOT_ENOUGH_STOCK": "Saldo tidak cukup.",
     "CONFIRMATION_REQUIRED": "Periksa angka dan konfirmasi."
   },

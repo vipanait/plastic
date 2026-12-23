@@ -33,6 +33,7 @@ const select = (event: FocusEvent) => (event.target as HTMLInputElement).select(
     <v-text-field
       v-model="text" type="text" inputmode="decimal" autocomplete="off" variant="outlined" density="compact" hide-details="auto" placeholder="0"
       :label="title" :aria-label="label" :hint="hint" :persistent-hint="Boolean(hint)" :disabled="busy" :error-messages="wrong ? t('error.INVALID_QUANTITY') : []" :messages="messages"
+      :base-color="messages.length > 0 ? 'warning' : undefined" :color="messages.length > 0 ? 'warning' : undefined"
       @blur="settle" @focus="select"
     />
     <v-btn v-if="steps" variant="tonal" min-width="56" class="px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>

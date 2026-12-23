@@ -9,6 +9,8 @@ defineProps<{ rows: Row[]; sizesL: string; busy: boolean }>()
 defineEmits<{ edit: [id: string, change: Partial<Draft>]; details: [id: string] }>()
 const format = useQuantity()
 const columns = ['in', 'out'] as const
+/** Высота поля ввода: сообщение под одним полем не сдвигает остальное в строке. */
+const line = { minHeight: '40px' }
 </script>
 
 <template>
@@ -24,12 +26,12 @@ const columns = ['in', 'out'] as const
       </tr>
     </thead>
     <tbody>
-      <tr v-for="row in rows" :key="row.product.id">
+      <tr v-for="row in rows" :key="row.product.id" style="vertical-align: top">
         <td class="text-break py-2">
-          {{ row.product.name }}
+          <div class="d-flex align-center" :style="line">{{ row.product.name }}</div>
           <EntryNotes :row="row" :sizes-l="sizesL" :busy="busy" @edit="$emit('edit', row.product.id, $event)" />
         </td>
-        <td class="text-end">{{ format(row.product.opening) }}</td>
+        <td class="py-2"><div class="d-flex align-center justify-end" :style="line">{{ format(row.product.opening) }}</div></td>
         <td v-for="column in columns" :key="column" class="py-2">
           <QuantityField
             :model-value="row.draft[column]" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`" :wrong="row.wrong[column]" :busy="busy"
@@ -37,9 +39,11 @@ const columns = ['in', 'out'] as const
             @update:model-value="$emit('edit', row.product.id, { [column]: $event })"
           />
         </td>
-        <td class="text-end" :class="{ 'text-error': row.shortage }">{{ row.closing === null ? '—' : format(row.closing) }}</td>
-        <td class="text-end">
-          <v-btn :icon="mdiDotsHorizontal" variant="text" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)" />
+        <td class="py-2" :class="{ 'text-error': row.shortage }">
+          <div class="d-flex align-center justify-end" :style="line">{{ row.closing === null ? '—' : format(row.closing) }}</div>
+        </td>
+        <td class="text-end py-2">
+          <v-btn :icon="mdiDotsHorizontal" variant="text" density="comfortable" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)" />
         </td>
       </tr>
     </tbody>

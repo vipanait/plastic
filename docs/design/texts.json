@@ -691,7 +691,7 @@
   },
   "toast.daySaved": {
     "ru": "День сохранён",
-    "id": "Data hari ini disimpan",
+    "id": "Data disimpan",
     "en": "Day saved"
   },
   "error.INVALID_PARTS": {
@@ -701,12 +701,12 @@
   },
   "error.DATE_IN_FUTURE": {
     "ru": "Этот день ещё не наступил.",
-    "id": "Hari ini belum tiba.",
+    "id": "Tanggal ini belum tiba.",
     "en": "This day has not come yet."
   },
   "error.DAY_CLOSED": {
     "ru": "Этот день для вас закрыт. Обратитесь к администратору.",
-    "id": "Hari ini sudah ditutup untuk Anda. Hubungi administrator.",
+    "id": "Tanggal ini sudah ditutup untuk Anda. Hubungi administrator.",
     "en": "This day is closed for you. Ask an administrator."
   },
   "error.NOT_ENOUGH_STOCK": {

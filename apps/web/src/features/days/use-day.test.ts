@@ -188,6 +188,15 @@ it('позиции больше нет: она убрана, остальное 
   expect(row(b.id).draft.in).toBe('2')
 })
 
+it('автоматический приход PP PACK виден, но не считается заполненным', async () => {
+  const [first, pack] = [size('10X20 L', { entry: entry({ in: '10' }) }), item('PP PACK', { is_pp_pack: true })]
+  const { form } = await setup(day([first, pack]))
+  form.onlyFilled.value = true
+  expect(form.sections.value.map((section) => [section.key, section.rows.length, section.filled])).toEqual([['lem', 1, 1], ['raw', 1, 0]])
+  form.edit(pack.id, { out: '1' })
+  expect(form.sections.value[1]!.filled).toBe(1)
+})
+
 it('поиск, «только с данными» и список внесённых размеров', async () => {
   const [a, b, raw] = [size('10X20', { entry: entry({ in: '1' }) }), size('12X25X0.8 L'), item('BIJI')]
   const { form } = await setup(day([a, b, raw]))
