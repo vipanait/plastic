@@ -1,11 +1,13 @@
 import { OpenAPIHono, z } from '@hono/zod-openapi'
 import { type AccessDeps, accessRoutes } from './access-routes.ts'
+import { type CountDeps, countRoutes } from './count-routes.ts'
 import { type DayDeps, dayRoutes } from './day-routes.ts'
 import { failure, handleError, type Log } from './errors.ts'
 import { type ProductDeps, productRoutes } from './product-routes.ts'
+import { type ReportDeps, reportRoutes } from './report-routes.ts'
 import { type App, type AppEnv, assertAllDeclared, createRouter, type GuardDeps } from './route.ts'
 
-export interface AppDeps extends GuardDeps, AccessDeps, ProductDeps, DayDeps {
+export interface AppDeps extends GuardDeps, AccessDeps, ProductDeps, DayDeps, CountDeps, ReportDeps {
   log: Log
 }
 
@@ -33,6 +35,8 @@ export function createApp(deps: AppDeps): App {
   accessRoutes(route, deps)
   productRoutes(route, deps)
   dayRoutes(route, deps)
+  countRoutes(route, deps)
+  reportRoutes(route, deps)
   assertAllDeclared(app)
   return app
 }

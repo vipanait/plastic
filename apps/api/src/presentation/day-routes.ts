@@ -45,8 +45,11 @@ const toDay = ({ date, today, info, products }: DayDto): Day => ({
 
 const toAmounts = ({ in: income, returned, out, out_other, out_reason, in_is_auto }: DayHistoryDto['changes'][number]['items'][number]['after']) =>
   ({ in: income, returned, out, out_other, out_reason, in_is_auto })
-const toHistory = ({ changes, imported }: DayHistoryDto): DayHistory => ({
+const toHistory = ({ changes, counts, imported }: DayHistoryDto): DayHistory => ({
   imported,
+  counts: counts.map(({ at, by, cancelled, before, after, name }) => ({
+    at: at.toISOString(), by, product_id: after.product_id, name, cancelled, before: before?.qty ?? null, after: after.qty, note: after.note,
+  })),
   changes: changes.map(({ at, by, items }) => ({
     at: at.toISOString(), by,
     items: items.map(({ productId, name, before, after, confirmed }) => ({ product_id: productId, name, before: toAmounts(before), after: toAmounts(after), confirmed })),

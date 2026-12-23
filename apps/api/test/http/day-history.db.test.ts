@@ -43,7 +43,7 @@ it('правки двух людей от новых к старым: кто, р
   await save(id, 1, { in: '6000', out: '250' }, boss, [large])
   const result = await call(`/v1/days/${DAY}/history`)
   expect(result.body).toEqual({
-    imported: false,
+    imported: false, counts: [],
     changes: [
       {
         at: expect.stringMatching(/Z$/), by: { name: 'Dewi', role: 'admin' },
@@ -75,14 +75,14 @@ it('автоматический приход PP PACK отмечен', async () 
 it('данные из Excel отмечены и после правки', async () => {
   const [a, b] = [await insertProduct(), await insertProduct({ name: 'B' })]
   await insertEntry({ product_id: a, work_date: DAY, qty_in: 5 })
-  expect(await history()).toEqual({ changes: [], imported: true })
+  expect(await history()).toEqual({ changes: [], counts: [], imported: true })
   await save(a, 1, { in: '6' })
   expect((await history()).imported).toBe(true)
   expect((await history(`?product_id=${b}`)).imported).toBe(false)
 })
 
 it('пустой день: истории нет', async () => {
-  expect(await history()).toEqual({ changes: [], imported: false })
+  expect(await history()).toEqual({ changes: [], counts: [], imported: false })
 })
 
 it('права те же, что у дня', async () => {

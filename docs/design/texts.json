@@ -743,5 +743,15 @@
     "ru": "внесено вручную",
     "id": "diisi manual",
     "en": "entered by hand"
+  },
+  "error.PRODUCT_HIDDEN": {
+    "ru": "Позиция скрыта. Сначала верните её в разделе «Продукция».",
+    "id": "Barang ini disembunyikan. Tampilkan dulu di menu Barang.",
+    "en": "This item is hidden. Bring it back in Products first."
+  },
+  "error.COUNT_NOT_FOUND": {
+    "ru": "Это исправление уже отменено.",
+    "id": "Koreksi ini sudah dibatalkan.",
+    "en": "This correction has already been cancelled."
   }
 }

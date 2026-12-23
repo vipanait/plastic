@@ -1,12 +1,11 @@
 import { z } from 'zod'
 import { roleSchema } from './access.ts'
+import { periodDays, requestedDate } from './dates.ts'
 import { dayWarningSchema } from './error.ts'
 import { productKindSchema, productLineSchema, productStatusSchema, productUnitSchema } from './production.ts'
 
 export const dayStatusSchema = z.enum(['full', 'partial', 'empty'])
 export const outReasonSchema = z.enum(['longsong', 'remelt', 'defect', 'other'])
-/** Раньше фабрика дней не ведёт, а год 0000 база не принимает. */
-const requestedDate = z.iso.date().refine((date) => date >= '2000-01-01')
 export const dayParamsSchema = z.object({ date: requestedDate })
 
 const MAX_PERIOD_DAYS = 62
@@ -16,7 +15,7 @@ export const dayPeriodSchema = z
   .refine(({ from, to }) => (from === undefined) === (to === undefined), { path: ['from'] })
   .refine(({ from, to }) => {
     if (!from || !to) return true
-    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1
+    const days = periodDays(from, to)
     return days >= 1 && days <= MAX_PERIOD_DAYS
   }, { path: ['from'] })
 
@@ -85,6 +84,11 @@ export const dayHistorySchema = z.object({
       /** Коды предупреждений, которые человек подтвердил. */
       confirmed: z.array(z.string()),
     })),
+  })),
+  /** Пересчёты склада за этот день, их исправления и отмены. От новых к старым. */
+  counts: z.array(z.object({
+    at: z.iso.datetime(), by: z.object({ name: z.string(), role: roleSchema }), product_id: z.uuid(), name: z.string(),
+    cancelled: z.boolean(), before: z.string().nullable(), after: z.string(), note: z.string().nullable(),
   })),
   /** До первых правок здесь были числа из Excel. */
   imported: z.boolean(),

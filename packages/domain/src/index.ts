@@ -17,7 +17,7 @@ export {
 } from './production/product.ts'
 export { parseQuantity, toQuantity } from './production/quantity.ts'
 export {
-  checkPeriod, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, type StockDay, stockDays, type TotalKey, totalKeys, type TotalTable,
+  checkPeriod, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, type StockDay, stockDays, sumEntries, type TotalKey, totalKeys, type TotalTable,
 } from './production/report.ts'
 export { compareSizes, parseSize, type Size, sizeCode, type SizeMark, sizeMarks } from './production/size.ts'
 export { addDays, checkDayOpen, factoryToday, firstOpenDay, isWorkDate, WORKER_DAYS } from './production/work-date.ts'

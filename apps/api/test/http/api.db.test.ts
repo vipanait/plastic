@@ -5,7 +5,7 @@ import { buildApp } from '../../src/composition.ts'
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.ts'
 import { createDb } from '../../src/infrastructure/db/client.ts'
 import { declaredRoutes } from '../../src/presentation/route.ts'
-import { admin, apiUrl, insertMember, insertProduct, resetDb } from '../db/helpers.ts'
+import { admin, apiUrl, insertCount, insertMember, insertProduct, resetDb } from '../db/helpers.ts'
 import { issuer, jwks, token } from './tokens.ts'
 
 const db = createDb(apiUrl)
@@ -22,10 +22,12 @@ const users = { worker: randomUUID(), admin: randomUUID(), blocked: randomUUID()
 const stranger = randomUUID()
 let ids: Record<keyof typeof users, string>
 let productId: string
+let countId: string
 beforeEach(async () => {
   googleEmail = null
   await resetDb()
   productId = await insertProduct()
+  countId = await insertCount({ product_id: productId, count_date: '2026-03-01', qty: 1 })
   ids = {
     worker: await insertMember({ email: 'worker@example.com', authUserId: users.worker }),
     admin: await insertMember({ email: 'admin@example.com', role: 'admin', authUserId: users.admin }),
@@ -55,6 +57,12 @@ const samples: Record<string, { path: () => string; body?: () => unknown; ok: nu
   'GET /v1/days': { path: () => '/v1/days', ok: 200 },
   'GET /v1/days/:date': { path: () => '/v1/days/2026-03-10', ok: 200 },
   'GET /v1/days/:date/history': { path: () => '/v1/days/2026-03-10/history', ok: 200 },
+  'GET /v1/reports/day': { path: () => '/v1/reports/day', ok: 200 },
+  'GET /v1/reports/totals': { path: () => '/v1/reports/totals?from=2026-03-01&to=2026-03-10', ok: 200 },
+  'GET /v1/reports/days': { path: () => '/v1/reports/days?from=2026-03-01&to=2026-03-10&section=lem', ok: 200 },
+  'GET /v1/stock-counts': { path: () => `/v1/stock-counts?product_id=${productId}&date=2026-03-10`, ok: 200 },
+  'POST /v1/stock-counts': { path: () => '/v1/stock-counts', body: () => ({ product_id: productId, date: '2026-03-10', qty: '1', note: null }), ok: 201 },
+  'PATCH /v1/stock-counts/:id': { path: () => `/v1/stock-counts/${countId}`, body: () => ({ version: 1, qty: '2', note: null }), ok: 200 },
   'PATCH /v1/days/:date': {
     path: () => '/v1/days/2026-03-10', ok: 200,
     body: () => ({ entries: [{ product_id: productId, version: 0, in: '1', returned: '0', out: '0', out_other: '0', out_reason: null, in_is_auto: false }], confirmed: [] }),

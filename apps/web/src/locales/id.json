@@ -175,7 +175,9 @@
     "DATE_IN_FUTURE": "Tanggal ini belum tiba.",
     "DAY_CLOSED": "Tanggal ini sudah ditutup untuk Anda. Hubungi administrator.",
     "NOT_ENOUGH_STOCK": "Saldo tidak cukup.",
-    "CONFIRMATION_REQUIRED": "Periksa angka dan konfirmasi."
+    "CONFIRMATION_REQUIRED": "Periksa angka dan konfirmasi.",
+    "PRODUCT_HIDDEN": "Barang ini disembunyikan. Tampilkan dulu di menu Barang.",
+    "COUNT_NOT_FOUND": "Koreksi ini sudah dibatalkan."
   },
   "privacy": {
     "title": "Kebijakan privasi",

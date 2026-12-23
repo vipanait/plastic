@@ -1,0 +1,152 @@
+import { randomUUID } from 'node:crypto'
+import { createLocalJWKSet } from 'jose'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { buildApp } from '../../src/composition.ts'
+import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.ts'
+import { createDb } from '../../src/infrastructure/db/client.ts'
+import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertSize, resetDb } from '../db/helpers.ts'
+import { issuer, jwks, token } from './tokens.ts'
+
+const DAY = '2026-03-10'
+const db = createDb(apiUrl)
+const app = buildApp({
+  db, tokens: createTokenVerifier({ issuer, keys: createLocalJWKSet(jwks) }), identity: { getGoogleIdentity: async () => null }, today: () => DAY, log: () => {},
+})
+afterAll(() => Promise.all([db.$client.end(), admin.end()]))
+
+const boss = randomUUID()
+async function get(path: string) {
+  const response = await app.request(path, { headers: { authorization: `Bearer ${await token(boss)}` } })
+  return { status: response.status, body: (await response.json()) as any }
+}
+const read = async (path: string) => {
+  const { status, body } = await get(path)
+  expect(status).toBe(200)
+  return body
+}
+
+let ids: Record<'biji' | 'pp' | 'roll' | 'bungkus' | 'old' | 'size' | 'sizeL' | 'idle', string>
+let bossId: string
+beforeEach(async () => {
+  await resetDb()
+  bossId = await insertMember({ email: 'boss@example.com', fullName: 'Dewi', role: 'admin', authUserId: boss })
+  ids = {
+    // Порядок добавления нарочно не совпадает с порядком формы.
+    bungkus: await insertProduct({ name: 'BUNGKUS', kind: 'finished', line: 'flexible', unit: 'pack', kg_per_pack: 2.5, sort_order: 5 }),
+    old: await insertProduct({ name: 'OLD', kind: 'waste', status: 'hidden', sort_order: 9 }),
+    biji: await insertProduct({ name: 'BIJI', sort_order: 1 }),
+    pp: await insertProduct({ name: 'PP PACK', is_pp_pack: true, sort_order: 2 }),
+    roll: await insertProduct({ name: 'ROLL', kind: 'semi', line: 'flexible', sort_order: 3 }),
+    idle: await insertProduct({ name: 'IDLE', sort_order: 8 }),
+    size: await insertSize('10X20'),
+    sizeL: await insertSize('9X20 L'),
+  }
+  await insertCount({ product_id: ids.biji, count_date: '2026-01-31', qty: 100, source: 'import' })
+  await insertCount({ product_id: ids.size, count_date: '2026-01-31', qty: 50, source: 'import' })
+  const entries: [keyof typeof ids, string, object][] = [
+    ['biji', '2026-02-05', { qty_in: 40, qty_out: 10 }],
+    ['biji', '2026-03-02', { qty_in: 20, qty_returned: 5, qty_out: 30, qty_out_other: 2, out_reason: 'remelt' }],
+    ['biji', '2026-03-04', { qty_out: 8 }],
+    ['roll', '2026-03-02', { qty_in: 60, qty_out: 40 }],
+    ['bungkus', '2026-03-02', { qty_in: 12, qty_out: 4 }],
+    ['old', '2026-03-03', { qty_in: 7, qty_out: 7 }],
+    ['size', '2026-03-02', { qty_in: 25.5, qty_out: 30, qty_out_other: 10, out_reason: 'longsong' }],
+    ['sizeL', '2026-03-04', { qty_in: 25, qty_out: 25 }],
+    ['pp', '2026-03-04', { qty_in: 25, in_is_auto: true }],
+  ]
+  for (const [name, work_date, values] of entries) await insertEntry({ product_id: ids[name], work_date, ...values })
+  await insertCount({ product_id: ids.biji, count_date: '2026-03-03', qty: 115, note: 'Gudang' })
+  await insertCount({ product_id: ids.roll, count_date: '2026-03-04', qty: 21 })
+  await admin`update app.stock_counts set status = 'cancelled' where product_id = ${ids.roll}`
+  await admin`update app.work_days set updated_by = ${bossId} where work_date = '2026-03-02'`
+})
+
+describe('отчёт за день', () => {
+  it('позиции с движением в порядке формы, остатки и переработка', async () => {
+    const report = await read('/v1/reports/day?date=2026-03-02')
+    expect(report).toMatchObject({ date: '2026-03-02', today: DAY, updated_by: 'Dewi', updated_at: expect.stringMatching(/Z$/) })
+    expect(report.products.map((row: any) => [row.name, row.opening, row.in, row.out, row.closing])).toEqual([
+      ['10X20', '50', '25.5', '30', '45.5'], ['BIJI', '130', '20', '30', '120'], ['ROLL', '0', '60', '40', '20'], ['BUNGKUS', '0', '12', '4', '8'],
+    ])
+    expect(report.products[1]).toEqual({
+      id: ids.biji, kind: 'raw', line: null, name: 'BIJI', unit: 'kg', kg_per_pack: null, size_code: null, status: 'active',
+      opening: '130', in: '20', returned: '5', out: '30', out_other: '2', out_reason: 'remelt', expected: '120', count: null, closing: '120',
+    })
+    expect(report.processing).toEqual([{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }])
+  })
+  it('пересчёт без движения тоже виден: сколько было по расчёту и сколько стало', async () => {
+    const { products } = await read('/v1/reports/day?date=2026-03-03')
+    expect(products.map((row: any) => [row.name, row.expected, row.count, row.closing])).toEqual([['BIJI', '120', '115', '115'], ['OLD', '0', null, '0']])
+  })
+  it('у начального остатка расчёта нет', async () => {
+    const { products } = await read('/v1/reports/day?date=2026-01-31')
+    expect(products.map((row: any) => [row.name, row.expected, row.count])).toEqual([['10X20', null, '50'], ['BIJI', null, '100']])
+  })
+  it('без даты — сегодня, пустой день — пустой отчёт', async () => {
+    expect(await read('/v1/reports/day')).toEqual({ date: DAY, today: DAY, updated_at: null, updated_by: null, products: [], processing: [] })
+  })
+})
+
+describe('итоги', () => {
+  it('формулы за месяц', async () => {
+    const report = await read('/v1/reports/totals?from=2026-03-01&to=2026-03-10')
+    const table = (key: string) => [Object.fromEntries(report.tables[key].items.map((row: any) => [report.products.find((p: any) => p.id === row.product_id).name, row.qty])), report.tables[key].kg]
+    expect(table('production')).toEqual([{ 'PP PACK': '25', ROLL: '60', BUNGKUS: '12', OLD: '7' }, '122'])
+    expect(table('usage')).toEqual([{ BIJI: '36', ROLL: '40' }, '76'])
+    expect(table('purchase')).toEqual([{ BIJI: '15' }, '15'])
+    expect(table('sales')).toEqual([{ BUNGKUS: '4' }, '10'])
+    expect(table('waste_shipped')).toEqual([{ OLD: '7' }, '7'])
+    expect(table('returned')).toEqual([{ BIJI: '5' }, '5'])
+    expect(table('out_other')).toEqual([{ '10X20': '10', BIJI: '2' }, '12'])
+    expect(report.reasons).toEqual([{ reason: 'longsong', kg: '10' }, { reason: 'remelt', kg: '2' }])
+    expect(report.processing).toEqual([{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }])
+    expect(report.lem).toEqual({ produced: '50.5', sold: '20', to_pp_pack: '25', out_other: '10', closing: '45.5' })
+    expect(report.size_codes).toEqual([{ code: '103', closing: '45.5' }])
+    expect(report.products.map((row: any) => row.name)).toEqual(['9X20 L', '10X20', 'BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
+    expect(report.counts).toEqual([{ product_id: ids.biji, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' }])
+  })
+  it('начальный остаток есть в списке пересчётов, но без разницы', async () => {
+    const { counts } = await read('/v1/reports/totals?from=2026-01-01&to=2026-01-31')
+    expect(counts.map((row: any) => [row.qty, row.expected, row.difference])).toEqual([['50', null, null], ['100', null, null]])
+  })
+})
+
+describe('позиции по дням', () => {
+  it('остаток накануне и дни с движением или пересчётом', async () => {
+    const report = await read('/v1/reports/days?from=2026-03-01&to=2026-03-10&section=jenis')
+    expect(report.products.map((row: any) => row.name)).toEqual(['BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
+    expect(report.products[0]).toMatchObject({
+      opening: '130', days: [
+        { date: '2026-03-02', in: '20', out: '30', closing: '120' }, { date: '2026-03-03', in: '0', out: '0', closing: '115' },
+        { date: '2026-03-04', in: '0', out: '8', closing: '107' },
+      ],
+    })
+  })
+  it('позиция с остатком без движения есть, пустая — нет', async () => {
+    const { products } = await read('/v1/reports/days?from=2026-02-10&to=2026-02-12&section=lem')
+    expect(products.map((row: any) => [row.name, row.opening, row.days])).toEqual([['10X20', '50', []]])
+  })
+  it('остаток последнего дня равен началу следующего периода', async () => {
+    const [february, march] = await Promise.all(['2026-02-01&to=2026-02-28', '2026-03-01&to=2026-03-10'].map((period) => read(`/v1/reports/days?section=jenis&from=${period}`)))
+    expect(february.products[0].days.at(-1).closing).toBe(march.products[0].opening)
+  })
+})
+
+it.each([
+  ['/v1/reports/day?date=2026-03-11', 'DATE_IN_FUTURE'],
+  ['/v1/reports/day?date=2026-02-30', 'VALIDATION_FAILED'],
+  ['/v1/reports/totals?from=2026-03-01&to=2026-03-11', 'DATE_IN_FUTURE'],
+  ['/v1/reports/totals?from=2026-03-02&to=2026-03-01', 'VALIDATION_FAILED'],
+  ['/v1/reports/totals?from=2025-03-09&to=2026-03-10', 'VALIDATION_FAILED'],
+  ['/v1/reports/totals', 'VALIDATION_FAILED'],
+  ['/v1/reports/days?from=2026-02-01&to=2026-03-04&section=lem', 'VALIDATION_FAILED'],
+  ['/v1/reports/days?from=2026-03-01&to=2026-03-04&section=raw', 'VALIDATION_FAILED'],
+])('нельзя: %s', async (path, code) => {
+  const { status, body } = await get(path)
+  expect([status, body.error.code]).toEqual([400, code])
+})
+
+it('366 дней для итогов и 31 день по дням можно', async () => {
+  await read('/v1/reports/totals?from=2025-03-10&to=2026-03-10')
+  await read('/v1/reports/days?from=2026-01-01&to=2026-01-31&section=lem')
+})

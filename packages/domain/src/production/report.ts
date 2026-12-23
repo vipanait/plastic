@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js'
 import type { Movement, StockCount } from './balance.ts'
-import { type OutReason, outReasons } from './day-entry.ts'
+import { type DayAmounts, type OutReason, outReasons } from './day-entry.ts'
 import { ProductionError } from './errors.ts'
 import { type ProductLine, productLines, type ProductState } from './product.ts'
 import { sizeCode } from './size.ts'
@@ -16,6 +16,8 @@ export interface StockDay {
   /** Остаток по расчёту, без пересчёта этого дня. */
   expected: string
   count: string | null
+  /** Насколько пересчёт отличается от расчёта. */
+  difference: string | null
   closing: string
 }
 
@@ -30,7 +32,7 @@ export function stockDays(opening: string, movements: readonly Movement[], count
     const expected = balance.plus(income).minus(out)
     const count = counted.get(date) ?? null
     balance = count === null ? expected : new Decimal(count)
-    return { date, in: income, out, expected: expected.toFixed(), count, closing: balance.toFixed() }
+    return { date, in: income, out, expected: expected.toFixed(), count, difference: count === null ? null : balance.minus(expected).toFixed(), closing: balance.toFixed() }
   })
 }
 
@@ -57,6 +59,15 @@ export interface PeriodTotals {
 }
 
 const sum = (values: readonly Decimal.Value[]) => values.reduce<Decimal>((total, value) => total.plus(value), new Decimal(0))
+
+export function sumEntries(entries: readonly Omit<DayAmounts, 'inIsAuto'>[]): Pick<ItemPeriod, 'in' | 'returned' | 'out' | 'outOther'> {
+  const total = (values: readonly string[]) => sum(values).toFixed()
+  const other = (reason: OutReason) => total(entries.filter((entry) => entry.outReason === reason).map((entry) => entry.outOther))
+  return {
+    in: total(entries.map((entry) => entry.in)), returned: total(entries.map((entry) => entry.returned)), out: total(entries.map((entry) => entry.out)),
+    outOther: Object.fromEntries(outReasons.map((reason) => [reason, other(reason)])) as Record<OutReason, string>,
+  }
+}
 
 /** Итоги периода по таблице PRD-6. */
 export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {

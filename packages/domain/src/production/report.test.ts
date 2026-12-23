@@ -1,22 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { parseSize } from './size.ts'
-import { checkPeriod, type ItemPeriod, periodTotals, stockDays } from './report.ts'
+import { checkPeriod, type ItemPeriod, periodTotals, stockDays, sumEntries } from './report.ts'
 
 describe('остаток по дням', () => {
   it('остаток каждого дня продолжает предыдущий, дней без событий нет', () => {
     expect(stockDays('10', [{ date: '2026-03-02', in: '5.5', out: '0' }, { date: '2026-03-04', in: '0', out: '3' }], [])).toEqual([
-      { date: '2026-03-02', in: '5.5', out: '0', expected: '15.5', count: null, closing: '15.5' },
-      { date: '2026-03-04', in: '0', out: '3', expected: '12.5', count: null, closing: '12.5' },
+      { date: '2026-03-02', in: '5.5', out: '0', expected: '15.5', count: null, difference: null, closing: '15.5' },
+      { date: '2026-03-04', in: '0', out: '3', expected: '12.5', count: null, difference: null, closing: '12.5' },
     ])
   })
   it('пересчёт заменяет остаток и показывает, сколько получалось по расчёту', () => {
     const days = stockDays('10', [{ date: '2026-03-02', in: '5', out: '0' }, { date: '2026-03-03', in: '1', out: '0' }], [
       { date: '2026-03-02', qty: '12' }, { date: '2026-03-05', qty: '20' },
     ])
-    expect(days.map((day) => [day.date, day.expected, day.count, day.closing])).toEqual([
-      ['2026-03-02', '15', '12', '12'], ['2026-03-03', '13', null, '13'], ['2026-03-05', '13', '20', '20'],
+    expect(days.map((day) => [day.date, day.expected, day.count, day.difference, day.closing])).toEqual([
+      ['2026-03-02', '15', '12', '-3', '12'], ['2026-03-03', '13', null, null, '13'], ['2026-03-05', '13', '20', '7', '20'],
     ])
   })
+})
+
+it('сумма записей: другой расход делится по причинам', () => {
+  const entry = { in: '0', returned: '0', out: '0', outOther: '0', outReason: null }
+  expect(sumEntries([
+    { ...entry, in: '0.1', returned: '0.1' }, { ...entry, in: '0.2', out: '5', outOther: '2', outReason: 'remelt' }, { ...entry, out: '3', outOther: '1', outReason: 'remelt' },
+  ])).toEqual({ in: '0.3', returned: '0.1', out: '8', outOther: { longsong: '0', remelt: '3', defect: '0', other: '0' } })
 })
 
 const none = { longsong: '0', remelt: '0', defect: '0', other: '0' }

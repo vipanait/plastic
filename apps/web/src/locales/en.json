@@ -175,7 +175,9 @@
     "DATE_IN_FUTURE": "This day has not come yet.",
     "DAY_CLOSED": "This day is closed for you. Ask an administrator.",
     "NOT_ENOUGH_STOCK": "Not enough stock.",
-    "CONFIRMATION_REQUIRED": "Check the numbers and confirm them."
+    "CONFIRMATION_REQUIRED": "Check the numbers and confirm them.",
+    "PRODUCT_HIDDEN": "This item is hidden. Bring it back in Products first.",
+    "COUNT_NOT_FOUND": "This correction has already been cancelled."
   },
   "privacy": {
     "title": "Privacy policy",
