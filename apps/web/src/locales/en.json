@@ -343,7 +343,8 @@
     "cancel": "Cancel this correction",
     "cancelTitle": "Cancel this correction?",
     "cancelText": "The balance goes back to the calculated one. The correction stays in the history.",
-    "chooseProduct": "Choose an item"
+    "chooseProduct": "Choose an item",
+    "wrongDate": "Choose a date, not later than today"
   },
   "export": {
     "open": "Download Excel",
@@ -351,6 +352,7 @@
     "from": "From",
     "to": "To",
     "download": "Download",
-    "wrongPeriod": "Choose a period of up to 366 days, not after today."
+    "wrongPeriod": "Choose a period of up to 366 days, not after today.",
+    "changing": "The data is being changed right now, so the sheets could disagree. Wait a minute and download again."
   }
 }

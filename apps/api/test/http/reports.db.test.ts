@@ -109,6 +109,15 @@ describe('итоги', () => {
     const { counts } = await read('/v1/reports/totals?from=2026-01-01&to=2026-01-31')
     expect(counts.map((row: any) => [row.qty, row.expected, row.difference])).toEqual([['50', null, null], ['100', null, null]])
   })
+  it('начальный остаток определяется по самой позиции, а не по всей фабрике', async () => {
+    await insertCount({ product_id: ids.idle, count_date: '2026-03-09', qty: 50 })
+    await insertCount({ product_id: ids.size, count_date: '2026-02-01', qty: 45 })
+    const late = await read('/v1/reports/totals?from=2026-03-09&to=2026-03-09')
+    expect(late.counts).toEqual([{ product_id: ids.idle, date: '2026-03-09', expected: null, qty: '50', difference: null, note: null }])
+    expect((await read('/v1/reports/day?date=2026-03-09')).products[0]).toMatchObject({ name: 'IDLE', expected: null, count: '50' })
+    const second = await read('/v1/reports/totals?from=2026-02-01&to=2026-02-01')
+    expect(second.counts).toEqual([{ product_id: ids.size, date: '2026-02-01', expected: '50', qty: '45', difference: '-5', note: null }])
+  })
 })
 
 describe('позиции по дням', () => {

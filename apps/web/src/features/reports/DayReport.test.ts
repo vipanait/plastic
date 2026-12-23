@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import type { Product } from '@plastic/contracts'
 import { expect, it } from 'vitest'
 import { day, listed, TODAY, type } from '../../../test/days.ts'
@@ -131,6 +132,64 @@ it('пересчёт изменил другой: видно его число, 
   expect(text()).toContain('Someone else has changed this record')
 })
 
+const comeBack = async () => {
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+}
+it('возврат на вкладку без сети не стирает отчёт и набранное исправление', async () => {
+  const site = await open({ api: { [`GET ${COUNT}`]: () => json({ expected: '5', count: null }) } })
+  await click(button('BIJI: Correct balance'))
+  await type(field('Actual balance'), '95')
+  site.handlers['GET /v1/reports/day?date=2026-03-10'] = () => Promise.reject(new TypeError('offline'))
+  await comeBack()
+  expect(field('Actual balance').value).toBe('95')
+  expect(document.querySelector('main')!.textContent).toContain('BIJI')
+  expect(document.querySelector('main')!.textContent).toContain('Cannot reach the server')
+})
+
+it('полночь на фабрике не закрывает диалог и не меняет его дату', async () => {
+  const site = await open({ api: { [`GET ${COUNT}`]: () => json({ expected: '5', count: null }), 'GET /v1/reports/day?date=2026-03-11': () => json(dayReport([], { date: '2026-03-11', today: '2026-03-11' })) } })
+  await click(button('BIJI: Correct balance'))
+  await type(field('Actual balance'), '95')
+  site.handlers['GET /v1/days'] = () => json({ today: '2026-03-11', first_open: null, days: [] })
+  await comeBack()
+  expect(text()).toContain('Wednesday, March 11, 2026')
+  expect([field('date').value, field('Actual balance').value]).toEqual([TODAY, '95'])
+})
+
+it('смена даты сохраняет набранное, но не чужие числа прежнего дня', async () => {
+  const other = `/v1/stock-counts?product_id=${biji.id}&date=2026-03-09`
+  await open({ api: { [`GET ${other}`]: () => json({ expected: '5', count: null }) } })
+  await click(button('BIJI: Correct balance'))
+  await type(field('date'), '2026-03-09')
+  expect(field('Actual balance').value).toBe('')
+  await type(field('Actual balance'), '95')
+  await type(field('date'), '')
+  expect(text()).toContain('Choose a date, not later than today')
+  await type(field('date'), '0002-03-09')
+  expect(text()).toContain('Choose a date, not later than today')
+  await type(field('date'), '2026-03-09')
+  expect(field('Actual balance').value).toBe('95')
+})
+
+it('закрытие диалога после ошибки обновляет отчёт', async () => {
+  const site = await open({ api: { [`PATCH /v1/stock-counts/${count.id}`]: () => Promise.reject(new TypeError('offline')) } })
+  await click(button('BIJI: Correct balance'))
+  await type(field('Actual balance'), '7')
+  await click(button('Save'))
+  site.handlers['GET /v1/reports/day?date=2026-03-10'] = () => json(dayReport([{ ...biji, name: 'BIJI BARU' }]))
+  await click(button('Cancel'))
+  expect(text()).toContain('BIJI BARU')
+})
+
+it('в диалоге видно, в чём считается позиция', async () => {
+  await open({
+    api: { 'GET /v1/products': () => json({ products: [{ ...listedProduct(biji), kind: 'finished', unit: 'pack', kg_per_pack: '2.5' }] }), [`GET ${COUNT}`]: () => json({ expected: '5', count: null }) },
+  })
+  await click(button('BIJI: Correct balance'))
+  expect(document.querySelector('.v-dialog')!.textContent).toContain('Counted in: Packs of 2.5 kg')
+})
+
 it('скрытую позицию исправить нельзя', async () => {
   await open()
   expect(() => button('OLD: Correct balance')).toThrow()
@@ -146,18 +205,20 @@ it('история показывает пересчёты вместе с пр�
         imported: false,
         changes: [{ at: '2026-03-10T07:00:00.000Z', by, items: [{ product_id: roll.id, name: 'ROLL', before: zero, after: { ...zero, in: '60' }, confirmed: [] }] }],
         counts: [
-          { ...common, at: '2026-03-10T09:00:00.000Z', cancelled: true, before: '24', after: '24', note: null },
-          { ...common, at: '2026-03-10T06:00:00.000Z', cancelled: false, before: '22.5', after: '24', note: 'Gudang' },
+          { ...common, at: '2026-03-10T09:00:00.000Z', cancelled: true, before: '24', after: '24', previous_note: null, note: null },
+          { ...common, at: '2026-03-10T06:00:00.000Z', cancelled: false, before: '22.5', after: '24', previous_note: 'Gudang', note: 'Gudang' },
+          { ...common, at: '2026-03-10T05:00:00.000Z', cancelled: false, before: '22.5', after: '22.5', previous_note: 'Rak 2', note: null },
         ],
       }),
     },
   })
   await click(button('History'))
   const cards = [...document.querySelectorAll('.v-dialog .v-card .v-card')].map((card) => card.textContent!.replace(/\s+/g, ' '))
-  expect(cards).toHaveLength(3)
+  expect(cards).toHaveLength(4)
   expect(cards[0]).toContain('Correction cancelled: 24')
   expect(cards[1]).toContain('In: 0 → 60')
   expect(cards[2]).toMatch(/Counted balance: 22.5 → 24.*Note: Gudang/)
+  expect(cards[3]).toContain('Note: Rak 2 → —')
 })
 
 it('меню администратора ведёт с отчёта на дни', async () => {

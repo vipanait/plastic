@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Product, StockCount } from '@plastic/contracts'
-import { countDifference, isWorkDate, parseQuantity } from '@plastic/domain'
+import { countDifference, parseQuantity } from '@plastic/domain'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { ApiError } from '../../shared/api-client.ts'
@@ -8,17 +8,20 @@ import ConfirmDialog from '../../shared/ConfirmDialog.vue'
 import { errorKey } from '../../shared/error-key.ts'
 import { foldName } from '../../shared/fold-name.ts'
 import { useNotice } from '../../shared/notice.ts'
-import { useDifference, useQuantity } from '../../shared/numbers.ts'
+import { useDifference, useQuantity, useUnit } from '../../shared/numbers.ts'
 import { useSession } from '../auth/session.ts'
 import QuantityField from '../days/QuantityField.vue'
+import { isPeriod } from './periods.ts'
 
 const props = defineProps<{ date: string; today: string; productId?: string | undefined }>()
-const emit = defineEmits<{ close: []; saved: [] }>()
+/** После закрытия отчёт перечитывают: ответ на сохранение мог потеряться. */
+const emit = defineEmits<{ close: [] }>()
 const { mobile } = useDisplay()
 const { api } = useSession()
 const notice = useNotice()
 const format = useQuantity()
 const signed = useDifference()
+const unitOf = useUnit()
 
 const products = ref<Product[]>([])
 const items = computed(() => products.value.filter((product) => product.status === 'active').map(({ id, name }) => ({ value: id, title: name })))
@@ -26,12 +29,15 @@ const productId = ref<string | null>(props.productId ?? null)
 const date = ref(props.date)
 const stock = ref<StockCount | null>(null)
 const form = ref({ qty: '', note: '' })
+/** Что подставил сайт. Набранное человеком отличается от этого. */
+let filled = { ...form.value }
 const wrong = ref(false)
 const failure = ref<string | null>(null)
 const busy = ref(false)
 const cancelling = ref(false)
 
-const validDate = computed(() => isWorkDate(date.value) && date.value <= props.today)
+const validDate = computed(() => isPeriod(date.value, date.value, props.today))
+const product = computed(() => products.value.find((item) => item.id === productId.value))
 const actual = computed(() => {
   try {
     return parseQuantity(form.value.qty)
@@ -59,7 +65,12 @@ async function read() {
     const fresh = await api.getStockCount(productId.value, date.value)
     if (mine !== last) return
     stock.value = fresh
-    form.value = { qty: fresh.count ? format(fresh.count.qty) : '', note: fresh.count?.note ?? '' }
+    const typed = form.value.qty !== filled.qty || form.value.note !== filled.note
+    // Человек набрал остаток и поправил дату: число ему ещё нужно.
+    if (fresh.count || !typed) {
+      filled = { qty: fresh.count ? format(fresh.count.qty) : '', note: fresh.count?.note ?? '' }
+      form.value = { ...filled }
+    }
     wrong.value = false
   } catch (cause) {
     if (mine === last) failure.value = errorKey(cause)
@@ -77,7 +88,7 @@ async function send(work: () => Promise<unknown>, toast: string) {
   try {
     await work()
     notice.show(toast)
-    emit('saved')
+    emit('close')
   } catch (cause) {
     // Пересчёт изменил или отменил кто-то другой: показываем, что в базе сейчас.
     if (cause instanceof ApiError && (cause.code === 'VERSION_CONFLICT' || cause.code === 'COUNT_NOT_FOUND')) await read()
@@ -118,9 +129,10 @@ const matches = (title: string, query: string) => foldName(title).includes(foldN
           />
           <v-text-field
             v-model="date" type="date" :max="today" :label="$t('report.date')" :disabled="busy" :density="density" variant="outlined" hide-details="auto"
-            :error-messages="validDate ? [] : [$t('error.DATE_IN_FUTURE')]"
+            :error-messages="validDate ? [] : [$t('count.wrongDate')]"
           />
           <template v-if="stock">
+            <div v-if="product">{{ $t('productForm.unit') }}: {{ unitOf(product) }}</div>
             <div class="d-flex justify-space-between"><span>{{ $t('report.expected') }}</span><strong>{{ format(stock.expected) }}</strong></div>
             <QuantityField v-model="form.qty" :label="$t('count.actual')" :title="$t('count.actual')" :hint="$t('count.hint')" :wrong="wrong" :busy="busy" @update:model-value="wrong = false" />
             <div class="d-flex justify-space-between"><span>{{ $t('count.difference') }}</span><strong>{{ difference }}</strong></div>

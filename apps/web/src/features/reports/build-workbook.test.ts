@@ -83,6 +83,6 @@ it('итоги: количество, единица и килограммы', a
 
 it('исправления: у начального остатка нет расчёта и разницы', async () => {
   const sheet = (await open()).getWorksheet('Koreksi')!
-  expect(['A', 'B', 'C', 'D', 'E', 'F'].map((column) => sheet.getCell(`${column}2`).value)).toEqual([new Date('2025-12-31'), '=1+1 BIJI', null, 10, null, null])
-  expect(['A', 'B', 'C', 'D', 'E', 'F'].map((column) => sheet.getCell(`${column}3`).value)).toEqual([new Date('2026-01-02'), '=1+1 BIJI', 10.25, 12, 1.75, '=Gudang'])
+  expect(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((column) => sheet.getCell(`${column}2`).value)).toEqual([new Date('2025-12-31'), '=1+1 BIJI', 'Kg', null, 10, null, null])
+  expect(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((column) => sheet.getCell(`${column}3`).value)).toEqual([new Date('2026-01-02'), '=1+1 BIJI', 'Kg', 10.25, 12, 1.75, '=Gudang'])
 })

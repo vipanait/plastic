@@ -3,13 +3,14 @@ import type { Locale, TotalsReport } from '@plastic/contracts'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatShortDay } from '../../shared/dates.ts'
-import { useDifference, useQuantity } from '../../shared/numbers.ts'
+import { useDifference, useQuantity, useUnit } from '../../shared/numbers.ts'
 
 const props = defineProps<{ report: TotalsReport }>()
 const { locale } = useI18n()
 const format = useQuantity()
 const signed = useDifference()
-const names = computed(() => new Map(props.report.products.map((product) => [product.id, product.name])))
+const unitOf = useUnit()
+const products = computed(() => new Map(props.report.products.map((product) => [product.id, product])))
 /** Начальных остатков после переноса из Excel сотни, поэтому показываем только их число. */
 const corrections = computed(() => props.report.counts.filter((count) => count.expected !== null))
 const initial = computed(() => props.report.counts.length - corrections.value.length)
@@ -23,6 +24,7 @@ const initial = computed(() => props.report.counts.length - corrections.value.le
         <tr>
           <th>{{ $t('report.date') }}</th>
           <th>{{ $t('productForm.name') }}</th>
+          <th>{{ $t('productForm.unit') }}</th>
           <th class="text-end">{{ $t('report.expected') }}</th>
           <th class="text-end">{{ $t('count.actual') }}</th>
           <th class="text-end">{{ $t('count.difference') }}</th>
@@ -32,7 +34,8 @@ const initial = computed(() => props.report.counts.length - corrections.value.le
       <tbody>
         <tr v-for="count in corrections" :key="`${count.product_id} ${count.date}`">
           <td class="text-no-wrap">{{ formatShortDay(count.date, locale as Locale) }}</td>
-          <td>{{ names.get(count.product_id) }}</td>
+          <td>{{ products.get(count.product_id)!.name }}</td>
+          <td>{{ unitOf(products.get(count.product_id)!) }}</td>
           <td class="text-end">{{ format(count.expected!) }}</td>
           <td class="text-end">{{ format(count.qty) }}</td>
           <td class="text-end font-weight-medium">{{ signed(count.difference!) }}</td>

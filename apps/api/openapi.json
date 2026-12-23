@@ -2966,6 +2966,12 @@
                           "after": {
                             "type": "string"
                           },
+                          "previous_note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "note": {
                             "type": [
                               "string",
@@ -2981,6 +2987,7 @@
                           "cancelled",
                           "before",
                           "after",
+                          "previous_note",
                           "note"
                         ]
                       }

@@ -4,7 +4,7 @@ import { errorKey } from '../../shared/error-key.ts'
 import { saveFile } from '../../shared/save-file.ts'
 import { useSession } from '../auth/session.ts'
 import { buildWorkbook } from './build-workbook.ts'
-import { loadExport } from './load-export.ts'
+import { DataChangingError, loadExport } from './load-export.ts'
 import PeriodFields from './PeriodFields.vue'
 import { isPeriod } from './periods.ts'
 
@@ -30,7 +30,7 @@ async function download() {
     saveFile(name, await buildWorkbook(data), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     emit('close')
   } catch (cause) {
-    failure.value = errorKey(cause)
+    failure.value = cause instanceof DataChangingError ? 'export.changing' : errorKey(cause)
   } finally {
     busy.value = false
   }

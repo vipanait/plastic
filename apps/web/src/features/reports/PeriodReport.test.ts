@@ -41,7 +41,7 @@ const dateField = (index: number) => document.querySelectorAll<HTMLInputElement>
 
 it.each([1280, 390])('итоги текущего месяца (ширина %i)', async (width) => {
   await open({ width })
-  for (const part of ['1,500.5', 'BUNGKUS4 packs10', 'Reason: Remelted2', '10 (25%)', '10345.5', 'Starting balances entered: 1', 'Mar 3, 2026BIJI120115-5Gudang']) expect(main()).toContain(part)
+  for (const part of ['1,500.5', 'BUNGKUS4 packs10', 'Reason: Remelted2', '10 (25%)', '10345.5', 'Starting balances entered: 1', 'Mar 3, 2026BIJIKilograms120115-5Gudang']) expect(main()).toContain(part)
 })
 
 it('по дням: приход, расход, остаток и другая таблица', async () => {

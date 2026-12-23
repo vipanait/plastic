@@ -58,6 +58,8 @@ function formatNumbers(sheet: Worksheet, column: number, fromRow: number): void 
   sheet.getColumn(column).eachCell((cell, row) => { if (row >= fromRow && typeof cell.value === 'number') cell.numFmt = numberFormat(cell.value) })
 }
 
+const unitTitle = (unit: 'kg' | 'pack') => (unit === 'pack' ? id.unit.pack : 'Kg')
+
 function addTotals(sheet: Worksheet, report: TotalsReport): void {
   const products = new Map(report.products.map((product) => [product.id, product]))
   const block = (title: string, header: Cell[], rows: Cell[][]) => {
@@ -75,7 +77,7 @@ function addTotals(sheet: Worksheet, report: TotalsReport): void {
     block(id.total[key], ['JUMLAH', 'SATUAN', 'KG'], [
       ...items.map((item): Cell[] => {
         const { name, unit } = products.get(item.product_id)!
-        return [name, Number(item.qty), unit === 'pack' ? id.unit.pack : 'Kg', Number(item.kg)]
+        return [name, Number(item.qty), unitTitle(unit), Number(item.kg)]
       }),
       ...reasons, ['TOTAL', null, null, Number(kg)],
     ])
@@ -94,14 +96,15 @@ function addTotals(sheet: Worksheet, report: TotalsReport): void {
 
 /** Почему SALDO не всегда равно прежнему плюс приход минус расход. */
 function addCounts(sheet: Worksheet, report: TotalsReport): void {
-  const names = new Map(report.products.map((product) => [product.id, product.name]))
+  const products = new Map(report.products.map((product) => [product.id, product]))
   sheet.views = [{ state: 'frozen', ySplit: 1 }]
-  sheet.addRow([id.report.date, id.count.product, id.report.expected, id.count.actual, id.count.difference, id.count.note].map((title) => title.toUpperCase())).font = { bold: true }
+  sheet.addRow([id.report.date, id.count.product, 'SATUAN', id.report.expected, id.count.actual, id.count.difference, id.count.note].map((title) => title.toUpperCase())).font = { bold: true }
   for (const { product_id, date, expected, qty, difference, note } of report.counts) {
     // У начального остатка расчёта нет.
-    const row = sheet.addRow([day(date), names.get(product_id), expected === null ? null : Number(expected), Number(qty), difference === null ? null : Number(difference), note])
+    const { name, unit } = products.get(product_id)!
+    const row = sheet.addRow([day(date), name, unitTitle(unit), expected === null ? null : Number(expected), Number(qty), difference === null ? null : Number(difference), note])
     row.getCell(1).numFmt = DATE
   }
-  ;[12, 30, 26, 20, 12, 40].forEach((width, index) => { sheet.getColumn(index + 1).width = width })
-  for (const column of [3, 4, 5]) formatNumbers(sheet, column, 2)
+  ;[12, 30, 12, 26, 20, 12, 40].forEach((width, index) => { sheet.getColumn(index + 1).width = width })
+  for (const column of [4, 5, 6]) formatNumbers(sheet, column, 2)
 }

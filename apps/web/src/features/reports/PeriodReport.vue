@@ -46,7 +46,8 @@ whenShown(() => {
     <template v-if="tab === 'totals'">
       <LoadError v-if="totalsError" :text="totalsError" :busy="totalsLoading" @retry="totals.load" />
       <LoadingState v-else-if="!totalsData" />
-      <TotalsView v-else :report="totalsData" />
+      <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
+      <TotalsView v-if="totalsData" :report="totalsData" />
     </template>
     <template v-else>
       <div class="d-flex flex-wrap align-center ga-4 mb-4">
@@ -61,7 +62,7 @@ whenShown(() => {
       </div>
       <LoadError v-if="daysError" :text="daysError" :busy="daysLoading" @retry="days.load" />
       <LoadingState v-else-if="!daysData" />
-      <DaysGrid v-else :report="daysData" />
+      <DaysGrid v-if="daysData" :report="daysData" />
     </template>
     <CountsTable v-if="totalsData && totalsData.counts.length > 0" :report="totalsData" class="mt-4" />
   </div>

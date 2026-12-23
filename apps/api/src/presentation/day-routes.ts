@@ -48,7 +48,8 @@ const toAmounts = ({ in: income, returned, out, out_other, out_reason, in_is_aut
 const toHistory = ({ changes, counts, imported }: DayHistoryDto): DayHistory => ({
   imported,
   counts: counts.map(({ at, by, cancelled, before, after, name }) => ({
-    at: at.toISOString(), by, product_id: after.product_id, name, cancelled, before: before?.qty ?? null, after: after.qty, note: after.note,
+    at: at.toISOString(), by, product_id: after.product_id, name, cancelled, before: before?.qty ?? null, after: after.qty,
+    previous_note: before?.note ?? null, note: after.note,
   })),
   changes: changes.map(({ at, by, items }) => ({
     at: at.toISOString(), by,

@@ -343,7 +343,8 @@
     "cancel": "Batalkan koreksi",
     "cancelTitle": "Batalkan koreksi?",
     "cancelText": "Saldo kembali mengikuti perhitungan. Koreksi tetap ada di riwayat.",
-    "chooseProduct": "Pilih barang"
+    "chooseProduct": "Pilih barang",
+    "wrongDate": "Pilih tanggal, paling lambat hari ini"
   },
   "export": {
     "open": "Unduh Excel",
@@ -351,6 +352,7 @@
     "from": "Dari tanggal",
     "to": "Sampai tanggal",
     "download": "Unduh",
-    "wrongPeriod": "Pilih periode hingga 366 hari, tidak melewati hari ini."
+    "wrongPeriod": "Pilih periode hingga 366 hari, tidak melewati hari ini.",
+    "changing": "Data sedang diubah, jadi lembar dalam file bisa tidak cocok. Tunggu sebentar, lalu unduh lagi."
   }
 }

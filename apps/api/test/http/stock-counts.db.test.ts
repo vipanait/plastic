@@ -126,9 +126,9 @@ it('пересчёты дня, их правки и отмены видны в �
   const by = { name: 'Dewi', role: 'admin' }
   const common = { at: expect.any(String), by, product_id: biji, name: 'BIJI' }
   expect(history.counts).toEqual([
-    { ...common, cancelled: true, before: '24', after: '24', note: null },
-    { ...common, cancelled: false, before: '22.5', after: '24', note: null },
-    { ...common, cancelled: false, before: null, after: '22.5', note: 'Gudang' },
+    { ...common, cancelled: true, before: '24', after: '24', previous_note: null, note: null },
+    { ...common, cancelled: false, before: '22.5', after: '24', previous_note: 'Gudang', note: null },
+    { ...common, cancelled: false, before: null, after: '22.5', previous_note: null, note: 'Gudang' },
   ])
   expect((await call('GET', `/v1/days/2026-03-05/history?product_id=${randomUUID()}`)).body.counts).toEqual([])
   expect((await call('GET', '/v1/days/2026-03-06/history')).body.counts).toEqual([])

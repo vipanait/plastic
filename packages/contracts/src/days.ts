@@ -88,7 +88,8 @@ export const dayHistorySchema = z.object({
   /** Пересчёты склада за этот день, их исправления и отмены. От новых к старым. */
   counts: z.array(z.object({
     at: z.iso.datetime(), by: z.object({ name: z.string(), role: roleSchema }), product_id: z.uuid(), name: z.string(),
-    cancelled: z.boolean(), before: z.string().nullable(), after: z.string(), note: z.string().nullable(),
+    cancelled: z.boolean(), before: z.string().nullable(), after: z.string(),
+    previous_note: z.string().nullable(), note: z.string().nullable(),
   })),
   /** До первых правок здесь были числа из Excel. */
   imported: z.boolean(),

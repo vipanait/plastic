@@ -24,12 +24,13 @@ export const createReportRepository = (tx: Tx): ReportRepository => ({
     const rows = await tx
       .select({
         productId: stockCounts.productId, date: stockCounts.countDate, qty: stockCounts.qty, note: stockCounts.note,
+        // Имена таблиц написаны полностью: Drizzle подставил бы просто product_id, и колонка сравнилась бы сама с собой.
         isInitial: sql<boolean>`not exists (
           select 1 from app.stock_counts earlier
-          where earlier.product_id = ${stockCounts.productId} and earlier.status = 'active' and earlier.count_date < ${stockCounts.countDate}
+          where earlier.product_id = app.stock_counts.product_id and earlier.status = 'active' and earlier.count_date < app.stock_counts.count_date
         ) and not exists (
           select 1 from app.day_entries moved
-          where moved.product_id = ${stockCounts.productId} and moved.work_date <= ${stockCounts.countDate} and (moved.qty_in > 0 or moved.qty_out > 0)
+          where moved.product_id = app.stock_counts.product_id and moved.work_date <= app.stock_counts.count_date and (moved.qty_in > 0 or moved.qty_out > 0)
         )`,
       })
       .from(stockCounts)

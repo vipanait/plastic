@@ -50,10 +50,11 @@ function lines({ before, after, confirmed }: Item): string[] {
   return [...numbers, ...reason, ...auto, ...manual, ...confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))]
 }
 
-function countLines({ cancelled, before, after, note }: DayHistory['counts'][number]): string[] {
+function countLines({ cancelled, before, after, previous_note, note }: DayHistory['counts'][number]): string[] {
   if (cancelled) return [t('history.countCancelled', { qty: format(after) })]
   const change = before === after ? [] : [`${t('history.count')}: ${before === null ? '' : `${format(before)} → `}${format(after)}`]
-  return [...change, ...(note ? [`${t('count.note')}: ${note}`] : [])]
+  const text = previous_note && previous_note !== note ? `${previous_note} → ${note ?? '—'}` : note
+  return [...change, ...(text ? [`${t('count.note')}: ${text}`] : [])]
 }
 </script>
 

@@ -35,7 +35,9 @@ const changedBy = computed(() => {
 })
 
 const showHistory = ref(false)
-const correcting = ref<{ productId?: string } | null>(null)
+/** День запоминается при открытии: в полночь отчёт перейдёт на новый, а набранное относится к прежнему. */
+const correcting = ref<{ productId?: string; date: string; today: string } | null>(null)
+const correct = ({ date, today }: { date: string; today: string }, productId?: string) => { correcting.value = { date, today, ...(productId && { productId }) } }
 function corrected() {
   correcting.value = null
   void load()
@@ -46,10 +48,11 @@ function corrected() {
   <div>
     <LoadError v-if="error" :text="error" :busy="loading" @retry="load" />
     <LoadingState v-else-if="!report" />
-    <template v-else>
+    <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
+    <template v-if="report">
       <div class="d-flex flex-wrap ga-2 mb-4">
         <v-btn variant="outlined" :prepend-icon="mdiCalendarEdit" :to="`/days/${report.date}?from=report`">{{ $t('report.openForm') }}</v-btn>
-        <v-btn variant="outlined" :prepend-icon="mdiScaleBalance" @click="correcting = {}">{{ $t('count.open') }}</v-btn>
+        <v-btn variant="outlined" :prepend-icon="mdiScaleBalance" @click="correct(report)">{{ $t('count.open') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiHistory" @click="showHistory = true">{{ $t('history.open') }}</v-btn>
       </div>
       <p v-if="changedBy" class="mb-4">{{ changedBy }}</p>
@@ -57,13 +60,11 @@ function corrected() {
       <v-empty-state v-if="sections.length === 0" :icon="mdiFileChartOutline" :title="$t('report.empty')" />
       <v-card v-if="report.processing.length > 0" variant="outlined" class="mb-4" :title="`${$t('report.processing')}, kg`"><ProcessingTable :rows="report.processing" /></v-card>
       <v-card v-for="section in sections" :key="section.key" variant="outlined" class="mb-4" :title="$t(sectionTitle(section.key))">
-        <v-card-text :class="{ 'pa-0': !mobile }"><DayReportRows :rows="section.rows" @correct="correcting = { productId: $event }" /></v-card-text>
+        <v-card-text :class="{ 'pa-0': !mobile }"><DayReportRows :rows="section.rows" @correct="correct(report, $event)" /></v-card-text>
       </v-card>
-
-      <DayHistoryDialog v-if="showHistory" v-model="showHistory" :date="report.date" />
-      <StockCountDialog
-        v-if="correcting" :date="report.date" :today="report.today" :product-id="correcting.productId" @close="correcting = null" @saved="corrected"
-      />
     </template>
+
+    <DayHistoryDialog v-if="showHistory" v-model="showHistory" :date="date" />
+    <StockCountDialog v-if="correcting" :date="correcting.date" :today="correcting.today" :product-id="correcting.productId" @close="corrected" />
   </div>
 </template>

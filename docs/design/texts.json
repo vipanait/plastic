@@ -1073,5 +1073,15 @@
     "ru": "Период",
     "id": "Periode",
     "en": "Period"
+  },
+  "count.wrongDate": {
+    "ru": "Выберите дату не позже сегодняшней",
+    "id": "Pilih tanggal, paling lambat hari ini",
+    "en": "Choose a date, not later than today"
+  },
+  "export.changing": {
+    "ru": "Данные сейчас меняются, поэтому листы файла могут разойтись. Подождите минуту и скачайте ещё раз.",
+    "id": "Data sedang diubah, jadi lembar dalam file bisa tidak cocok. Tunggu sebentar, lalu unduh lagi.",
+    "en": "The data is being changed right now, so the sheets could disagree. Wait a minute and download again."
   }
 }

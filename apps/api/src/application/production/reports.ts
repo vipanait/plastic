@@ -33,7 +33,7 @@ export const getDayReport =
   async (date: string = today()): Promise<DayReportDto> => {
     const now = today()
     checkPeriod(date, date, now)
-    return uow.run(async ({ products, days, reports }) => {
+    return uow.read(async ({ products, days, reports }) => {
       const rows = (await readPeriod(products, reports, date, date)).filter((row) => row.days.length > 0)
       return {
         date, today: now, info: await days.info(date), processing: periodTotals(rows.map(toItem)).processing,
@@ -49,7 +49,7 @@ export const getTotals =
   async (from: string, to: string): Promise<TotalsReportDto> => {
     const now = today()
     checkPeriod(from, to, now)
-    return uow.run(async ({ products, reports }) => {
+    return uow.read(async ({ products, reports }) => {
       const rows = await readPeriod(products, reports, from, to)
       const counts = rows.flatMap((row) => row.counts.map((count) => {
         const { productId, date, qty, note, isInitial } = count
@@ -68,7 +68,7 @@ export const getReportDays =
   (uow: ProductionUnitOfWork, today: () => string) =>
   async (from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto> => {
     checkPeriod(from, to, today())
-    return uow.run(async ({ products, reports }) => {
+    return uow.read(async ({ products, reports }) => {
       const rows = await readPeriod(products, reports, from, to)
       const shown = rows.filter((row) => (row.product.kind === 'lem') === (section === 'lem') && (row.days.length > 0 || row.opening !== '0'))
       return { from, to, rows: shown.map(({ product, opening, days }) => ({ product: toProduct(product), opening, days })) }
