@@ -137,6 +137,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -144,6 +146,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -276,6 +318,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -283,6 +327,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -409,6 +493,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -416,6 +502,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -560,6 +686,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -567,6 +695,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -730,6 +898,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -737,6 +907,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -901,6 +1111,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -908,6 +1120,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -1114,6 +1366,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -1121,6 +1375,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -1350,6 +1644,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -1357,6 +1653,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -1505,6 +1841,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -1512,6 +1850,46 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },
@@ -1812,6 +2190,8 @@
                             "INVALID_PARTS",
                             "DATE_IN_FUTURE",
                             "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
                             "INTERNAL_ERROR"
                           ]
                         },
@@ -1819,6 +2199,802 @@
                           "type": "array",
                           "items": {
                             "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Сохранить день",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "product_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "in": {
+                          "type": "string"
+                        },
+                        "returned": {
+                          "type": "string"
+                        },
+                        "out": {
+                          "type": "string"
+                        },
+                        "out_other": {
+                          "type": "string"
+                        },
+                        "out_reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "longsong",
+                            "remelt",
+                            "defect",
+                            "other",
+                            null
+                          ]
+                        },
+                        "in_is_auto": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "product_id",
+                        "version",
+                        "in",
+                        "returned",
+                        "out",
+                        "out_other",
+                        "out_reason",
+                        "in_is_auto"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 2000
+                  },
+                  "confirmed": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "product_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VERSION_CONFLICT",
+                            "PRODUCT_NOT_FOUND",
+                            "INVALID_QUANTITY",
+                            "INVALID_PARTS",
+                            "NOT_ENOUGH_STOCK",
+                            "UNUSUALLY_LARGE",
+                            "UNUSUAL_COLUMN"
+                          ]
+                        },
+                        "column": {
+                          "type": "string",
+                          "enum": [
+                            "in",
+                            "out"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "product_id",
+                        "code"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 10000
+                  }
+                },
+                "required": [
+                  "entries",
+                  "confirmed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Сохранено, день прочитан заново",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "today": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "updated_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "updated_by": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "lem",
+                              "raw",
+                              "semi",
+                              "finished",
+                              "waste"
+                            ]
+                          },
+                          "line": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flexible",
+                              "warna",
+                              "pop_ice",
+                              null
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "kg",
+                              "pack"
+                            ]
+                          },
+                          "kg_per_pack": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_mark": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "L",
+                              "PP",
+                              null
+                            ]
+                          },
+                          "is_pp_pack": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "opening": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "entry": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "in": {
+                                "type": "string"
+                              },
+                              "returned": {
+                                "type": "string"
+                              },
+                              "out": {
+                                "type": "string"
+                              },
+                              "out_other": {
+                                "type": "string"
+                              },
+                              "out_reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "longsong",
+                                  "remelt",
+                                  "defect",
+                                  "other",
+                                  null
+                                ]
+                              },
+                              "in_is_auto": {
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "in",
+                              "returned",
+                              "out",
+                              "out_other",
+                              "out_reason",
+                              "in_is_auto",
+                              "version"
+                            ]
+                          },
+                          "usual": {
+                            "type": "object",
+                            "properties": {
+                              "in_max": {
+                                "type": "string"
+                              },
+                              "in_count": {
+                                "type": "integer"
+                              },
+                              "out_max": {
+                                "type": "string"
+                              },
+                              "out_count": {
+                                "type": "integer"
+                              },
+                              "entries": {
+                                "type": "integer"
+                              },
+                              "in_filled": {
+                                "type": "integer"
+                              },
+                              "out_filled": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "in_max",
+                              "in_count",
+                              "out_max",
+                              "out_count",
+                              "entries",
+                              "in_filled",
+                              "out_filled"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "line",
+                          "name",
+                          "unit",
+                          "kg_per_pack",
+                          "size_code",
+                          "size_mark",
+                          "is_pp_pack",
+                          "status",
+                          "opening",
+                          "count",
+                          "entry",
+                          "usual"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "today",
+                    "updated_at",
+                    "updated_by",
+                    "products"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{date}/history": {
+      "get": {
+        "summary": "История изменений дня",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "product_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сохранения дня от новых к старым",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "by": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "worker",
+                                  "admin"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "product_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "before": {
+                                  "type": "object",
+                                  "properties": {
+                                    "in": {
+                                      "type": "string"
+                                    },
+                                    "returned": {
+                                      "type": "string"
+                                    },
+                                    "out": {
+                                      "type": "string"
+                                    },
+                                    "out_other": {
+                                      "type": "string"
+                                    },
+                                    "out_reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "longsong",
+                                        "remelt",
+                                        "defect",
+                                        "other",
+                                        null
+                                      ]
+                                    },
+                                    "in_is_auto": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "in",
+                                    "returned",
+                                    "out",
+                                    "out_other",
+                                    "out_reason",
+                                    "in_is_auto"
+                                  ]
+                                },
+                                "after": {
+                                  "type": "object",
+                                  "properties": {
+                                    "in": {
+                                      "type": "string"
+                                    },
+                                    "returned": {
+                                      "type": "string"
+                                    },
+                                    "out": {
+                                      "type": "string"
+                                    },
+                                    "out_other": {
+                                      "type": "string"
+                                    },
+                                    "out_reason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "enum": [
+                                        "longsong",
+                                        "remelt",
+                                        "defect",
+                                        "other",
+                                        null
+                                      ]
+                                    },
+                                    "in_is_auto": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "in",
+                                    "returned",
+                                    "out",
+                                    "out_other",
+                                    "out_reason",
+                                    "in_is_auto"
+                                  ]
+                                },
+                                "confirmed": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "product_id",
+                                "name",
+                                "before",
+                                "after",
+                                "confirmed"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "by",
+                          "items"
+                        ]
+                      }
+                    },
+                    "imported": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "changes",
+                    "imported"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
                           }
                         }
                       },

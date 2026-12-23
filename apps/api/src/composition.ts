@@ -8,9 +8,11 @@ import { listMembers } from './application/access/list-members.ts'
 import type { IdentityProvider, TokenVerifier } from './application/access/ports.ts'
 import { updateMember } from './application/access/update-member.ts'
 import { addProduct } from './application/production/add-product.ts'
+import { dayHistory } from './application/production/day-history.ts'
 import { getDay } from './application/production/get-day.ts'
 import { listDays } from './application/production/list-days.ts'
 import { listProducts } from './application/production/list-products.ts'
+import { saveDay } from './application/production/save-day.ts'
 import { updateProduct } from './application/production/update-product.ts'
 import type { Env } from './env.ts'
 import { createSupabaseIdentity } from './infrastructure/auth/supabase-identity.ts'
@@ -37,6 +39,8 @@ export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: Ident
     updateProduct: updateProduct(production),
     listDays: listDays(production, parts.today),
     getDay: getDay(production, parts.today),
+    saveDay: saveDay(production, parts.today),
+    dayHistory: dayHistory(production, parts.today),
     log: parts.log,
   })
 }

@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { roleSchema } from './access.ts'
+import { dayWarningSchema } from './error.ts'
 import { productKindSchema, productLineSchema, productStatusSchema, productUnitSchema } from './production.ts'
 
 export const dayStatusSchema = z.enum(['full', 'partial', 'empty'])
@@ -70,6 +72,35 @@ export const daySchema = z.object({
   products: z.array(dayProductSchema),
 })
 
+export const dayHistoryQuerySchema = z.object({ product_id: z.uuid().optional() })
+export const dayHistorySchema = z.object({
+  /** От новых к старым. */
+  changes: z.array(z.object({
+    at: z.iso.datetime(),
+    by: z.object({ name: z.string(), role: roleSchema }),
+    items: z.array(z.object({
+      product_id: z.uuid(), name: z.string(), before: dayAmountsSchema, after: dayAmountsSchema,
+      /** Коды предупреждений, которые человек подтвердил. */
+      confirmed: z.array(z.string()),
+    })),
+  })),
+  /** До первых правок здесь были числа из Excel. */
+  imported: z.boolean(),
+})
+export type DayHistory = z.infer<typeof dayHistorySchema>
+
+const MAX_ENTRIES = 2000
+export const saveDaySchema = z.strictObject({
+  /** Только изменённые позиции. */
+  entries: z
+    .array(z.strictObject({ product_id: z.uuid(), version: z.int().nonnegative(), ...amounts }))
+    .min(1).max(MAX_ENTRIES)
+    .refine((entries) => new Set(entries.map((entry) => entry.product_id)).size === entries.length, 'Позиция указана дважды'),
+  /** Предупреждения, которые человек подтвердил. */
+  confirmed: z.array(dayWarningSchema).max(MAX_ENTRIES * 5),
+})
+
+export type SaveDay = z.infer<typeof saveDaySchema>
 export type DayStatus = z.infer<typeof dayStatusSchema>
 export type OutReason = z.infer<typeof outReasonSchema>
 export type WorkDay = z.infer<typeof workDaySchema>

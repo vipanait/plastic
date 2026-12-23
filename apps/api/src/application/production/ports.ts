@@ -2,10 +2,13 @@ import type { Product } from '@plastic/domain'
 import type { Actor } from '../access/ports.ts'
 import type { DayRepository } from './day-ports.ts'
 
-export type ProductionAuditAction = 'product.added' | 'product.updated'
-
 export interface ProductionAuditLog {
-  record(entry: { actor: Actor; action: ProductionAuditAction; entity: 'product'; entityId: string; before: object | null; after: object }): Promise<void>
+  record(
+    entry: { actor: Actor; entityId: string; before: object | null; after: object } & (
+      | { action: 'product.added' | 'product.updated'; entity: 'product' }
+      | { action: 'day.saved'; entity: 'work_day' }
+    ),
+  ): Promise<void>
 }
 
 export interface CatalogueItem {

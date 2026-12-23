@@ -5,7 +5,7 @@ import { createApp, openApiDocument } from '../src/presentation/app.ts'
 const unused = () => Promise.reject(new Error('Недоступно при генерации описания'))
 const app = createApp({
   tokens: { verify: unused }, getCurrentMember: unused, listMembers: unused, addMember: unused, updateMember: unused, changeLocale: unused,
-  listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused,
+  listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused, saveDay: unused, dayHistory: unused,
   log: () => {},
 })
 await writeFile(new URL('../openapi.json', import.meta.url), `${JSON.stringify(openApiDocument(app), null, 2)}\n`)

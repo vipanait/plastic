@@ -1,10 +1,10 @@
 import { addDays, dayStatus, toQuantity, type Usual } from '@plastic/domain'
-import { and, asc, desc, eq, gt, gte, inArray, lte, or, sql } from 'drizzle-orm'
-import type { DayProduct, DayRepository } from '../../application/production/day-ports.ts'
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import type { DayProduct, DayRecord, DayRepository } from '../../application/production/day-ports.ts'
 import { balancesAt } from './balances.ts'
 import type { Tx } from './client.ts'
 import { toProduct } from './product-repository.ts'
-import { dayEntries, members, products, stockCounts, workDays } from './schema.ts'
+import { auditLog, dayEntries, members, products, stockCounts, workDays } from './schema.ts'
 
 const filled = or(gt(dayEntries.qtyIn, '0'), gt(dayEntries.qtyOut, '0'))!
 /** По скольким последним записям видно, что для позиции обычно (PRD-7). */
@@ -13,7 +13,7 @@ const RECENT = 60
 export function createDayRepository(tx: Tx): DayRepository {
   const info = () => tx.select({ date: workDays.workDate, updatedAt: workDays.updatedAt, updatedBy: members.fullName }).from(workDays).leftJoin(members, eq(members.id, workDays.updatedBy))
 
-  return {
+  const repository: DayRepository = {
     async list(from, to) {
       const between = and(gte(workDays.workDate, from), lte(workDays.workDate, to))
       const days = await info().where(between).orderBy(desc(workDays.workDate))
@@ -87,7 +87,63 @@ export function createDayRepository(tx: Tx): DayRepository {
         }
       })
     },
+
+    async lock(date, productIds) {
+      // Всегда в порядке id, чтобы два сохранения не ждали друг друга. PP PACK зависит от всех размеров L, поэтому блокируется всегда.
+      const locked = await tx
+        .select({ id: products.id }).from(products)
+        .where(or(inArray(products.id, productIds), products.isPpPack)).orderBy(asc(products.id)).for('update')
+      return repository.read(date, locked.map((row) => row.id))
+    },
+
+    sizesL: (date) =>
+      tx
+        .select({ productId: dayEntries.productId, in: dayEntries.qtyIn }).from(dayEntries)
+        .innerJoin(products, eq(products.id, dayEntries.productId))
+        .where(and(eq(dayEntries.workDate, date), eq(products.sizeMark, 'L'))),
+
+    async save(date, memberId, changes) {
+      const touched = { updatedBy: memberId, updatedAt: sql`now()` }
+      const [day] = await tx
+        .insert(workDays).values({ workDate: date, updatedBy: memberId })
+        .onConflictDoUpdate({ target: workDays.workDate, set: touched }).returning({ id: workDays.id })
+      for (const { line, after, version } of changes) {
+        const values = {
+          qtyIn: after.in, qtyReturned: after.returned, qtyOut: after.out, qtyOutOther: after.outOther, outReason: after.outReason,
+          inIsAuto: after.inIsAuto, version,
+        }
+        await tx
+          .insert(dayEntries).values({ productId: line.product.state.id, workDate: date, updatedBy: memberId, ...values })
+          .onConflictDoUpdate({ target: [dayEntries.productId, dayEntries.workDate], set: { ...values, ...touched } })
+      }
+      return day!.id
+    },
+
+    async records(date) {
+      const rows = await tx
+        .select({ at: auditLog.createdAt, name: members.fullName, role: members.role, before: auditLog.before, after: auditLog.after })
+        .from(auditLog)
+        .innerJoin(workDays, eq(workDays.id, auditLog.entityId))
+        .innerJoin(members, eq(members.id, auditLog.actorId))
+        .where(and(eq(auditLog.entity, 'work_day'), eq(auditLog.action, 'day.saved'), eq(workDays.workDate, date)))
+        .orderBy(desc(auditLog.id))
+      const records = rows.map(({ at, name, role, before, after }) => ({
+        at, by: { name, role }, before: before as DayRecord['before'], after: after as DayRecord['after'],
+      }))
+      const ids = [...new Set(records.flatMap((record) => record.after.entries.map((entry) => entry.product_id)))]
+      const named = ids.length === 0 ? [] : await tx.select({ id: products.id, name: products.name }).from(products).where(inArray(products.id, ids))
+      const names = Object.fromEntries(named.map((product) => [product.id, product.name]))
+      return records.map((record) => ({ ...record, names }))
+    },
+
+    async hasImported(date, productId) {
+      const rows = await tx
+        .select({ id: dayEntries.productId }).from(dayEntries)
+        .where(and(eq(dayEntries.workDate, date), isNull(dayEntries.updatedBy), filled, productId ? eq(dayEntries.productId, productId) : undefined)).limit(1)
+      return rows.length > 0
+    },
   }
+  return repository
 }
 
 /** Последние записи до этого дня: сам день не участвует, иначе опечатка стала бы нормой. */

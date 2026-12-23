@@ -1,12 +1,18 @@
-import { type Day, type DayList, dayListSchema, dayParamsSchema, dayPeriodSchema, type DayProduct, daySchema, errorSchema, type Role } from '@plastic/contracts'
+import {
+  type Day, type DayHistory, dayHistoryQuerySchema, dayHistorySchema, type DayList, dayListSchema, dayParamsSchema, dayPeriodSchema, type DayProduct, daySchema, errorSchema, type Role, saveDaySchema,
+} from '@plastic/contracts'
+import type { DayHistoryDto } from '../application/production/day-history.ts'
 import type { DayDto } from '../application/production/get-day.ts'
 import type { DayListDto } from '../application/production/list-days.ts'
-import { json } from './openapi.ts'
+import type { SaveDayInput } from '../application/production/save-day.ts'
+import { body, json } from './openapi.ts'
 import type { createRouter } from './route.ts'
 
 export interface DayDeps {
   listDays(role: Role, period?: { from: string; to: string }): Promise<DayListDto>
   getDay(role: Role, date: string): Promise<DayDto>
+  saveDay(member: { id: string; role: Role }, date: string, input: SaveDayInput): Promise<DayDto>
+  dayHistory(role: Role, date: string, productId?: string): Promise<DayHistoryDto>
 }
 
 const everyone = ['worker', 'admin'] as const
@@ -37,6 +43,16 @@ const toDay = ({ date, today, info, products }: DayDto): Day => ({
   date, today, updated_at: info?.updatedAt.toISOString() ?? null, updated_by: info?.updatedBy ?? null, products: products.map(toProduct),
 })
 
+const toAmounts = ({ in: income, returned, out, out_other, out_reason, in_is_auto }: DayHistoryDto['changes'][number]['items'][number]['after']) =>
+  ({ in: income, returned, out, out_other, out_reason, in_is_auto })
+const toHistory = ({ changes, imported }: DayHistoryDto): DayHistory => ({
+  imported,
+  changes: changes.map(({ at, by, items }) => ({
+    at: at.toISOString(), by,
+    items: items.map(({ productId, name, before, after, confirmed }) => ({ product_id: productId, name, before: toAmounts(before), after: toAmounts(after), confirmed })),
+  })),
+})
+
 export function dayRoutes(route: ReturnType<typeof createRouter>, deps: DayDeps): void {
   route(
     everyone,
@@ -57,5 +73,32 @@ export function dayRoutes(route: ReturnType<typeof createRouter>, deps: DayDeps)
       responses: { 200: json(daySchema, 'Позиции, остатки и записи дня'), ...failed },
     },
     async (c) => c.json(toDay(await deps.getDay(c.get('member').role, c.req.valid('param').date)), 200),
+  )
+
+  route(
+    everyone,
+    {
+      method: 'patch', path: '/v1/days/{date}', summary: 'Сохранить день', request: { params: dayParamsSchema, body: body(saveDaySchema) },
+      responses: { 200: json(daySchema, 'Сохранено, день прочитан заново'), ...failed },
+    },
+    async (c) => {
+      const { entries, confirmed } = c.req.valid('json')
+      const input: SaveDayInput = {
+        entries: entries.map(({ product_id, version, out_other, out_reason, in_is_auto, ...rest }) => ({
+          productId: product_id, version, amounts: { ...rest, outOther: out_other, outReason: out_reason, inIsAuto: in_is_auto },
+        })),
+        confirmed: confirmed.map(({ product_id, code, column }) => ({ productId: product_id, code, ...(column ? { column } : {}) })),
+      }
+      return c.json(toDay(await deps.saveDay(c.get('member'), c.req.valid('param').date, input)), 200)
+    },
+  )
+
+  route(
+    everyone,
+    {
+      method: 'get', path: '/v1/days/{date}/history', summary: 'История изменений дня', request: { params: dayParamsSchema, query: dayHistoryQuerySchema },
+      responses: { 200: json(dayHistorySchema, 'Сохранения дня от новых к старым'), ...failed },
+    },
+    async (c) => c.json(toHistory(await deps.dayHistory(c.get('member').role, c.req.valid('param').date, c.req.valid('query').product_id)), 200),
   )
 }
