@@ -13,7 +13,8 @@ export const productStatuses = ['active', 'hidden'] as const
 export type ProductStatus = (typeof productStatuses)[number]
 
 const MAX_NAME_LENGTH = 80
-const MAX_KG_PER_PACK = 10_000
+/** Меньше тысячи, чтобы «3.125», прочитанное как 3125, не прошло молча. */
+const MAX_KG_PER_PACK = 1000
 
 export interface ProductDetails {
   kind: ProductKind

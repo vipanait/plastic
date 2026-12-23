@@ -93,9 +93,9 @@ it('длинный список разбит на страницы, поиск �
   site.page.findComponent({ name: 'VPagination' }).vm.$emit('update:modelValue', 3)
   await flushPromises()
   expect(rows()).toHaveLength(20)
-  await site.page.find('main input[type="text"]').setValue('7X500')
-  expect(rows().length).toBeGreaterThan(0)
-  expect(row('7X500')).toBeDefined()
+  await site.page.find('main input[type="text"]').setValue('X500')
+  expect(rows()).toHaveLength(50)
+  expect(rows()[0]!.textContent).toContain('1X500')
 })
 
 it('новый размер: код виден до отправки, уходят только раздел и название', async () => {
@@ -141,8 +141,10 @@ it('неверный размер и пустой вес видны под по�
   await choose(site, 'Section', 'waste')
   await fill('Name', 'BS 2')
   await click(input('Packs')!)
+  await fill('Name', ' ')
   await click(button('Add', dialog()))
   expect(field('Kilograms in one pack').textContent).toContain('Enter a number')
+  expect(field('Name').textContent).toContain('Enter a name')
   expect(sent(site)).toEqual([])
 })
 
@@ -208,4 +210,93 @@ it('список не загрузился: текст ошибки и кноп�
   site.handlers[LIST] = () => json({ products: [biji] })
   await click(button('Try again'))
   expect(row('BIJI')).toBeDefined()
+})
+
+it.each([['en', 'Edit', 'Kilograms in one pack', '5.35'], ['id', 'Ubah', 'Kilogram per kemasan', '5,35']] as const)(
+  'вес после ухода с поля показан в записи языка (%s)',
+  async (locale, edit, label, shown) => {
+    await open({ locale, products: [product('X', { kind: 'finished', unit: 'pack', kg_per_pack: '3' })] })
+    await click(button(edit))
+    await fill(label, '05.35')
+    input(label)!.dispatchEvent(new Event('blur'))
+    await flushPromises()
+    expect(input(label)!.value).toBe(shown)
+  },
+)
+
+it.each(['3.125', '3,125', '0'])('вес упаковки «%s» не сохраняется молча', async (weight) => {
+  const site = await open()
+  await click(button('Add'))
+  await choose(site, 'Section', 'waste')
+  await fill('Name', 'BS 2')
+  await click(input('Packs')!)
+  await fill('Kilograms in one pack', weight)
+  await click(button('Add', dialog()))
+  expect(field('Kilograms in one pack').textContent).toContain('from 0.01 to 999.99')
+  expect(sent(site)).toEqual([])
+})
+
+it('сырьё стало готовой продукцией: линию нужно выбрать', async () => {
+  const item = product('X')
+  const site = await open({ products: [item] })
+  await click(button('Edit'))
+  await choose(site, 'Section', 'finished')
+  await click(button('Save', dialog()))
+  expect(field('Processing line').textContent).toContain('Choose a line')
+  expect(sent(site)).toEqual([])
+})
+
+it('во время правки появилась первая запись: форма показывает сохранённый вес и причину', async () => {
+  const item = product('X', { kind: 'finished', line: 'warna', unit: 'pack', kg_per_pack: '3' })
+  const site = await open({ products: [item], api: { [patch(item)]: () => failure('PRODUCT_HAS_ENTRIES', 409, ['kg_per_pack']) } })
+  await click(button('Edit'))
+  await fill('Kilograms in one pack', '4')
+  site.handlers[LIST] = () => json({ products: [{ ...item, has_entries: true }] })
+  await click(button('Save', dialog()))
+  expect(input('Kilograms in one pack')!.value).toBe('3')
+  expect(field('Kilograms in one pack').textContent).toContain('already has records')
+  site.handlers[patch(item)] = () => json({ ...item, name: 'Y', has_entries: true, version: 4 })
+  await fill('Name', 'Y')
+  await click(button('Save', dialog()))
+  expect(sent(site).at(-1)!.body).toEqual({ version: 3, name: 'Y' })
+})
+
+it('«скрыть» не теряет правку названия', async () => {
+  const site = await open({ api: { [patch(biji)]: () => json({ ...biji, name: 'BIJI 2', status: 'hidden', version: 4 }) } })
+  await click(button('Edit', row('BIJI')))
+  await fill('Name', 'BIJI 2')
+  await click(button('Hide', dialog()))
+  expect(sent(site).map((call) => call.body)).toEqual([{ version: 3, name: 'BIJI 2', status: 'hidden' }])
+})
+
+it('после переименования позиция встаёт на новое место', async () => {
+  const [first, second] = [size('10X20', '103'), size('12X20', '123')]
+  const renamed = { ...second, name: '5X20', size_code: '53', version: 4 }
+  const site = await open({ products: [first, second], api: { [patch(second)]: () => json(renamed) } })
+  site.handlers[LIST] = () => json({ products: [renamed, first] })
+  await click(button('Edit', row('12X20')))
+  await fill('Size', '5X20')
+  await click(button('Save', dialog()))
+  expect(rows().map((item) => item.textContent!.includes('5X20'))).toEqual([true, false])
+})
+
+it('чужое изменение и пропала сеть: форма не обещает свежий список', async () => {
+  const site = await open({ api: { [patch(biji)]: () => failure('VERSION_CONFLICT', 409) } })
+  await click(button('Edit', row('BIJI')))
+  await fill('Name', 'BIJI 2')
+  site.handlers[LIST] = () => Promise.reject(new TypeError('Failed to fetch'))
+  await click(button('Save', dialog()))
+  expect(dialog().textContent).toContain('Cannot reach the server.')
+})
+
+it('два быстрых нажатия отправляют один запрос', async () => {
+  const site = await open({ api: { [POST]: () => json(product('BS 2', { kind: 'waste' }), 201) } })
+  await click(button('Add'))
+  await choose(site, 'Section', 'waste')
+  await fill('Name', 'BS 2')
+  const add = button('Add', dialog())
+  add.click()
+  add.click()
+  await flushPromises()
+  expect(sent(site)).toHaveLength(1)
 })

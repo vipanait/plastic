@@ -106,8 +106,10 @@ function saved(toast: string) {
               {{ product.name }}
               <v-chip v-if="product.status === 'hidden'" size="small" class="ml-2">{{ $t('products.hidden') }}</v-chip>
             </td>
-            <td>{{ $t(`kind.${product.kind}`) }}</td>
-            <td>{{ product.size_code ? $t('products.code', { code: product.size_code }) : product.line ? $t(`line.${product.line}`) : '' }}</td>
+            <td>
+              {{ $t(`kind.${product.kind}`) }}<template v-if="product.size_code"> · {{ $t('products.code', { code: product.size_code }) }}</template>
+            </td>
+            <td>{{ product.line ? $t(`line.${product.line}`) : '' }}</td>
             <td>{{ unitText(product) }}</td>
             <td class="text-end">
               <v-btn :icon="mdiPencilOutline" variant="text" :aria-label="$t('products.edit')" @click="openForm(product)" />

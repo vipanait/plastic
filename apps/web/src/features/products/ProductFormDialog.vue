@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AddProduct, Product, ProductKind, ProductLine, ProductUnit } from '@plastic/contracts'
-import { parseQuantity, parseSize, Product as Rules, ProductionError, sizeCode } from '@plastic/domain'
-import { computed, reactive, ref, watch } from 'vue'
+import { parseQuantity, parseSize, type ProductDetails, Product as Rules, ProductionError, sizeCode } from '@plastic/domain'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { ApiError } from '../../shared/api-client.ts'
@@ -28,15 +28,17 @@ const form = reactive({ kind: 'lem' as ProductKind, name: '', line: null as Prod
 const errors = reactive<Record<Field, string | null>>({ name: null, line: null, kg_per_pack: null })
 const failure = ref<string | null>(null)
 
+const showWeight = (weight: string) => n(Number(weight), { maximumFractionDigits: 2 })
 const clearErrors = () => Object.assign(errors, { name: null, line: null, kg_per_pack: null })
 function fill() {
   const { product } = props
   Object.assign(form, {
     kind: product?.kind ?? 'lem',
     name: product?.name ?? '',
-    line: product ? (product.line ?? 'none') : null,
+    // У сырья и отходов линии не бывает: после смены раздела её нужно выбрать.
+    line: product?.line ?? (product?.kind === 'semi' || product?.kind === 'finished' ? 'none' : null),
     unit: product?.unit ?? 'kg',
-    weight: product?.kg_per_pack ? n(Number(product.kg_per_pack), { maximumFractionDigits: 2 }) : '',
+    weight: product?.kg_per_pack ? showWeight(product.kg_per_pack) : '',
   })
   clearErrors()
 }
@@ -45,8 +47,8 @@ watch(open, (now) => {
   failure.value = null
   fill()
 }, { immediate: true })
-// Запись изменил кто-то другой: показываем новые данные, иначе сохранение затёрло бы их.
-watch(() => props.product?.version, fill)
+// Запись изменил кто-то другой или по ней появились записи: показываем новые данные, иначе сохранение затёрло бы их.
+watch(() => [props.product?.version, props.product?.has_entries], fill)
 
 const locked = computed(() => props.product?.has_entries ?? false)
 const isSize = computed(() => form.kind === 'lem')
@@ -61,30 +63,46 @@ const sizeHint = computed(() => {
   }
 })
 
-/** Правила те же, что в API: они лежат в домене. */
-function read() {
-  clearErrors()
-  if (hasLine.value && form.line === null) {
-    errors.line = 'productForm.lineRequired'
-    return null
-  }
-  const packs = !isSize.value && form.unit === 'pack'
-  let field: Field = 'kg_per_pack'
+/** Показывает, как понято введённое число (PRD-7). */
+function formatWeight() {
   try {
-    const kgPerPack = packs ? parseQuantity(form.weight) : null
-    field = 'name'
-    const { state } = Rules.create('new', {
-      kind: form.kind, name: form.name, line: hasLine.value && form.line !== 'none' ? form.line : null, unit: packs ? 'pack' : 'kg', kgPerPack,
-    }, { sortOrder: 0, createdBy: null })
-    return { kind: state.kind, name: state.name, line: state.line, unit: state.unit, kg_per_pack: state.kgPerPack }
+    form.weight = showWeight(parseQuantity(form.weight))
+  } catch {
+    // Ошибку покажет сохранение.
+  }
+}
+
+const check = (details: Partial<ProductDetails>) =>
+  Rules.create('new', { kind: 'raw', name: 'X', line: null, unit: 'kg', kgPerPack: null, ...details }, { sortOrder: 0, createdBy: null }).state
+function attempt<T>(field: Field, read: () => T): T | null {
+  try {
+    return read()
   } catch (error) {
     if (!(error instanceof ProductionError)) throw error
-    errors[error.field === 'kg_per_pack' ? 'kg_per_pack' : field] = `error.${error.code}`
+    errors[field] = error.code === 'INVALID_PRODUCT' ? 'productForm.weightRange' : `error.${error.code}`
     return null
   }
 }
 
-function fail(error: unknown) {
+/** Правила те же, что в API: они лежат в домене. Поля проверяются по отдельности, чтобы показать все ошибки сразу. */
+function read() {
+  clearErrors()
+  const packs = !isSize.value && form.unit === 'pack'
+  const name = attempt('name', () => check({ kind: isSize.value ? 'lem' : 'raw', name: form.name }).name)
+  const kgPerPack = packs ? attempt('kg_per_pack', () => check({ unit: 'pack', kgPerPack: parseQuantity(form.weight) }).kgPerPack) : null
+  if (hasLine.value && form.line === null) errors.line = 'productForm.lineRequired'
+  if (name === null || Object.values(errors).some(Boolean)) return null
+  return {
+    kind: form.kind, name, line: hasLine.value && form.line !== 'none' ? form.line : null, unit: packs ? 'pack' as const : 'kg' as const, kg_per_pack: kgPerPack,
+  }
+}
+/** Только то, что отличается от сохранённого. */
+const changes = (product: Product, values: NonNullable<ReturnType<typeof read>>) =>
+  Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== product[key as keyof typeof values])) as ProductChange
+
+async function fail(error: unknown) {
+  // Сначала форма перечитает запись, потом появится причина: перечитывание убирает прежние ошибки.
+  await nextTick()
   const field = error instanceof ApiError ? error.fields.find((name): name is Field => name in errors) : undefined
   if (field) errors[field] = errorKey(error)
   else failure.value = errorKey(error)
@@ -102,21 +120,23 @@ async function submit() {
       if (await props.add(body)) emit('saved', 'toast.productAdded')
       return
     }
-    const change = Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== product[key as keyof typeof values])) as ProductChange
+    const change = changes(product, values)
     if (Object.keys(change).length === 0) open.value = false
     else if (await props.update(product, change)) emit('saved', 'toast.saved')
   } catch (error) {
-    fail(error)
+    await fail(error)
   }
 }
 
 async function toggle(product: Product) {
   failure.value = null
+  const values = read()
+  if (!values) return
   const hide = product.status === 'active'
   try {
-    if (await props.update(product, { status: hide ? 'hidden' : 'active' })) emit('saved', hide ? 'toast.productHidden' : 'toast.productShown')
+    if (await props.update(product, { ...changes(product, values), status: hide ? 'hidden' : 'active' })) emit('saved', hide ? 'toast.productHidden' : 'toast.productShown')
   } catch (error) {
-    fail(error)
+    await fail(error)
   }
 }
 const messages = (field: Field) => (errors[field] ? [t(errors[field])] : [])
@@ -146,7 +166,7 @@ const messages = (field: Field) => (errors[field] ? [t(errors[field])] : [])
             <v-text-field
               v-if="form.unit === 'pack'" v-model="form.weight" :label="$t('productForm.weight')" :disabled="locked" variant="outlined"
               inputmode="decimal" autocomplete="off" class="mt-2" :error-messages="messages('kg_per_pack')"
-              @update:model-value="errors.kg_per_pack = null"
+              @blur="formatWeight" @update:model-value="errors.kg_per_pack = null"
             />
           </template>
           <v-alert v-if="locked || !product" variant="tonal" density="compact" :text="$t(locked ? 'productForm.locked' : 'productForm.newHint')" />

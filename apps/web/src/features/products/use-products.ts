@@ -32,20 +32,23 @@ export function useProducts(api: Pick<Api, 'listProducts' | 'addProduct' | 'upda
   watch([query, kindFilter, showHidden], () => { page.value = 1 })
   watch(pages, (count) => { page.value = Math.min(page.value, count) })
 
-  async function load(): Promise<void> {
+  /** Возвращает причину, если список не загрузился. */
+  async function load(): Promise<unknown> {
     loading.value = true
     try {
       products.value = await api.listProducts()
       error.value = null
+      return null
     } catch (cause) {
       error.value = errorKey(cause)
+      return cause
     } finally {
       loading.value = false
     }
   }
 
   /** false — другой запрос ещё идёт, этот не отправлен. */
-  async function save(request: () => Promise<Product>, place: (saved: Product) => void | Promise<void>): Promise<boolean> {
+  async function save(request: () => Promise<Product>, place: (saved: Product) => unknown): Promise<boolean> {
     if (busy.value) return false
     busy.value = true
     try {
@@ -54,8 +57,8 @@ export function useProducts(api: Pick<Api, 'listProducts' | 'addProduct' | 'upda
     } catch (cause) {
       // Список на экране устарел: перечитываем, чтобы повтор был по свежим данным.
       const stale = ['VERSION_CONFLICT', 'PRODUCT_NOT_FOUND', 'PRODUCT_HAS_ENTRIES']
-      if (cause instanceof ApiError && stale.includes(cause.code)) await load()
-      throw cause
+      const failed = cause instanceof ApiError && stale.includes(cause.code) ? await load() : null
+      throw failed ?? cause
     } finally {
       busy.value = false
     }
@@ -68,7 +71,11 @@ export function useProducts(api: Pick<Api, 'listProducts' | 'addProduct' | 'upda
     update: (product: Product, change: ProductChange) =>
       save(
         () => api.updateProduct(product.id, { version: product.version, ...change }),
-        (saved) => { products.value = products.value.map((item) => (item.id === saved.id ? saved : item)) },
+        (saved) => {
+          products.value = products.value.map((item) => (item.id === saved.id ? saved : item))
+          // Эти поля меняют место позиции в списке.
+          if ('name' in change || 'kind' in change || 'line' in change) return load()
+        },
       ),
   }
 }

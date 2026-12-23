@@ -32,6 +32,7 @@ describe('создание', () => {
     [{ kgPerPack: '0' }, 'INVALID_PRODUCT', 'kg_per_pack'],
     [{ kgPerPack: '0.001' }, 'INVALID_PRODUCT', 'kg_per_pack'],
     [{ kgPerPack: 'abc' }, 'INVALID_PRODUCT', 'kg_per_pack'],
+    [{ kgPerPack: '1000' }, 'INVALID_PRODUCT', 'kg_per_pack'],
     [{ unit: 'kg' }, 'INVALID_PRODUCT', 'kg_per_pack'],
   ] as const)('не принимает %o', (bad, error, field) => {
     expect(() => create(bad as Partial<ProductDetails>)).toThrowError(code(error, field))

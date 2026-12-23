@@ -78,6 +78,7 @@
     "lineRequired": "Pilih jalur, atau “Tidak ikut pengolahan”",
     "unit": "Dihitung dalam",
     "weight": "Kilogram per kemasan",
+    "weightRange": "Masukkan berat dari 0,01 sampai 999,99 kg, misalnya 5,35",
     "locked": "Barang ini sudah memiliki catatan. Bagian, jalur, satuan, dan berat tidak dapat diubah lagi karena laporan lama akan ikut berubah. Untuk berat baru, tambahkan barang baru.",
     "newHint": "Barang langsung muncul di formulir harian."
   },
@@ -167,7 +168,7 @@
     "INVALID_PRODUCT": "Periksa isian ini",
     "PRODUCT_NOT_FOUND": "Barang tidak ditemukan. Muat ulang halaman.",
     "PRODUCT_ALREADY_EXISTS": "Barang dengan nama ini sudah ada. Mungkin sedang disembunyikan.",
-    "PRODUCT_HAS_ENTRIES": "Barang ini sudah memiliki catatan, jadi bagian ini tidak dapat diubah. Tambahkan barang baru.",
+    "PRODUCT_HAS_ENTRIES": "Barang ini sudah memiliki catatan, jadi data ini tidak dapat diubah. Tambahkan barang baru.",
     "PRODUCT_HAS_BALANCE": "Barang ini masih memiliki saldo. Barang dapat disembunyikan jika saldonya nol.",
     "PP_PACK_REQUIRED": "Barang ini tidak dapat disembunyikan: jumlah masuknya dihitung dari ukuran L.",
     "FORBIDDEN": "Anda tidak memiliki izin.",
