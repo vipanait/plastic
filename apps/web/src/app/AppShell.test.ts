@@ -6,12 +6,9 @@ const menu = () => document.querySelector('nav')
 const menuItems = () => [...(menu()?.querySelectorAll('a') ?? [])].map((link) => link.textContent?.trim())
 const hidden = (element: Element | null) => element === null || element.closest('[inert]') !== null
 
-it.each([
-  ['admin', ['Beranda', 'Barang', 'Pengguna']],
-  ['manager', ['Beranda', 'Barang']],
-])('меню для %s: %o', async (role, expected) => {
-  await openSite({ api: as({ ...dewi, role, locale: 'id' }) })
-  expect(menuItems()).toEqual(expected)
+it('меню администратора', async () => {
+  await openSite({ api: as({ ...dewi, locale: 'id' }) })
+  expect(menuItems()).toEqual(['Beranda', 'Barang', 'Pengguna'])
   expect(hidden(menu())).toBe(false)
   expect(text()).toContain('TSA')
   expect(text()).not.toContain('Catatan Produksi')
@@ -27,7 +24,7 @@ it.each([1280, 390])('у работника на ширине %i навигац�
   expect(site.path()).toBe('/login')
 })
 
-it.each([['worker', '/products', '/'], ['worker', '/users', '/'], ['manager', '/users', '/'], ['manager', '/products', '/products']])(
+it.each([['worker', '/products', '/'], ['worker', '/users', '/'], ['admin', '/users', '/users'], ['admin', '/products', '/products']])(
   '%s открывает %s и попадает на %s',
   async (role, path, expected) => {
     expect((await openSite({ path, api: as({ ...budi, role }) })).path()).toBe(expected)

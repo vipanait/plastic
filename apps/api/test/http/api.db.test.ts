@@ -18,7 +18,7 @@ const app = buildApp({
 })
 afterAll(() => Promise.all([db.$client.end(), admin.end()]))
 
-const users = { worker: randomUUID(), manager: randomUUID(), admin: randomUUID(), blocked: randomUUID() }
+const users = { worker: randomUUID(), admin: randomUUID(), blocked: randomUUID() }
 const stranger = randomUUID()
 let ids: Record<keyof typeof users, string>
 let productId: string
@@ -28,7 +28,6 @@ beforeEach(async () => {
   productId = await insertProduct()
   ids = {
     worker: await insertMember({ email: 'worker@example.com', authUserId: users.worker }),
-    manager: await insertMember({ email: 'manager@example.com', role: 'manager', authUserId: users.manager }),
     admin: await insertMember({ email: 'admin@example.com', role: 'admin', authUserId: users.admin }),
     blocked: await insertMember({ email: 'blocked@example.com', role: 'admin', status: 'blocked', authUserId: users.blocked }),
   }
@@ -49,7 +48,7 @@ const samples: Record<string, { path: () => string; body?: () => unknown; ok: nu
   'PATCH /v1/me': { path: () => '/v1/me', body: () => ({ locale: 'en' }), ok: 200 },
   'GET /v1/members': { path: () => '/v1/members', ok: 200 },
   'POST /v1/members': { path: () => '/v1/members', body: () => ({ email: 'new@example.com', full_name: 'New', role: 'worker' }), ok: 201 },
-  'PATCH /v1/members/:id': { path: () => `/v1/members/${ids.worker}`, body: () => ({ version: 1, role: 'manager' }), ok: 200 },
+  'PATCH /v1/members/:id': { path: () => `/v1/members/${ids.worker}`, body: () => ({ version: 1, role: 'admin' }), ok: 200 },
   'GET /v1/products': { path: () => '/v1/products', ok: 200 },
   'POST /v1/products': { path: () => '/v1/products', body: () => ({ kind: 'lem', name: '10X20' }), ok: 201 },
   'PATCH /v1/products/:id': { path: () => `/v1/products/${productId}`, body: () => ({ version: 1, name: 'BIJI' }), ok: 200 },
@@ -70,7 +69,7 @@ describe.each(protectedRoutes)('%s', (name, access) => {
   it('человек не из списка 403', async () => expect(await send(stranger)).toEqual(failure(403, 'ACCESS_NOT_ALLOWED')))
   it('заблокированный 403', async () => expect(await send(users.blocked)).toEqual(failure(403, 'ACCESS_NOT_ALLOWED')))
 
-  it.each(['worker', 'manager', 'admin'] as const)('роль %s', async (role) => {
+  it.each(['worker', 'admin'] as const)('роль %s', async (role) => {
     const response = await send(users[role])
     if ((access as readonly string[]).includes(role)) expect(response.status).toBe(samples[name]!.ok)
     else expect(response).toEqual(failure(403, 'FORBIDDEN'))
@@ -92,7 +91,7 @@ it('первый вход по списку привязывает челове�
 
 it('список отдаёт только нужные поля', async () => {
   const { body } = await call('GET', '/v1/members', users.admin)
-  expect(body.members).toHaveLength(4)
+  expect(body.members).toHaveLength(3)
   expect(body.members.find((m: any) => m.id === ids.worker)).toEqual({
     id: ids.worker, email: 'worker@example.com', full_name: 'Test Person', role: 'worker', status: 'active', has_signed_in: true, version: 1,
   })

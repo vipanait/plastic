@@ -74,7 +74,6 @@
                       "type": "string",
                       "enum": [
                         "worker",
-                        "manager",
                         "admin"
                       ]
                     },
@@ -211,7 +210,6 @@
                       "type": "string",
                       "enum": [
                         "worker",
-                        "manager",
                         "admin"
                       ]
                     },
@@ -332,7 +330,6 @@
                             "type": "string",
                             "enum": [
                               "worker",
-                              "manager",
                               "admin"
                             ]
                           },
@@ -451,7 +448,6 @@
                     "type": "string",
                     "enum": [
                       "worker",
-                      "manager",
                       "admin"
                     ]
                   }
@@ -488,7 +484,6 @@
                       "type": "string",
                       "enum": [
                         "worker",
-                        "manager",
                         "admin"
                       ]
                     },
@@ -612,7 +607,6 @@
                     "type": "string",
                     "enum": [
                       "worker",
-                      "manager",
                       "admin"
                     ]
                   },
@@ -657,7 +651,6 @@
                       "type": "string",
                       "enum": [
                         "worker",
-                        "manager",
                         "admin"
                       ]
                     },

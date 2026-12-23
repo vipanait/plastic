@@ -19,7 +19,7 @@ const deps = (overrides: Partial<AppDeps> = {}): AppDeps => ({
 const auth = { headers: { authorization: 'Bearer secret-token' } }
 
 it('роли маршрутов совпадают со спецификацией', () => {
-  const all = ['worker', 'manager', 'admin']
+  const all = ['worker', 'admin']
   expect(Object.fromEntries(declaredRoutes(createApp(deps())))).toEqual({
     'GET /v1/health': 'public',
     'GET /v1/me': all,
@@ -27,9 +27,9 @@ it('роли маршрутов совпадают со спецификацие
     'GET /v1/members': ['admin'],
     'POST /v1/members': ['admin'],
     'PATCH /v1/members/:id': ['admin'],
-    'GET /v1/products': ['manager', 'admin'],
-    'POST /v1/products': ['manager', 'admin'],
-    'PATCH /v1/products/:id': ['manager', 'admin'],
+    'GET /v1/products': ['admin'],
+    'POST /v1/products': ['admin'],
+    'PATCH /v1/products/:id': ['admin'],
   })
 })
 

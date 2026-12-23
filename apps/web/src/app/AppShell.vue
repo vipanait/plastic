@@ -13,8 +13,8 @@ const { mobile } = useDisplay()
 const { me, signOut } = useSession()
 
 const pages: { to: string; icon: string; title: string; roles: Role[] }[] = [
-  { to: '/', icon: mdiHomeOutline, title: 'nav.home', roles: ['manager', 'admin'] },
-  { to: '/products', icon: mdiPackageVariantClosed, title: 'nav.products', roles: ['manager', 'admin'] },
+  { to: '/', icon: mdiHomeOutline, title: 'nav.home', roles: ['admin'] },
+  { to: '/products', icon: mdiPackageVariantClosed, title: 'nav.products', roles: ['admin'] },
   { to: '/users', icon: mdiAccountMultipleOutline, title: 'nav.users', roles: ['admin'] },
 ]
 const items = computed(() => pages.filter((page) => me.value && page.roles.includes(me.value.role)))

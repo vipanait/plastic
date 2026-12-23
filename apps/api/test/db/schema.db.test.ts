@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises'
 import { afterAll, beforeEach, expect, it } from 'vitest'
 import cases from '../../../../packages/domain/test-data/normalize-email.json' with { type: 'json' }
-import { admin, insertMember, resetDb } from './helpers.ts'
+import { admin, asRole, insertMember, resetDb } from './helpers.ts'
 
 beforeEach(resetDb)
 afterAll(() => admin.end())
@@ -25,7 +26,7 @@ it('один и тот же нормализованный email нельзя д
   await expect(insertMember({ email: 'BUDI@example.com' })).rejects.toMatchObject({ code: '23505' })
 })
 
-it.each([{ role: 'owner' }, { status: 'deleted' }])('база не принимает неизвестные значения %o', async (bad) => {
+it.each([{ role: 'owner' }, { role: 'manager' }, { status: 'deleted' }])('база не принимает неизвестные значения %o', async (bad) => {
   await expect(insertMember({ email: 'x@example.com', ...(bad as object) })).rejects.toMatchObject({ code: '23514' })
 })
 
@@ -37,4 +38,26 @@ it.each([
     admin`insert into app.audit_log (actor_kind, actor_id, action, entity, entity_id, after)
           values (${kind}, ${id}, 'member.added', 'member', gen_random_uuid(), '{}')`,
   ).rejects.toMatchObject({ code: '23514' })
+})
+
+it('миграция ролей: менеджер становится администратором, это видно в журнале, остальных не трогает', async () => {
+  const file = new URL('../../../../supabase/migrations/20261223180000_two_roles.sql', import.meta.url)
+  const migration = await readFile(file, 'utf8')
+  await insertMember({ email: 'worker@example.com' })
+  const id = await insertMember({ email: 'siti@example.com', fullName: 'Siti', status: 'blocked' })
+  await asRole('postgres', async (sql) => {
+    // Как было до миграции.
+    await sql`alter table app.members drop constraint members_role_check`
+    await sql`alter table app.members add constraint members_role_check check (role in ('worker', 'manager', 'admin'))`
+    await sql`update app.members set role = 'manager' where id = ${id}`
+    await sql.unsafe(migration)
+    expect([...(await sql`select full_name, role, status, version from app.members order by email`)]).toEqual([
+      { full_name: 'Siti', role: 'admin', status: 'blocked', version: 2 },
+      { full_name: 'Test Person', role: 'worker', status: 'active', version: 1 },
+    ])
+    expect([...(await sql`select actor_kind, action, entity, entity_id, before, after from app.audit_log`)]).toEqual([{
+      actor_kind: 'system', action: 'member.updated', entity: 'member', entity_id: id,
+      before: { full_name: 'Siti', role: 'manager', status: 'blocked' }, after: { full_name: 'Siti', role: 'admin', status: 'blocked' },
+    }])
+  })
 })

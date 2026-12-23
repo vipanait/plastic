@@ -17,7 +17,14 @@ export default defineConfig({
       'apps/web/vitest.config.ts',
       {
         // Все файлы работают с одной локальной базой, поэтому идут по очереди.
-        test: { name: 'db', include: ['apps/api/**/*.db.test.ts'], exclude: ignored, fileParallelism: false },
+        test: {
+          name: 'db',
+          include: ['apps/api/**/*.db.test.ts'],
+          exclude: ignored,
+          fileParallelism: false,
+          // Тесты команд запускают отдельную программу по нескольку раз, в GitHub Actions это дольше обычных 5 секунд.
+          testTimeout: 30_000,
+        },
       },
     ],
   },

@@ -86,13 +86,11 @@
   },
   "role": {
     "worker": "Karyawan",
-    "manager": "Manajer",
     "admin": "Administrator"
   },
   "roleHint": {
     "worker": "Mengisi data pekerjaan",
-    "manager": "Melihat laporan dan statistik",
-    "admin": "Mengelola pengguna dan melihat semua data"
+    "admin": "Melihat laporan, mengelola barang dan pengguna"
   },
   "field": {
     "role": "Peran",
@@ -120,9 +118,8 @@
   "roleDialog": {
     "title": "Ubah peran?",
     "confirm": "Ubah peran",
-    "worker": "Dapat mengisi data. Laporan dan daftar pengguna tidak dapat diakses.",
-    "manager": "Dapat melihat laporan dan statistik. Daftar pengguna tidak dapat diakses.",
-    "admin": "Mendapat akses penuh: dapat menambah orang dan mengubah peran."
+    "worker": "Dapat mengisi data. Laporan, barang, dan daftar pengguna tidak dapat diakses.",
+    "admin": "Mendapat akses penuh: laporan, barang, pengguna, dan peran mereka."
   },
   "home": {
     "title": "{name}, sistem sedang dikembangkan",

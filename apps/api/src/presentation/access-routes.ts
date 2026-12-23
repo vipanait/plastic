@@ -24,7 +24,7 @@ export interface AccessDeps {
   changeLocale(memberId: string, locale: Locale): Promise<MemberDto>
 }
 
-const everyone = ['worker', 'manager', 'admin'] as const
+const everyone = ['worker', 'admin'] as const
 
 const failed = { default: json(errorSchema, 'Ошибка') }
 

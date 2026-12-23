@@ -1,4 +1,4 @@
-export const roles = ['worker', 'manager', 'admin'] as const
+export const roles = ['worker', 'admin'] as const
 export type Role = (typeof roles)[number]
 
 export const memberStatuses = ['active', 'blocked'] as const

@@ -38,9 +38,9 @@ it('создать человека без имени нельзя', () => {
 
 it('меняет роль, блокирует и разблокирует', () => {
   const m = member()
-  m.changeRole('manager')
+  m.changeRole('admin')
   m.block()
-  expect(m.state).toMatchObject({ role: 'manager', status: 'blocked' })
+  expect(m.state).toMatchObject({ role: 'admin', status: 'blocked' })
   m.unblock()
   expect(m.state.status).toBe('active')
 })

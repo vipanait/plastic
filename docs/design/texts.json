@@ -34,11 +34,6 @@
     "id": "Karyawan",
     "en": "Worker"
   },
-  "role.manager": {
-    "ru": "Менеджер",
-    "id": "Manajer",
-    "en": "Manager"
-  },
   "role.admin": {
     "ru": "Администратор",
     "id": "Administrator",
@@ -49,15 +44,10 @@
     "id": "Mengisi data pekerjaan",
     "en": "Enters work data"
   },
-  "roleHint.manager": {
-    "ru": "Смотрит отчёты и статистику",
-    "id": "Melihat laporan dan statistik",
-    "en": "Views reports and statistics"
-  },
   "roleHint.admin": {
-    "ru": "Управляет пользователями и видит всё",
-    "id": "Mengelola pengguna dan melihat semua data",
-    "en": "Manages users and sees everything"
+    "ru": "Смотрит отчёты, ведёт продукцию и пользователей",
+    "id": "Melihat laporan, mengelola barang dan pengguna",
+    "en": "Sees reports, manages products and users"
   },
   "field.role": {
     "ru": "Роль",
@@ -270,19 +260,14 @@
     "en": "Conveyor with bales of recycled plastic"
   },
   "roleDialog.worker": {
-    "ru": "Сможет вносить данные. Отчёты и список пользователей будут закрыты.",
-    "id": "Dapat mengisi data. Laporan dan daftar pengguna tidak dapat diakses.",
-    "en": "Can enter data. Reports and the user list will be closed."
-  },
-  "roleDialog.manager": {
-    "ru": "Сможет смотреть отчёты и статистику. Список пользователей будет закрыт.",
-    "id": "Dapat melihat laporan dan statistik. Daftar pengguna tidak dapat diakses.",
-    "en": "Can view reports and statistics. The user list will be closed."
+    "ru": "Сможет вносить данные. Отчёты, продукция и список пользователей будут закрыты.",
+    "id": "Dapat mengisi data. Laporan, barang, dan daftar pengguna tidak dapat diakses.",
+    "en": "Can enter data. Reports, products and the user list will be closed."
   },
   "roleDialog.admin": {
-    "ru": "Получит полный доступ: сможет добавлять людей и менять роли.",
-    "id": "Mendapat akses penuh: dapat menambah orang dan mengubah peran.",
-    "en": "Gets full access: can add people and change roles."
+    "ru": "Получит полный доступ: отчёты, продукция, пользователи и их роли.",
+    "id": "Mendapat akses penuh: laporan, barang, pengguna, dan peran mereka.",
+    "en": "Gets full access: reports, products, users and their roles."
   },
   "blockDialog.unblockText": {
     "ru": "Человек снова сможет войти с прежней ролью.",

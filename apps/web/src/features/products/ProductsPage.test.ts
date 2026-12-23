@@ -21,7 +21,7 @@ const open = (options: { api?: NonNullable<Parameters<typeof openSite>[0]['api']
   openSite({
     path: '/products', width: options.width ?? 1280,
     api: {
-      'GET /v1/me': () => json({ ...dewi, role: 'manager', locale: options.locale ?? 'en' }),
+      'GET /v1/me': () => json({ ...dewi, locale: options.locale ?? 'en' }),
       [LIST]: () => json({ products: options.products ?? [small, biji, bungkus, old] }), ...options.api,
     },
   })

@@ -14,17 +14,17 @@ const apps = dbs.map((db) =>
 )
 afterAll(() => Promise.all([...dbs.map((db) => db.$client.end()), admin.end()]))
 
-const manager = randomUUID()
-let managerId: string
+const boss = randomUUID()
+let bossId: string
 beforeEach(async () => {
   await resetDb()
-  managerId = await insertMember({ email: 'manager@example.com', role: 'manager', authUserId: manager })
+  bossId = await insertMember({ email: 'boss@example.com', role: 'admin', authUserId: boss })
 })
 
 async function call(method: string, path: string, body?: unknown, app = apps[0]!) {
   const response = await app.request(path, {
     method,
-    headers: { authorization: `Bearer ${await token(manager)}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${await token(boss)}`, 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
   return { status: response.status, body: (await response.json()) as any }
@@ -55,7 +55,7 @@ describe('добавление', () => {
       },
     })
     expect([...(await admin`select size_width, size_thickness, size_mark, created_by from app.products`)]).toEqual([
-      { size_width: '10.00', size_thickness: '0.80', size_mark: 'L', created_by: managerId },
+      { size_width: '10.00', size_thickness: '0.80', size_mark: 'L', created_by: bossId },
     ])
   })
 
@@ -80,7 +80,7 @@ describe('добавление', () => {
     expect(await add({ kind: 'raw', name: ' biji  ppy' })).toEqual(failure(409, 'PRODUCT_ALREADY_EXISTS', ['name']))
   })
 
-  it('два менеджера добавляют одно и то же одновременно: одно 201, одно 409', async () => {
+  it('два администратора добавляют одно и то же одновременно: одно 201, одно 409', async () => {
     const answers = await Promise.all(apps.map((app) => add({ kind: 'lem', name: '10X20' }, app)))
     expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409])
   })
@@ -152,7 +152,7 @@ it('журнал хранит автора, «было» и «стало»; от
   await update(body.id, { name: 'C' })
   const state = (name: string) => ({ kind: 'raw', name, line: null, unit: 'kg', kgPerPack: null, status: 'active' })
   expect([...(await admin`select actor_id, action, entity, entity_id, before, after from app.audit_log order by id`)]).toEqual([
-    { actor_id: managerId, action: 'product.added', entity: 'product', entity_id: body.id, before: null, after: state('A') },
-    { actor_id: managerId, action: 'product.updated', entity: 'product', entity_id: body.id, before: state('A'), after: state('B') },
+    { actor_id: bossId, action: 'product.added', entity: 'product', entity_id: body.id, before: null, after: state('A') },
+    { actor_id: bossId, action: 'product.updated', entity: 'product', entity_id: body.id, before: state('A'), after: state('B') },
   ])
 })
