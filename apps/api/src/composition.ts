@@ -12,7 +12,9 @@ import { dayHistory } from './application/production/day-history.ts'
 import { getDay } from './application/production/get-day.ts'
 import { listDays } from './application/production/list-days.ts'
 import { listProducts } from './application/production/list-products.ts'
+import { getDayReport, getReportDays, getTotals } from './application/production/reports.ts'
 import { saveDay } from './application/production/save-day.ts'
+import { addStockCount, changeStockCount, getStockCount } from './application/production/stock-counts.ts'
 import { updateProduct } from './application/production/update-product.ts'
 import type { Env } from './env.ts'
 import { createSupabaseIdentity } from './infrastructure/auth/supabase-identity.ts'
@@ -41,6 +43,12 @@ export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: Ident
     getDay: getDay(production, parts.today),
     saveDay: saveDay(production, parts.today),
     dayHistory: dayHistory(production, parts.today),
+    getStockCount: getStockCount(production, parts.today),
+    addStockCount: addStockCount(production, parts.today),
+    changeStockCount: changeStockCount(production),
+    getDayReport: getDayReport(production, parts.today),
+    getTotals: getTotals(production, parts.today),
+    getReportDays: getReportDays(production, parts.today),
     log: parts.log,
   })
 }

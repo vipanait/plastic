@@ -12,7 +12,8 @@
     "back": "Kembali ke daftar",
     "products": "Barang",
     "mainMenu": "Menu utama",
-    "days": "Hari"
+    "days": "Hari",
+    "report": "Laporan"
   },
   "users": {
     "addLong": "Tambah pengguna",
@@ -148,7 +149,9 @@
     "productAdded": "Barang ditambahkan",
     "productHidden": "Barang disembunyikan",
     "productShown": "Barang kembali ke formulir",
-    "daySaved": "Data disimpan"
+    "daySaved": "Data disimpan",
+    "countSaved": "Saldo dikoreksi",
+    "countCancelled": "Koreksi dibatalkan"
   },
   "error": {
     "INVALID_NAME": "Masukkan nama",
@@ -175,7 +178,9 @@
     "DATE_IN_FUTURE": "Tanggal ini belum tiba.",
     "DAY_CLOSED": "Tanggal ini sudah ditutup untuk Anda. Hubungi administrator.",
     "NOT_ENOUGH_STOCK": "Saldo tidak cukup.",
-    "CONFIRMATION_REQUIRED": "Periksa angka dan konfirmasi."
+    "CONFIRMATION_REQUIRED": "Periksa angka dan konfirmasi.",
+    "PRODUCT_HIDDEN": "Barang ini disembunyikan. Tampilkan dulu di menu Barang.",
+    "COUNT_NOT_FOUND": "Koreksi ini sudah dibatalkan."
   },
   "privacy": {
     "title": "Kebijakan privasi",
@@ -197,8 +202,7 @@
     "continue": "Lanjutkan",
     "last": "7 hari terakhir",
     "other": "Hari lain",
-    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
-    "imported": "Dari Excel"
+    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator."
   },
   "dayStatus": {
     "full": "Terisi",
@@ -275,6 +279,80 @@
     "imported": "Dari Excel: siapa yang mengisi data di file tidak diketahui.",
     "auto": "dihitung sistem",
     "confirmed": "Dikonfirmasi: {what}",
-    "manual": "diisi manual"
+    "manual": "diisi manual",
+    "count": "Saldo hasil hitung",
+    "countCancelled": "Koreksi dibatalkan: {qty}"
+  },
+  "report": {
+    "openForm": "Buka formulir",
+    "empty": "Tidak ada data untuk tanggal ini",
+    "taken": "Setengah jadi dipakai",
+    "produced": "Barang jadi dihasilkan",
+    "loss": "Susut",
+    "line": "Lini",
+    "processing": "Susut pengolahan",
+    "expected": "Saldo menurut perhitungan",
+    "countNote": "Hasil hitung: {qty}, perhitungan {expected}, selisih {difference}",
+    "initialNote": "Saldo pertama: {qty}",
+    "month": "Bulan",
+    "totals": "Total",
+    "byDays": "Per hari",
+    "quantity": "Jumlah",
+    "kg": "Kg",
+    "packs": "{n} kemasan",
+    "total": "Total",
+    "nothing": "Tidak ada data",
+    "sizeCode": "Kode ukuran",
+    "sizeCodes": "Saldo per kode ukuran",
+    "counts": "Koreksi saldo",
+    "date": "Tanggal",
+    "initialCount": "Saldo pertama yang dimasukkan: {n}",
+    "section": "Tabel",
+    "measure": "Tampilkan",
+    "previous": "Periode sebelumnya",
+    "next": "Periode berikutnya",
+    "kind": "Periode laporan",
+    "day": "Hari",
+    "week": "7 hari",
+    "range": "Periode"
+  },
+  "total": {
+    "production": "Produksi",
+    "usage": "Pemakaian",
+    "purchase": "Pembelian",
+    "sales": "Penjualan",
+    "waste_shipped": "Pengiriman limbah",
+    "returned": "Retur pembeli",
+    "out_other": "Keluar lainnya"
+  },
+  "lemTotal": {
+    "produced": "Produksi",
+    "sold": "Penjualan",
+    "to_pp_pack": "Dipindahkan ke PP PACK",
+    "out_other": "Keluar lainnya",
+    "closing": "Saldo akhir"
+  },
+  "count": {
+    "open": "Koreksi saldo",
+    "title": "Koreksi saldo",
+    "product": "Barang",
+    "actual": "Saldo sebenarnya",
+    "difference": "Selisih",
+    "note": "Catatan",
+    "hint": "Saldo pada akhir hari tersebut. Hari berikutnya dihitung dari saldo ini.",
+    "cancel": "Batalkan koreksi",
+    "cancelTitle": "Batalkan koreksi?",
+    "cancelText": "Saldo kembali mengikuti perhitungan. Koreksi tetap ada di riwayat.",
+    "chooseProduct": "Pilih barang",
+    "wrongDate": "Pilih tanggal, paling lambat hari ini"
+  },
+  "export": {
+    "open": "Unduh Excel",
+    "text": "Satu file: data harian per bulan, total, dan koreksi saldo.",
+    "from": "Dari tanggal",
+    "to": "Sampai tanggal",
+    "download": "Unduh",
+    "wrongPeriod": "Pilih periode hingga 366 hari, tidak melewati hari ini.",
+    "changing": "Data sedang diubah, jadi lembar dalam file bisa tidak cocok. Tunggu sebentar, lalu unduh lagi."
   }
 }

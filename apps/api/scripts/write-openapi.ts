@@ -6,6 +6,8 @@ const unused = () => Promise.reject(new Error('Недоступно при ге�
 const app = createApp({
   tokens: { verify: unused }, getCurrentMember: unused, listMembers: unused, addMember: unused, updateMember: unused, changeLocale: unused,
   listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused, saveDay: unused, dayHistory: unused,
+  getStockCount: unused, addStockCount: unused, changeStockCount: unused,
+  getDayReport: unused, getTotals: unused, getReportDays: unused,
   log: () => {},
 })
 await writeFile(new URL('../openapi.json', import.meta.url), `${JSON.stringify(openApiDocument(app), null, 2)}\n`)

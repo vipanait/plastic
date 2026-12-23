@@ -1,0 +1,100 @@
+import {
+  checkPeriod, compareProducts, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
+  sumEntries,
+} from '@plastic/domain'
+import type { WorkDayInfo } from './day-ports.ts'
+import type { ProductionUnitOfWork, ProductRepository } from './ports.ts'
+import type { ReportCount, ReportEntry, ReportRepository } from './report-ports.ts'
+
+export type ReportProductDto = Pick<ProductState, 'id' | 'kind' | 'line' | 'name' | 'unit' | 'kgPerPack' | 'status'> & { sizeCode: string | null }
+
+export interface DayReportDto {
+  date: string
+  today: string
+  info: WorkDayInfo | null
+  rows: { product: ReportProductDto; opening: string; day: StockDay; entry: ReportEntry | null; isInitial: boolean }[]
+  processing: Processing[]
+}
+export interface TotalsReportDto {
+  from: string
+  to: string
+  today: string
+  products: ReportProductDto[]
+  totals: PeriodTotals
+  counts: { productId: string; date: string; expected: string | null; qty: string; difference: string | null; note: string | null }[]
+}
+export interface ReportDaysDto { from: string; to: string; rows: { product: ReportProductDto; opening: string; days: StockDay[] }[] }
+
+/** Позиция за период. */
+interface PeriodRow { product: ProductState; opening: string; closing: string; days: StockDay[]; entries: ReportEntry[]; counts: ReportCount[] }
+
+export const getDayReport =
+  (uow: ProductionUnitOfWork, today: () => string) =>
+  async (date: string = today()): Promise<DayReportDto> => {
+    const now = today()
+    checkPeriod(date, date, now)
+    return uow.read(async ({ products, days, reports }) => {
+      const rows = (await readPeriod(products, reports, date, date)).filter((row) => row.days.length > 0)
+      return {
+        date, today: now, info: await days.info(date), processing: periodTotals(rows.map(toItem)).processing,
+        rows: rows.map((row) => ({
+          product: toProduct(row.product), opening: row.opening, day: row.days[0]!, entry: row.entries[0] ?? null, isInitial: row.counts[0]?.isInitial ?? false,
+        })),
+      }
+    })
+  }
+
+export const getTotals =
+  (uow: ProductionUnitOfWork, today: () => string) =>
+  async (from: string, to: string): Promise<TotalsReportDto> => {
+    const now = today()
+    checkPeriod(from, to, now)
+    return uow.read(async ({ products, reports }) => {
+      const rows = await readPeriod(products, reports, from, to)
+      const counts = rows.flatMap((row) => row.counts.map((count) => {
+        const { productId, date, qty, note, isInitial } = count
+        const { expected, difference } = row.days.find((day) => day.date === date)!
+        return { productId, date, qty, note, ...(isInitial ? { expected: null, difference: null } : { expected, difference }) }
+      }))
+      return {
+        from, to, today: now, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map((row) => toProduct(row.product)),
+        // Сортировка устойчивая: внутри дня остаётся порядок формы.
+        counts: counts.sort((a, b) => a.date.localeCompare(b.date)),
+      }
+    })
+  }
+
+export const getReportDays =
+  (uow: ProductionUnitOfWork, today: () => string) =>
+  async (from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto> => {
+    checkPeriod(from, to, today())
+    return uow.read(async ({ products, reports }) => {
+      const rows = await readPeriod(products, reports, from, to)
+      const shown = rows.filter((row) => (row.product.kind === 'lem') === (section === 'lem') && (row.days.length > 0 || row.opening !== '0'))
+      return { from, to, rows: shown.map(({ product, opening, days }) => ({ product: toProduct(product), opening, days })) }
+    })
+  }
+
+const toProduct = ({ id, kind, line, name, unit, kgPerPack, status, size }: ProductState): ReportProductDto =>
+  ({ id, kind, line, name, unit, kgPerPack, status, sizeCode: size && sizeCode(size) })
+
+/** Все позиции за период в порядке формы дня. Из этого чтения строятся все отчёты, поэтому их числа совпадают. */
+async function readPeriod(products: ProductRepository, reports: ReportRepository, from: string, to: string): Promise<PeriodRow[]> {
+  const catalogue = (await products.list()).map(({ product }) => product.state).sort(compareProducts)
+  const openings = await reports.openings(from)
+  const entries = byProduct(await reports.entries(from, to))
+  const counts = byProduct(await reports.counts(from, to))
+  return catalogue.map((product) => {
+    const row = { product, opening: openings.get(product.id) ?? '0', entries: entries.get(product.id) ?? [], counts: counts.get(product.id) ?? [] }
+    const days = stockDays(row.opening, row.entries, row.counts)
+    return { ...row, days, closing: days.at(-1)?.closing ?? row.opening }
+  })
+}
+
+const toItem = ({ product, entries, closing }: PeriodRow): ItemPeriod => ({ product, closing, ...sumEntries(entries) })
+
+function byProduct<T extends { productId: string }>(items: T[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>()
+  for (const item of items) groups.set(item.productId, [...(groups.get(item.productId) ?? []), item])
+  return groups
+}

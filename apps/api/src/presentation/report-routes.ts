@@ -1,0 +1,74 @@
+import {
+  type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type ReportDays, reportDaysQuerySchema, reportDaysSchema, type ReportProduct,
+  type TotalKey, type TotalsReport, totalsQuerySchema, totalsReportSchema,
+} from '@plastic/contracts'
+import type { DayReportDto, ReportDaysDto, ReportProductDto, TotalsReportDto } from '../application/production/reports.ts'
+import { json } from './openapi.ts'
+import type { createRouter } from './route.ts'
+
+export interface ReportDeps {
+  getDayReport(date?: string): Promise<DayReportDto>
+  getTotals(from: string, to: string): Promise<TotalsReportDto>
+  getReportDays(from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto>
+}
+
+const admins = ['admin'] as const
+const failed = { default: json(errorSchema, 'Ошибка') }
+
+const toProduct = ({ id, kind, line, name, unit, kgPerPack, sizeCode, status }: ReportProductDto): ReportProduct =>
+  ({ id, kind, line, name, unit, kg_per_pack: kgPerPack, size_code: sizeCode, status })
+
+const toDay = ({ date, today, info, rows, processing }: DayReportDto): DayReport => ({
+  date, today, updated_at: info?.updatedAt.toISOString() ?? null, updated_by: info?.updatedBy ?? null, processing,
+  products: rows.map(({ product, opening, day, entry, isInitial }) => ({
+    ...toProduct(product), opening, in: day.in, returned: entry?.returned ?? '0', out: day.out, out_other: entry?.outOther ?? '0', out_reason: entry?.outReason ?? null,
+    expected: isInitial ? null : day.expected, count: day.count, closing: day.closing,
+  })),
+})
+
+const toTotals = ({ from, to, today, products, totals, counts }: TotalsReportDto): TotalsReport => ({
+  from, to, today, products: products.map(toProduct), reasons: totals.reasons, processing: totals.processing, size_codes: totals.sizeCodes,
+  tables: Object.fromEntries(Object.entries(totals.tables).map(([key, { items, kg }]) =>
+    [key, { items: items.map((item) => ({ product_id: item.productId, qty: item.qty, kg: item.kg })), kg }])) as Record<TotalKey, TotalsReport['tables'][TotalKey]>,
+  lem: { produced: totals.lem.produced, sold: totals.lem.sold, to_pp_pack: totals.lem.toPpPack, out_other: totals.lem.outOther, closing: totals.lem.closing },
+  counts: counts.map(({ productId, ...count }) => ({ product_id: productId, ...count })),
+})
+
+const toDays = ({ from, to, rows }: ReportDaysDto): ReportDays => ({
+  from, to, products: rows.map(({ product, opening, days }) => ({
+    ...toProduct(product), opening, days: days.map(({ date, in: income, out, closing }) => ({ date, in: income, out, closing })),
+  })),
+})
+
+export function reportRoutes(route: ReturnType<typeof createRouter>, deps: ReportDeps): void {
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/day', summary: 'Отчёт за день', request: { query: dayReportQuerySchema },
+      responses: { 200: json(dayReportSchema, 'Позиции с движением'), ...failed },
+    },
+    async (c) => c.json(toDay(await deps.getDayReport(c.req.valid('query').date)), 200),
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/totals', summary: 'Итоги за период до 366 дней', request: { query: totalsQuerySchema },
+      responses: { 200: json(totalsReportSchema, 'Итоги, пересчёты и остатки по кодам размеров'), ...failed },
+    },
+    async (c) => {
+      const { from, to } = c.req.valid('query')
+      return c.json(toTotals(await deps.getTotals(from, to)), 200)
+    },
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/days', summary: 'Позиции по дням за период до 31 дня', request: { query: reportDaysQuerySchema },
+      responses: { 200: json(reportDaysSchema, 'Позиции по дням'), ...failed },
+    },
+    async (c) => {
+      const { from, to, section } = c.req.valid('query')
+      return c.json(toDays(await deps.getReportDays(from, to, section)), 200)
+    },
+  )
+}

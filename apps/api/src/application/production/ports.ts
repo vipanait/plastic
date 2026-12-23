@@ -1,12 +1,15 @@
 import type { Product } from '@plastic/domain'
 import type { Actor } from '../access/ports.ts'
+import type { StockCountRepository } from './count-ports.ts'
 import type { DayRepository } from './day-ports.ts'
+import type { ReportRepository } from './report-ports.ts'
 
 export interface ProductionAuditLog {
   record(
     entry: { actor: Actor; entityId: string; before: object | null; after: object } & (
       | { action: 'product.added' | 'product.updated'; entity: 'product' }
       | { action: 'day.saved'; entity: 'work_day' }
+      | { action: 'count.saved' | 'count.cancelled'; entity: 'stock_count' }
     ),
   ): Promise<void>
 }
@@ -31,6 +34,9 @@ export interface ProductRepository {
 }
 
 /** Всё внутри work сохраняется целиком или не сохраняется совсем. */
+type Work<T> = (tx: { products: ProductRepository; days: DayRepository; counts: StockCountRepository; reports: ReportRepository; audit: ProductionAuditLog }) => Promise<T>
 export interface ProductionUnitOfWork {
-  run<T>(work: (tx: { products: ProductRepository; days: DayRepository; audit: ProductionAuditLog }) => Promise<T>): Promise<T>
+  run<T>(work: Work<T>): Promise<T>
+  /** Только чтение. Все запросы видят данные на один момент, даже если их в это время меняют. */
+  read<T>(work: Work<T>): Promise<T>
 }

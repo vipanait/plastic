@@ -1,0 +1,190 @@
+import ExcelJS from 'exceljs'
+import { flushPromises } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import { TODAY, type } from '../../../test/days.ts'
+import { dayReport, product, totals } from '../../../test/reports.ts'
+import { budi, button, click, failure, json, openSite, text } from '../../../test/site.ts'
+
+type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
+const biji = product('BIJI')
+const pack = product('BUNGKUS', { kind: 'finished', line: 'flexible', unit: 'pack', kg_per_pack: '2.5' })
+const MARCH = 'from=2026-03-01&to=2026-03-10'
+const report = totals({
+  products: [biji, pack], reasons: [{ reason: 'remelt', kg: '2' }], size_codes: [{ code: '103', closing: '45.5' }],
+  processing: [{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }],
+  lem: { produced: '1500.5', sold: '20', to_pp_pack: '25', out_other: '10', closing: '45.5' },
+  tables: {
+    ...totals().tables, sales: { items: [{ product_id: pack.id, qty: '4', kg: '10' }], kg: '10' }, out_other: { items: [{ product_id: biji.id, qty: '2', kg: '2' }], kg: '2' },
+  },
+  counts: [
+    { product_id: pack.id, date: '2026-03-01', expected: null, qty: '10', difference: null, note: null },
+    { product_id: biji.id, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' },
+  ],
+})
+const jenis = {
+  from: '2026-03-01', to: TODAY,
+  products: [{ ...biji, opening: '130', days: [{ date: '2026-03-02', in: '20', out: '30.5', closing: '119.5' }] }, { ...pack, opening: '4', days: [] }],
+}
+const open = (options: { api?: Api; path?: string; width?: number } = {}) =>
+  openSite({
+    path: options.path ?? '/reports?period=month', width: options.width ?? 1280,
+    api: {
+      [`GET /v1/reports/totals?${MARCH}`]: () => json(report),
+      [`GET /v1/reports/days?${MARCH}&section=jenis`]: () => json(jenis),
+      [`GET /v1/reports/days?${MARCH}&section=lem`]: () => json({ ...jenis, products: [] }),
+      ...options.api,
+    },
+  })
+const main = () => document.querySelector('main')!.textContent!.replace(/\s+/g, ' ')
+const cells = (name: string) => [...document.querySelectorAll('.v-data-table tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent!.trim())).find((row) => row[0] === name)
+const dateField = (index: number) => document.querySelectorAll<HTMLInputElement>('.v-dialog input[type="date"]')[index]!
+
+it.each([1280, 390])('итоги текущего месяца (ширина %i)', async (width) => {
+  await open({ width })
+  for (const part of ['1,500.5', 'BUNGKUS4 packs10', 'Reason: Remelted2', '10 (25%)', '10345.5', 'Starting balances entered: 1', 'Mar 3, 2026BIJIKilograms120115-5Gudang']) expect(main()).toContain(part)
+})
+
+it('по дням: приход, расход, остаток и другая таблица', async () => {
+  await open()
+  await click(button('By day'))
+  expect(cells('BIJI')).toEqual(['BIJI', '', '20', ...Array(8).fill('')])
+  expect(main()).toContain('Balance corrections')
+  await click(button('Out'))
+  expect(cells('BIJI')![2]).toBe('30.5')
+  await click(button('Balance'))
+  expect(cells('BIJI')!.slice(0, 5)).toEqual(['BIJI', '130', '130', '119.5', '119.5'])
+  expect(cells('BUNGKUS')!.slice(0, 3)).toEqual(['BUNGKUS', '4', '4'])
+  await type(document.querySelector<HTMLInputElement>('input[aria-label="Search"]')!, 'bung')
+  expect(cells('BIJI')).toBeUndefined()
+  await click(button('Mesin Lem'))
+  expect(main()).toContain('No data')
+})
+
+it('прошлый месяц целиком, вперёд дальше текущего нельзя', async () => {
+  const site = await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json(totals({ from: '2026-02-01', to: '2026-02-28' })) } })
+  expect(button('Next period').disabled).toBe(true)
+  await click(button('Previous period'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-02-28')
+  expect(main()).not.toContain('BUNGKUS')
+  await click(button('Next period'))
+  expect(main()).toContain('BUNGKUS')
+})
+
+it.each(['2026-13-01', '2027-01-01', 'x'])('неверная дата %s в адресе открывает текущий месяц', async (date) => {
+  await open({ path: `/reports?period=month&date=${date}` })
+  expect(main()).toContain('BUNGKUS')
+})
+
+const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, lem: { ...totals().lem, produced: '77' } })) })
+
+it('переключение периода: день, 7 дней, месяц и любые даты', async () => {
+  const site = await open({
+    path: '/reports?date=2026-03-08',
+    api: {
+      'GET /v1/reports/day?date=2026-03-08': () => json(dayReport([], { date: '2026-03-08' })),
+      ...empty('2026-03-02', '2026-03-08'), ...empty('2026-02-23', '2026-03-01'), ...empty('2026-02-20', '2026-03-01'),
+    },
+  })
+  await click(button('7 days'))
+  expect(site.path()).toBe('/reports?period=week&date=2026-03-08')
+  expect(main()).toMatch(/Mar 2\s–\s8, 2026/)
+  expect(main()).toContain('77')
+  expect(document.querySelector('nav [aria-current="page"]')!.textContent).toContain('Report')
+  await click(button('Previous period'))
+  expect(main()).toMatch(/Feb 23\s–\sMar 1, 2026/)
+  await click(button('Period'))
+  expect(site.path()).toBe('/reports?period=range&from=2026-02-23&to=2026-03-01')
+  const [from, to] = document.querySelectorAll<HTMLInputElement>('main input[type="date"]')
+  await type(from!, '2026-02-20')
+  expect(site.path()).toBe('/reports?period=range&from=2026-02-20&to=2026-03-01')
+  await type(to!, '2026-02-01')
+  expect(main()).toContain('Choose a period of up to 366 days')
+  expect(main()).not.toContain('77')
+  expect(button('Download Excel').disabled).toBe(true)
+  await type(to!, '2026-03-01')
+  await click(button('Month'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-03-01')
+  expect(main()).toContain('BUNGKUS')
+})
+
+it('длинный период по дням открывается по месяцам, начиная с последнего', async () => {
+  const part = (from: string, to: string, value: string) => ({
+    [`GET /v1/reports/days?from=${from}&to=${to}&section=jenis`]: () => json({ from, to, products: [{ ...biji, opening: '1', days: [{ date: to, in: value, out: '0', closing: value }] }] }),
+  })
+  const site = await open({
+    path: '/reports?period=range&from=2026-01-20&to=2026-03-10',
+    api: { ...empty('2026-01-20', '2026-03-10'), ...part('2026-03-01', '2026-03-10', '301'), ...part('2026-01-20', '2026-01-31', '101') },
+  })
+  await click(button('By day'))
+  expect(cells('BIJI')!.at(-1)).toBe('301')
+  document.querySelector<HTMLElement>('main .v-select .v-field')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+  await flushPromises()
+  await click([...document.querySelectorAll<HTMLElement>('.v-overlay .v-list-item')].find((item) => item.textContent!.includes('January 2026'))!)
+  expect(cells('BIJI')!.at(-1)).toBe('101')
+  expect(site.calls.filter((call) => call.path.includes('reports/totals'))).toHaveLength(1)
+})
+
+it('таблица за 7 дней на стыке месяцев называет месяц', async () => {
+  await open({
+    path: '/reports?period=week&date=2026-03-03',
+    api: { ...empty('2026-02-25', '2026-03-03'), 'GET /v1/reports/days?from=2026-02-25&to=2026-03-03&section=jenis': () => json({ from: '2026-02-25', to: '2026-03-03', products: [] }) },
+  })
+  await click(button('By day'))
+  expect([...document.querySelectorAll('.v-data-table th')].map((cell) => cell.textContent!.trim())).toEqual(['Name', 'Feb 25', 'Feb 26', 'Feb 27', 'Feb 28', 'Mar 1', 'Mar 2', 'Mar 3'])
+})
+
+it('ошибка загрузки и повтор', async () => {
+  const site = await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => failure('INTERNAL_ERROR', 500) } })
+  site.handlers[`GET /v1/reports/totals?${MARCH}`] = () => json(report)
+  await click(button('Try again'))
+  expect(main()).toContain('BUNGKUS')
+})
+
+it('работник отчёт не видит', async () => {
+  expect((await open({ api: { 'GET /v1/me': () => json(budi) } })).path()).toBe('/days')
+})
+
+it('скачивается файл за выбранный период', async () => {
+  const saved: { name: string; blob: Blob }[] = []
+  let blob: Blob
+  URL.createObjectURL = (value) => { blob = value as Blob; return 'blob:x' }
+  URL.revokeObjectURL = () => {}
+  const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { saved.push({ name: this.download, blob }) })
+  const period = 'from=2026-02-28&to=2026-03-02'
+  await open({
+    api: {
+      [`GET /v1/reports/totals?${period}`]: () => json(report),
+      ...Object.fromEntries(['from=2026-02-28&to=2026-02-28', 'from=2026-03-01&to=2026-03-02'].flatMap((part) => ['jenis', 'lem'].map((section) =>
+        [`GET /v1/reports/days?${part}&section=${section}`, () => json({ from: part.slice(5, 15), to: part.slice(19), products: [] })]))),
+    },
+  })
+  await click(button('Download Excel'))
+  expect([dateField(0).value, dateField(1).value]).toEqual(['2026-03-01', TODAY])
+  await type(dateField(1), '2026-03-11')
+  expect(button('Download').disabled).toBe(true)
+  await type(dateField(0), '2026-02-28')
+  await type(dateField(1), '2026-03-02')
+  clicked.mockClear()
+  document.querySelector<HTMLFormElement>('#export-form')!.requestSubmit()
+  await vi.waitFor(() => expect(saved).toHaveLength(1), 5000)
+  await flushPromises()
+  expect(saved[0]!.name).toBe('TSA 2026-02-28 - 2026-03-02.xlsx')
+  const book = new ExcelJS.Workbook()
+  await book.xlsx.load(await new Promise<ArrayBuffer>((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as ArrayBuffer)
+    reader.readAsArrayBuffer(saved[0]!.blob)
+  }))
+  expect(book.worksheets).toHaveLength(6)
+  expect(document.querySelector('#export-form')).toBeNull()
+  clicked.mockRestore()
+})
+
+it('нет сети при выгрузке: диалог остаётся с причиной', async () => {
+  await open({ path: '/reports', api: { 'GET /v1/reports/day?date=2026-03-10': () => json(dayReport([])), [`GET /v1/reports/totals?from=${TODAY}&to=${TODAY}`]: () => Promise.reject(new TypeError('offline')) } })
+  await click(button('Download Excel'))
+  expect(dateField(0).value).toBe(TODAY)
+  document.querySelector<HTMLFormElement>('#export-form')!.requestSubmit()
+  await flushPromises()
+  expect(text()).toContain('Cannot reach the server')
+})

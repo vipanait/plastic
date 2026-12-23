@@ -1,0 +1,75 @@
+import { z } from 'zod'
+import { periodDays, requestedDate } from './dates.ts'
+import { outReasonSchema } from './days.ts'
+import { productKindSchema, productLineSchema, productStatusSchema, productUnitSchema } from './production.ts'
+
+export const MAX_TOTALS_DAYS = 366
+export const MAX_REPORT_DAYS = 31
+const fits = (max: number) => ({ from, to }: { from: string; to: string }) => periodDays(from, to) >= 1 && periodDays(from, to) <= max
+
+/** Без даты — сегодня. */
+export const dayReportQuerySchema = z.object({ date: requestedDate.optional() })
+export const totalsQuerySchema = z.object({ from: requestedDate, to: requestedDate }).refine(fits(MAX_TOTALS_DAYS), { path: ['from'] })
+export const reportSectionSchema = z.enum(['jenis', 'lem'])
+export const reportDaysQuerySchema = z
+  .object({ from: requestedDate, to: requestedDate, section: reportSectionSchema })
+  .refine(fits(MAX_REPORT_DAYS), { path: ['from'] })
+
+const productFields = {
+  id: z.uuid(), kind: productKindSchema, line: productLineSchema.nullable(), name: z.string(), unit: productUnitSchema, kg_per_pack: z.string().nullable(),
+  size_code: z.string().nullable(), status: productStatusSchema,
+}
+export const reportProductSchema = z.object(productFields)
+
+const processingSchema = z.object({
+  line: productLineSchema, taken: z.string(), produced: z.string(), loss: z.string(),
+  /** Пусто, если заготовок не брали. */
+  percent: z.string().nullable(),
+})
+
+export const dayReportSchema = z.object({
+  date: z.iso.date(), today: z.iso.date(), updated_at: z.iso.datetime().nullable(), updated_by: z.string().nullable(),
+  /** Позиции с движением или пересчётом, в порядке формы дня. */
+  products: z.array(z.object({
+    ...productFields, opening: z.string(), in: z.string(), returned: z.string(), out: z.string(), out_other: z.string(), out_reason: outReasonSchema.nullable(),
+    /** Остаток по расчёту, без пересчёта этого дня. Пусто у начального остатка. */
+    expected: z.string().nullable(), count: z.string().nullable(), closing: z.string(),
+  })),
+  processing: z.array(processingSchema),
+})
+
+export const totalKeySchema = z.enum(['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'])
+const totalTableSchema = z.object({ items: z.array(z.object({ product_id: z.uuid(), qty: z.string(), kg: z.string() })), kg: z.string() })
+export const totalsReportSchema = z.object({
+  from: z.iso.date(), to: z.iso.date(), today: z.iso.date(),
+  /** Позиции, которые встречаются ниже, в порядке формы дня. */
+  products: z.array(reportProductSchema),
+  tables: z.record(totalKeySchema, totalTableSchema),
+  reasons: z.array(z.object({ reason: outReasonSchema, kg: z.string() })),
+  processing: z.array(processingSchema),
+  lem: z.object({ produced: z.string(), sold: z.string(), to_pp_pack: z.string(), out_other: z.string(), closing: z.string() }),
+  size_codes: z.array(z.object({ code: z.string(), closing: z.string() })),
+  /** Пересчёты склада по возрастанию даты. У начального остатка расчёта и разницы нет. */
+  counts: z.array(z.object({
+    product_id: z.uuid(), date: z.iso.date(), expected: z.string().nullable(), qty: z.string(), difference: z.string().nullable(), note: z.string().nullable(),
+  })),
+})
+
+export const reportDaysSchema = z.object({
+  from: z.iso.date(), to: z.iso.date(),
+  /** Позиции с движением или остатком в периоде, в том числе скрытые. */
+  products: z.array(z.object({
+    ...productFields,
+    /** Остаток накануне периода. */
+    opening: z.string(),
+    /** Только дни с движением или пересчётом. В остальные дни остаток прежний. */
+    days: z.array(z.object({ date: z.iso.date(), in: z.string(), out: z.string(), closing: z.string() })),
+  })),
+})
+
+export type ReportSection = z.infer<typeof reportSectionSchema>
+export type ReportProduct = z.infer<typeof reportProductSchema>
+export type DayReport = z.infer<typeof dayReportSchema>
+export type TotalKey = z.infer<typeof totalKeySchema>
+export type TotalsReport = z.infer<typeof totalsReportSchema>
+export type ReportDays = z.infer<typeof reportDaysSchema>

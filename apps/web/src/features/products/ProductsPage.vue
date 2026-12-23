@@ -7,11 +7,12 @@ import { useDisplay } from 'vuetify'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { useNotice } from '../../shared/notice.ts'
+import { useUnit } from '../../shared/numbers.ts'
 import { useSession } from '../auth/session.ts'
 import ProductFormDialog from './ProductFormDialog.vue'
 import { useProducts } from './use-products.ts'
 
-const { t, n } = useI18n()
+const { t } = useI18n()
 const { mobile } = useDisplay()
 const { api } = useSession()
 const notice = useNotice()
@@ -21,8 +22,7 @@ onMounted(list.load)
 
 const kinds = computed(() => (['lem', 'raw', 'semi', 'finished', 'waste'] as const).map((value) => ({ value, title: t(`kind.${value}`) })))
 const kindOptions = computed(() => [{ value: null, title: t('products.allKinds') }, ...kinds.value])
-const unitText = (product: Product) =>
-  product.kg_per_pack === null ? t('unit.kg') : t('unit.packWeight', { kg: n(Number(product.kg_per_pack), { maximumFractionDigits: 2 }) })
+const unitText = useUnit()
 const details = (product: Product) =>
   [t(`kind.${product.kind}`), product.size_code ? t('products.code', { code: product.size_code }) : unitText(product)].join(' · ')
 

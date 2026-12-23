@@ -10,7 +10,7 @@ const hidden = (element: Element | null) => element === null || element.closest(
 
 it('меню администратора', async () => {
   await openSite({ api: as({ ...dewi, locale: 'id' }) })
-  expect(menuItems()).toEqual(['Hari', 'Barang', 'Pengguna'])
+  expect(menuItems()).toEqual(['Laporan', 'Hari', 'Barang', 'Pengguna'])
   expect(hidden(menu())).toBe(false)
   expect(text()).toContain('TSA')
   expect(text()).not.toContain('Catatan Produksi')
@@ -19,14 +19,14 @@ it('меню администратора', async () => {
 it.each([1280, 390])('у работника на ширине %i навигации нет, но есть язык и выход', async (width) => {
   const site = await openSite({ width, api: as(budi) })
   expect(menu()).toBeNull()
-  expect(text()).toContain('TSA')
+  expect(text()).toContain(width === 390 ? 'Days' : 'TSA')
   expect(button('ID').getAttribute('aria-pressed')).toBe('false')
   await click(button('Sign out'))
   expect(site.auth.signOut).toHaveBeenCalledTimes(1)
   expect(site.path()).toBe('/login')
 })
 
-it.each([['worker', '/products', '/'], ['worker', '/users', '/'], ['admin', '/users', '/users'], ['admin', '/products', '/products']])(
+it.each([['worker', '/products', '/days'], ['worker', '/users', '/days'], ['worker', '/', '/days'], ['admin', '/', '/reports'], ['admin', '/users', '/users'], ['admin', '/products', '/products']])(
   '%s открывает %s и попадает на %s',
   async (role, path, expected) => {
     expect((await openSite({ path, api: as({ ...budi, role }) })).path()).toBe(expected)

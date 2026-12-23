@@ -8,7 +8,7 @@ type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
 const days = [listed('2026-03-09', 'partial'), listed('2026-03-07', 'full', null)]
 const open = (options: { me?: object; width?: number; list?: object; api?: Api } = {}) =>
   openSite({
-    width: options.width ?? 1280,
+    path: '/days', width: options.width ?? 1280,
     api: {
       'GET /v1/me': () => json(options.me ?? budi),
       [LIST]: () => json({ today: TODAY, first_open: '2026-03-04', days, ...options.list }),
@@ -26,7 +26,7 @@ it.each([1280, 390])('сегодня отдельно, ниже шесть пр�
   expect(rows()).toHaveLength(6)
   expect(rows()[0]).toMatch(/Monday, March 9, 2026.*Budi Santoso.*Partly filled/)
   expect(rows()[1]).toMatch(/Sunday, March 8, 2026.*Empty/)
-  expect(rows()[2]).toMatch(/Saturday, March 7, 2026.*From Excel.*Filled/)
+  expect(rows()[2]).toMatch(/Saturday, March 7, 2026.*Filled/)
   expect(rows()[5]).toContain('Wednesday, March 4, 2026')
 })
 

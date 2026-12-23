@@ -9,7 +9,10 @@ import DayPage from '../features/days/DayPage.vue'
 import DaysPage from '../features/days/DaysPage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import ProductsPage from '../features/products/ProductsPage.vue'
+import { periodQuery } from '../features/reports/periods.ts'
+import ReportPage from '../features/reports/ReportPage.vue'
 import UsersPage from '../features/users/UsersPage.vue'
+import LoadingState from '../shared/LoadingState.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -31,10 +34,14 @@ export const createPages = (history: RouterHistory) =>
       { path: '/auth/callback', component: CallbackPage, meta: { public: true } },
       // Адрес указан в настройках входа Google.
       { path: '/privacy', component: PrivacyPage, meta: { public: true } },
-      { path: '/', component: DaysPage },
+      // Сюда попадают после входа и с закрытых страниц: guardPages ведёт на главную роли.
+      { path: '/', component: LoadingState },
+      { path: '/days', component: DaysPage, meta: { title: 'nav.days' } },
+      { path: '/reports', component: ReportPage, meta: { roles: ['admin'], title: 'nav.report' }, props: ({ query }) => ({ query: periodQuery(query) }) },
       {
-        path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, props: true, meta: { title: 'nav.days' },
-        beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/',
+        path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, meta: { title: 'nav.days' },
+        props: ({ params, query }) => ({ date: params.date, fromReport: query.from === 'report' }),
+        beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/days',
       },
       { path: '/users', component: UsersPage, meta: { roles: ['admin'], title: 'nav.users' } },
       { path: '/products', component: ProductsPage, meta: { roles: ['admin'], title: 'nav.products' } },
@@ -53,6 +60,7 @@ export function guardPages(router: ReturnType<typeof createPages>, session: Sess
     if (!session.me.value) await session.load()
     if (session.loadError.value) return true // App покажет ошибку и кнопку повтора вместо страницы.
     if (!session.me.value) return false // Сессия уже увела на вход или отказ.
+    if (to.path === '/') return session.me.value.role === 'admin' ? '/reports' : '/days'
     return !to.meta.roles || to.meta.roles.includes(session.me.value.role) || '/'
   })
 }

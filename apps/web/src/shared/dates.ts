@@ -4,9 +4,17 @@ import type { Locale } from '@plastic/contracts'
 export const formatDay = (date: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date))
 
+/** Короткая запись дня: «2 Mar 2026». */
+export const formatShortDay = (date: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))
+
 export const formatTime = (moment: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(moment))
 
 /** Календарь отдаёт полночь по времени устройства. */
 export const toWorkDate = (date: Date): string =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-')
+
+/** «15–21 Des 2026»: общие месяц и год не повторяются. */
+export const formatPeriod = (from: string, to: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).formatRange(new Date(from), new Date(to))

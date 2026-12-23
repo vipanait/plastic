@@ -11,6 +11,7 @@ import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { useNotice } from '../../shared/notice.ts'
 import { useQuantity } from '../../shared/numbers.ts'
+import { type SectionKey, sectionKeys, sectionTitle } from '../../shared/sections.ts'
 import { whenShown } from '../../shared/when-shown.ts'
 import { type LeaveReason, useSession } from '../auth/session.ts'
 import ConfirmDayDialog from './ConfirmDayDialog.vue'
@@ -18,9 +19,9 @@ import ConflictDialog from './ConflictDialog.vue'
 import DayHistoryDialog from './DayHistoryDialog.vue'
 import DaySection from './DaySection.vue'
 import EntryDetailsDialog from './EntryDetailsDialog.vue'
-import { type SaveResult, type SectionKey, sectionKeys, useDay } from './use-day.ts'
+import { type SaveResult, useDay } from './use-day.ts'
 
-const props = defineProps<{ date: string }>()
+const props = defineProps<{ date: string; /** Форму открыли из отчёта за день. */ fromReport?: boolean }>()
 const { locale } = useI18n()
 const router = useRouter()
 const { mobile } = useDisplay()
@@ -95,7 +96,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
 <template>
   <v-container>
     <div class="d-flex align-center ga-2 mb-2">
-      <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push('/')" />
+      <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push(fromReport ? `/reports?date=${date}` : '/days')" />
       <div class="flex-grow-1">
         <h1 class="text-title-large">{{ formatDay(date, locale as Locale) }}</h1>
         <v-chip v-if="date !== today" color="warning" size="small">{{ $t('dayForm.notToday') }}</v-chip>
@@ -123,7 +124,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
       <v-expansion-panels v-else :model-value="shownPanels" multiple variant="accordion" @update:model-value="opened = $event as SectionKey[]">
         <v-expansion-panel v-for="section in sections" :key="section.key" :value="section.key">
           <v-expansion-panel-title>
-            <span class="text-title-medium">{{ $t(section.key === 'pop_ice' ? 'line.pop_ice' : `kind.${section.key}`) }}</span>
+            <span class="text-title-medium">{{ $t(sectionTitle(section.key)) }}</span>
             <v-chip v-if="section.filled > 0" size="small" class="ml-3">{{ $t('dayForm.filled', { n: section.filled }) }}</v-chip>
           </v-expansion-panel-title>
           <v-expansion-panel-text>

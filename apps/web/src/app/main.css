@@ -1,10 +1,15 @@
+/* Порядок слоёв задаёт первое упоминание. Без этой строки стили компонентов попадают в сборку раньше основы Vuetify,
+   и её сброс кнопок и полей оказывается сильнее них. */
+@layer reset, vuetify-core, vuetify-components, vuetify-overrides, vuetify-utilities, vuetify-final;
+
 .v-application {
   font-family: Roboto, system-ui, sans-serif;
 }
 
-/* Vuetify 4 не сбрасывает отступы браузера у заголовков и абзацев. Слой объявлен раньше его слоёв и потому слабее их. */
+/* Vuetify 4 не сбрасывает отступы браузера у заголовков и абзацев. Этот слой слабее его слоёв. */
 @layer reset {
   h1,
+  h2,
   p {
     margin: 0;
   }
