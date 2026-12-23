@@ -47,7 +47,7 @@
   "roleHint.admin": {
     "ru": "Смотрит отчёты, ведёт продукцию и пользователей",
     "id": "Melihat laporan, mengelola barang dan pengguna",
-    "en": "Sees reports, manages items and users"
+    "en": "Sees reports, manages products and users"
   },
   "field.role": {
     "ru": "Роль",
@@ -262,12 +262,12 @@
   "roleDialog.worker": {
     "ru": "Сможет вносить данные. Отчёты, продукция и список пользователей будут закрыты.",
     "id": "Dapat mengisi data. Laporan, barang, dan daftar pengguna tidak dapat diakses.",
-    "en": "Can enter data. Reports, items and the user list will be closed."
+    "en": "Can enter data. Reports, products and the user list will be closed."
   },
   "roleDialog.admin": {
     "ru": "Получит полный доступ: отчёты, продукция, пользователи и их роли.",
     "id": "Mendapat akses penuh: laporan, barang, pengguna, dan peran mereka.",
-    "en": "Gets full access: reports, items, users and their roles."
+    "en": "Gets full access: reports, products, users and their roles."
   },
   "blockDialog.unblockText": {
     "ru": "Человек снова сможет войти с прежней ролью.",
