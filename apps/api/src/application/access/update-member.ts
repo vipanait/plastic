@@ -24,6 +24,7 @@ export const updateMember =
       if (member.state.version !== input.version) throw new ApplicationError('VERSION_CONFLICT')
 
       const before = toAudit(member)
+      const nameBefore = member.state.fullName
       const roleChanges = input.role !== undefined && input.role !== member.state.role
       const statusChanges = input.status !== undefined && input.status !== member.state.status
       if (roleChanges || statusChanges) {
@@ -35,6 +36,9 @@ export const updateMember =
       if (input.status === 'blocked') member.block()
       if (input.status === 'active') member.unblock()
       if (input.fullName !== undefined) member.rename(input.fullName)
+
+      // Нажали «Сохранить», ничего не изменив: новой версии и записи в журнале не нужно.
+      if (!roleChanges && !statusChanges && member.state.fullName === nameBefore) return toDto(member)
 
       if ((await members.save(member, input.version)) === 'version_conflict') throw new ApplicationError('VERSION_CONFLICT')
       await audit.record({

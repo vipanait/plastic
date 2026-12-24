@@ -15,6 +15,7 @@ const deps = (overrides: Partial<AppDeps> = {}): AppDeps => ({
   listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused, saveDay: unused, dayHistory: unused,
   getStockCount: unused, addStockCount: unused, changeStockCount: unused,
   getDayReport: unused, getTotals: unused, getReportDays: unused,
+  pingDb: async () => {},
   log: () => {},
   ...overrides,
 })
@@ -24,6 +25,7 @@ it('роли маршрутов совпадают со спецификацие
   const all = ['worker', 'admin']
   expect(Object.fromEntries(declaredRoutes(createApp(deps())))).toEqual({
     'GET /v1/health': 'public',
+    'GET /v1/health/db': 'public',
     'GET /v1/me': all,
     'PATCH /v1/me': all,
     'GET /v1/members': ['admin'],
@@ -56,6 +58,15 @@ it('health открыт и не раскрывает сведений', async ()
   const response = await createApp(deps({ tokens: { verify: unused } })).request('/v1/health')
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual({ status: 'ok' })
+})
+
+it('health/db: база не отвечает — 500 без подробностей', async () => {
+  const log = vi.fn()
+  const app = createApp(deps({ log, pingDb: () => Promise.reject(new Error('connect 10.0.0.1')) }))
+  const response = await app.request('/v1/health/db')
+  expect(response.status).toBe(500)
+  expect(await response.json()).toEqual({ error: { code: 'INTERNAL_ERROR' } })
+  expect(log).toHaveBeenCalledOnce()
 })
 
 it('неизвестный адрес: 404 с кодом', async () => {

@@ -23,6 +23,12 @@ it('меняет роль, имя и статус, увеличивает вер
   }])
 })
 
+it('те же значения: ни новой версии, ни записи в журнале', async () => {
+  expect(await scenarios().update(boss, { id: budi, version: 1, role: 'worker', status: 'active', fullName: ' Budi ' })).toMatchObject({ version: 1 })
+  expect(await memberRow(budi)).toMatchObject({ version: 1 })
+  expect(await auditRows()).toEqual([])
+})
+
 it('разблокирует', async () => {
   const joko = await insertMember({ email: 'joko@example.com', status: 'blocked' })
   expect(await scenarios().update(boss, { id: joko, version: 1, status: 'active' })).toMatchObject({ status: 'active' })

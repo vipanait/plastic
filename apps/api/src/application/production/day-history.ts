@@ -19,7 +19,7 @@ export const dayHistory =
   (uow: ProductionUnitOfWork, today: () => string) =>
   async (role: Role, date: string, productId?: string): Promise<DayHistoryDto> => {
     checkDayOpen(date, today(), isLimited(role))
-    return uow.run(async ({ days, counts }) => {
+    return uow.read(async ({ days, counts }) => {
       const wanted = (item: { product_id: string }) => !productId || item.product_id === productId
       const changes = (await days.records(date)).map(({ at, by, before, after, names }) => ({
         at, by,

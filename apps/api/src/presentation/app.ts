@@ -8,6 +8,7 @@ import { type ReportDeps, reportRoutes } from './report-routes.ts'
 import { type App, type AppEnv, assertAllDeclared, createRouter, type GuardDeps } from './route.ts'
 
 export interface AppDeps extends GuardDeps, AccessDeps, ProductDeps, DayDeps, CountDeps, ReportDeps {
+  pingDb: () => Promise<void>
   log: Log
 }
 
@@ -31,6 +32,17 @@ export function createApp(deps: AppDeps): App {
       responses: { 200: { description: 'Работает', content: { 'application/json': { schema: z.object({ status: z.literal('ok') }) } } } },
     },
     (c) => c.json({ status: 'ok' as const }, 200),
+  )
+  route(
+    'public',
+    {
+      method: 'get', path: '/v1/health/db', summary: 'Проверка вместе с базой',
+      responses: { 200: { description: 'База отвечает', content: { 'application/json': { schema: z.object({ status: z.literal('ok') }) } } } },
+    },
+    async (c) => {
+      await deps.pingDb()
+      return c.json({ status: 'ok' as const }, 200)
+    },
   )
   accessRoutes(route, deps)
   productRoutes(route, deps)

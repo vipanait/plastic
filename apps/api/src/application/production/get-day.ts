@@ -11,7 +11,7 @@ export const getDay =
   async (role: Role, date: string): Promise<DayDto> => {
     const now = today()
     checkDayOpen(date, now, isLimited(role))
-    return uow.run(({ days }) => readDay(days, date, now))
+    return uow.read(({ days }) => readDay(days, date, now))
   }
 
 /** Всё для формы дня, в порядке её разделов. */
