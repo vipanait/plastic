@@ -1,11 +1,11 @@
-import { addDays, checkDayOpen, type DayStatus, firstOpenDay, type Role, WORKER_DAYS } from '@plastic/domain'
-import type { WorkDayInfo } from './day-ports.ts'
+import { addDays, checkDayOpen, firstOpenDay, type Role, WORKER_DAYS } from '@plastic/domain'
+import type { ListedDay } from './day-ports.ts'
 import type { ProductionUnitOfWork } from './ports.ts'
 
 /** Работнику открыты только последние дни (PRD-8). */
 export const isLimited = (role: Role): boolean => role === 'worker'
 
-export interface DayListDto { today: string; firstOpen: string | null; days: (WorkDayInfo & { date: string; status: DayStatus })[] }
+export interface DayListDto { today: string; firstOpen: string | null; days: ListedDay[] }
 
 export const listDays =
   (uow: ProductionUnitOfWork, today: () => string) =>

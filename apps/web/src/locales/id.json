@@ -5,15 +5,16 @@
   },
   "nav": {
     "users": "Pengguna",
-    "signOut": "Keluar",
+    "signOut": "Keluar akun",
     "language": "Bahasa",
     "menu": "Menu",
     "closeMenu": "Tutup menu",
     "back": "Kembali ke daftar",
     "products": "Barang",
     "mainMenu": "Menu utama",
-    "days": "Hari",
-    "report": "Laporan"
+    "days": "Isi data harian",
+    "report": "Laporan",
+    "account": "Akun"
   },
   "users": {
     "addLong": "Tambah pengguna",
@@ -77,12 +78,12 @@
     "size": "Ukuran",
     "sizeHint": "Lebar X tinggi, misalnya 10X20X0.8 L",
     "sizeResult": "{name}, kode {code}",
-    "line": "Jalur pengolahan",
-    "lineRequired": "Pilih jalur, atau “Tidak ikut pengolahan”",
+    "line": "Lini pengolahan",
+    "lineRequired": "Pilih lini, atau “Tidak ikut pengolahan”",
     "unit": "Dihitung dalam",
     "weight": "Kilogram per kemasan",
     "weightRange": "Masukkan berat dari 0,01 sampai 999,99 kg, misalnya 5,35",
-    "locked": "Barang ini sudah memiliki catatan. Bagian, jalur, satuan, dan berat tidak dapat diubah lagi karena laporan lama akan ikut berubah. Untuk berat baru, tambahkan barang baru.",
+    "locked": "Barang ini sudah memiliki catatan. Bagian, lini, satuan, dan berat tidak dapat diubah lagi karena laporan lama akan ikut berubah. Untuk berat baru, tambahkan barang baru.",
     "newHint": "Barang akan muncul di formulir harian."
   },
   "role": {
@@ -202,7 +203,8 @@
     "continue": "Lanjutkan",
     "last": "7 hari terakhir",
     "other": "Hari lain",
-    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator."
+    "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
+    "filled": "Mesin Lem: {lem} · Jenis Barang: {jenis}"
   },
   "dayStatus": {
     "full": "Terisi",
@@ -266,9 +268,9 @@
     "save": "Simpan pilihan"
   },
   "leave": {
-    "title": "Keluar tanpa menyimpan?",
+    "title": "Tinggalkan halaman tanpa menyimpan?",
     "text": "Angka yang diisi akan hilang.",
-    "confirm": "Keluar",
+    "confirm": "Tinggalkan",
     "expiredTitle": "Masuk lagi",
     "expiredText": "Sesi Anda sudah berakhir dan angka belum disimpan. Agar tidak hilang, tekan Batal, masuk di tab baru, lalu kembali ke sini dan simpan lagi."
   },

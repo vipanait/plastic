@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import ConfirmDialog from '../../shared/ConfirmDialog.vue'
-import { formatDay, formatTime } from '../../shared/dates.ts'
+import { formatDay, formatDayBrief, formatTime } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { useNotice } from '../../shared/notice.ts'
@@ -98,7 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     <div class="d-flex align-center ga-2 mb-2">
       <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push(fromReport ? `/reports?date=${date}` : '/days')" />
       <div class="flex-grow-1">
-        <h1 class="text-title-large">{{ formatDay(date, locale as Locale) }}</h1>
+        <h1 class="text-title-large">{{ mobile ? formatDayBrief(date, locale as Locale, today) : formatDay(date, locale as Locale) }}</h1>
         <v-chip v-if="date !== today" color="warning" size="small">{{ $t('dayForm.notToday') }}</v-chip>
       </div>
       <v-btn v-if="day" variant="text" color="primary" :prepend-icon="mdiHistory" @click="history = {}">{{ $t('history.open') }}</v-btn>
@@ -107,7 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     <LoadError v-if="error" :text="error" :busy="loading" @retry="form.load" />
     <LoadingState v-else-if="!day" />
     <template v-else>
-      <p v-if="day.updated_at && day.updated_by" class="mb-4">
+      <p v-if="day.updated_at && day.updated_by" class="text-body-medium text-medium-emphasis" :class="mobile ? 'mb-2' : 'mb-4'">
         {{ $t('dayForm.changedBy', { name: day.updated_by, time: formatTime(day.updated_at, locale as Locale) }) }}
       </p>
       <v-row density="comfortable" class="mb-2">
@@ -117,7 +117,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
             variant="outlined" density="comfortable" hide-details clearable @click:clear="query = ''"
           />
         </v-col>
-        <v-col cols="12" md="4"><v-switch v-model="onlyFilled" :label="$t('dayForm.onlyFilled')" color="primary" hide-details /></v-col>
+        <v-col cols="12" md="4"><v-switch v-model="onlyFilled" :label="$t('dayForm.onlyFilled')" color="primary" :density="mobile ? 'compact' : 'default'" hide-details /></v-col>
       </v-row>
 
       <v-empty-state v-if="sections.length === 0" :icon="mdiMagnify" :title="$t('dayForm.nothing')" :text="$t('dayForm.askAdmin')" />

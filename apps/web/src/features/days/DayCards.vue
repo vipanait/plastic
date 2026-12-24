@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiDotsHorizontal } from '@mdi/js'
+import { ref } from 'vue'
 import { useQuantity } from '../../shared/numbers.ts'
 import EntryNotes from './EntryNotes.vue'
 import QuantityField from './QuantityField.vue'
@@ -9,6 +9,8 @@ defineProps<{ rows: Row[]; sizesL: string; busy: boolean }>()
 defineEmits<{ edit: [id: string, change: Partial<Draft>]; details: [id: string] }>()
 const format = useQuantity()
 const columns = ['in', 'out'] as const
+/** Поле, где набирали последним. Кнопки остаются под ним и после ухода: иначе строки сдвинулись бы под пальцем. */
+const active = ref('')
 </script>
 
 <template>
@@ -21,16 +23,15 @@ const columns = ['in', 'out'] as const
             {{ $t('dayForm.opening') }} {{ format(row.product.opening) }} → {{ $t('dayForm.closing') }} {{ row.closing === null ? '—' : format(row.closing) }}
           </div>
         </div>
-        <v-btn :icon="mdiDotsHorizontal" variant="text" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)" />
+        <v-btn variant="text" color="primary" class="px-2" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)">{{ $t('dayForm.details') }}</v-btn>
       </div>
-      <!-- У размеров по кнопке с каждой стороны, поэтому колонки идут друг под другом. -->
       <v-row density="compact" class="mt-1">
-        <v-col v-for="column in columns" :key="column" :cols="row.product.kind === 'lem' ? 12 : 6">
+        <v-col v-for="column in columns" :key="column" cols="6">
           <QuantityField
             :model-value="row.draft[column]" :title="$t(`dayForm.${column}`)" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`"
-            :wrong="row.wrong[column]" :busy="busy" :steps="row.product.kind === 'lem'"
+            :wrong="row.wrong[column]" :busy="busy" :column="column" :steps="row.product.kind === 'lem' && active === `${row.product.id}:${column}`"
             :warnings="row.warnings.filter((warning) => warning.column === column).map((warning) => $t(`warning.${warning.code}`))"
-            @update:model-value="$emit('edit', row.product.id, { [column]: $event })"
+            @update:model-value="$emit('edit', row.product.id, { [column]: $event })" @focus="active = `${row.product.id}:${column}`"
           />
         </v-col>
       </v-row>

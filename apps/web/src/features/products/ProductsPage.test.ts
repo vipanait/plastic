@@ -115,7 +115,7 @@ it('новый размер: код виден до отправки, уходя
 it.each(['en', 'id'] as const)('готовая продукция: нужна линия, вес «5,35» уходит как 5.35 (%s)', async (locale) => {
   const words = {
     en: { add: 'Add', section: 'Section', name: 'Name', line: 'Processing line', needLine: 'Choose a line', packs: 'Packs', weight: 'Kilograms in one pack' },
-    id: { add: 'Tambah', section: 'Bagian', name: 'Nama', line: 'Jalur pengolahan', needLine: 'Pilih jalur', packs: 'Kemasan', weight: 'Kilogram per kemasan' },
+    id: { add: 'Tambah', section: 'Bagian', name: 'Nama', line: 'Lini pengolahan', needLine: 'Pilih lini', packs: 'Kemasan', weight: 'Kilogram per kemasan' },
   }[locale]
   const site = await open({ locale, api: { [POST]: () => json(product('WARNA 6', { kind: 'finished' }), 201) } })
   await click(button(words.add))

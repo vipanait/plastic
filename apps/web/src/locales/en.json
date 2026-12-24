@@ -12,8 +12,9 @@
     "back": "Back to the list",
     "products": "Products",
     "mainMenu": "Main menu",
-    "days": "Days",
-    "report": "Report"
+    "days": "Daily data",
+    "report": "Report",
+    "account": "Account"
   },
   "users": {
     "addLong": "Add user",
@@ -202,7 +203,8 @@
     "continue": "Continue",
     "last": "Last 7 days",
     "other": "Another day",
-    "askAdmin": "For an older day, ask an administrator."
+    "askAdmin": "For an older day, ask an administrator.",
+    "filled": "Mesin Lem: {lem} · Jenis Barang: {jenis}"
   },
   "dayStatus": {
     "full": "Filled",

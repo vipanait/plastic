@@ -223,6 +223,6 @@ it('история показывает пересчёты вместе с пр�
 
 it('меню администратора ведёт с отчёта на дни', async () => {
   const site = await open({ api: { 'GET /v1/me': () => json(dewi) } })
-  await click(button('Days'))
+  await click(button('Daily data'))
   expect(site.path()).toBe('/days')
 })

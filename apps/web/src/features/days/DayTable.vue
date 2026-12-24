@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { mdiDotsHorizontal } from '@mdi/js'
 import { useQuantity } from '../../shared/numbers.ts'
 import EntryNotes from './EntryNotes.vue'
 import QuantityField from './QuantityField.vue'
@@ -34,7 +33,7 @@ const line = { minHeight: '40px' }
         <td class="py-2"><div class="d-flex align-center justify-end" :style="line">{{ format(row.product.opening) }}</div></td>
         <td v-for="column in columns" :key="column" class="py-2">
           <QuantityField
-            :model-value="row.draft[column]" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`" :wrong="row.wrong[column]" :busy="busy"
+            :model-value="row.draft[column]" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`" :wrong="row.wrong[column]" :busy="busy" :column="column"
             :warnings="row.warnings.filter((warning) => warning.column === column).map((warning) => $t(`warning.${warning.code}`))"
             @update:model-value="$emit('edit', row.product.id, { [column]: $event })"
           />
@@ -43,7 +42,7 @@ const line = { minHeight: '40px' }
           <div class="d-flex align-center justify-end" :style="line">{{ row.closing === null ? '—' : format(row.closing) }}</div>
         </td>
         <td class="text-end py-2">
-          <v-btn :icon="mdiDotsHorizontal" variant="text" density="comfortable" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)" />
+          <v-btn variant="text" color="primary" class="px-2" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)">{{ $t('dayForm.details') }}</v-btn>
         </td>
       </tr>
     </tbody>

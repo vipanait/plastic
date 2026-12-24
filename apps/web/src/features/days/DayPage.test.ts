@@ -23,7 +23,7 @@ const sent = (site: Site) => site.calls.filter((call) => call.method === 'PATCH'
 it.each([1280, 390])('вносим приход и расход, остаток меняется, день сохраняется (ширина %i)', async (width) => {
   const biji = item('BIJI', { opening: '10' })
   const site = await open([biji], { width, api: { [PATCH]: () => json(day([{ ...biji, entry: entry({ in: '1500', out: '36.3' }) }], { updated_at: '2026-03-10T07:20:00.000Z', updated_by: 'Budi Santoso' })) } })
-  expect(text()).toContain('Tuesday, March 10, 2026')
+  expect(text()).toContain(width === 390 ? 'Tue, Mar 10' : 'Tuesday, March 10, 2026')
   expect(button('Save').disabled).toBe(true)
   await type(field('BIJI: In'), '1.500')
   await type(field('BIJI: Out'), '36,3')
@@ -58,8 +58,12 @@ it.each([1280, 390])('размеры: видны внесённые, остал�
   expect(row('8X15')).toBeTruthy()
 })
 
-it('на телефоне у размеров кнопки −25 и +25, ниже нуля не уходят', async () => {
+it('на телефоне у размеров кнопки −25 и +25 под последним полем, ниже нуля не уходят', async () => {
   await open([size('10X20', { entry: entry({ in: '30' }) })], { width: 390 })
+  expect(document.querySelector('[aria-label="10X20: In +25"]')).toBeNull()
+  field('10X20: In').dispatchEvent(new Event('focus'))
+  await blur(field('10X20: In'))
+  expect(document.querySelector('[aria-label="10X20: Out +25"]')).toBeNull()
   await click(button('10X20: In +25'))
   expect(field('10X20: In').value).toBe('55')
   for (let i = 0; i < 3; i++) await click(button('10X20: In −25'))

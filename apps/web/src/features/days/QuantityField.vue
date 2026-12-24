@@ -1,11 +1,17 @@
 <script setup lang="ts">
+import { mdiTrayArrowDown, mdiTrayArrowUp } from '@mdi/js'
 import { parseQuantity } from '@plastic/domain'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { useQuantity } from '../../shared/numbers.ts'
 
-const props = defineProps<{ label: string; title?: string; hint?: string; wrong?: boolean | undefined; warnings?: string[]; busy?: boolean; steps?: boolean }>()
+const props = defineProps<{ label: string; title?: string; hint?: string; wrong?: boolean | undefined; warnings?: string[]; busy?: boolean
+  /** Кнопки −25 и +25 под полем. */
+  steps?: boolean
+  /** Приход или расход: значок в поле не даёт их перепутать. */
+  column?: 'in' | 'out' }>()
+const emit = defineEmits<{ focus: [] }>()
 const text = defineModel<string>({ required: true })
 const { t } = useI18n()
 const { mobile } = useDisplay()
@@ -26,18 +32,26 @@ function settle() {
 }
 const step = (by: number) => { text.value = show(String(Math.max(0, Math.round((Number(value.value ?? 0) + by) * 100) / 100))) }
 const messages = computed(() => props.warnings ?? [])
-const select = (event: FocusEvent) => (event.target as HTMLInputElement).select()
+const icons = { in: mdiTrayArrowDown, out: mdiTrayArrowUp }
+function focused(event: FocusEvent) {
+  (event.target as HTMLInputElement).select()
+  emit('focus')
+}
 </script>
 
 <template>
-  <div class="d-flex align-start ga-2">
-    <v-btn v-if="steps" variant="tonal" min-width="56" height="48" class="px-0" :disabled="busy" :aria-label="t('dayForm.minus', { column: label })" @click="step(-STEP)">−{{ STEP }}</v-btn>
+  <div>
     <v-text-field
       v-model="text" type="text" inputmode="decimal" autocomplete="off" variant="outlined" :density="mobile ? 'comfortable' : 'compact'" hide-details="auto" placeholder="0"
-      :label="title" :aria-label="label" :hint="hint" :persistent-hint="Boolean(hint)" :disabled="busy" :error-messages="wrong ? t('error.INVALID_QUANTITY') : []" :messages="messages"
+      :prepend-inner-icon="column && icons[column]" :label="title" :aria-label="label" :hint="hint" :persistent-hint="Boolean(hint)" :disabled="busy"
+      :error-messages="wrong ? t('error.INVALID_QUANTITY') : []" :messages="messages"
       :base-color="messages.length > 0 ? 'warning' : undefined" :color="messages.length > 0 ? 'warning' : undefined"
-      @blur="settle" @focus="select"
+      @blur="settle" @focus="focused"
     />
-    <v-btn v-if="steps" variant="tonal" min-width="56" height="48" class="px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>
+    <!-- Нажатие не забирает фокус: клавиатура телефона не прыгает. -->
+    <div v-if="steps" class="d-flex ga-2 mt-2" @mousedown.prevent>
+      <v-btn variant="tonal" min-width="0" class="flex-grow-1 px-0" :disabled="busy" :aria-label="t('dayForm.minus', { column: label })" @click="step(-STEP)">−{{ STEP }}</v-btn>
+      <v-btn variant="tonal" min-width="0" class="flex-grow-1 px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>
+    </div>
   </div>
 </template>
