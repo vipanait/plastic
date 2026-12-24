@@ -30,7 +30,7 @@ async function retry() {
     <AppShell v-else-if="me"><RouterView :key="route.path" /></AppShell>
     <v-main v-else><LoadingState /></v-main>
     <v-snackbar :model-value="notice.current.value !== null" @update:model-value="notice.close">
-      {{ notice.current.value && $t(notice.current.value.key) }}
+      {{ notice.current.value && $t(notice.current.value.key, notice.current.value.values) }}
     </v-snackbar>
   </v-app>
 </template>

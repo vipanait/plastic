@@ -238,7 +238,8 @@
     "outOtherHint": "Part of Out: not a sale and not production",
     "reason": "Reason",
     "done": "Done",
-    "notToday": "Not today"
+    "notToday": "Not today",
+    "hiddenItem": "Hidden items: {names}. Put the previous numbers back, or ask an administrator to show the items again."
   },
   "outReason": {
     "longsong": "Longsong",

@@ -28,10 +28,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Срок приходит в миллисекундах. У бессрочного токена его нет.
+      # Срок приходит в миллисекундах. У бессрочного токена его нет. Отозванный токен Vercel не примет, и curl остановит шаг.
       - run: |
-          expires=$(curl --silent --show-error --fail --max-time 20 --header "Authorization: Bearer $VERCEL_TOKEN" \
-            https://api.vercel.com/v5/user/tokens/current | jq '.token.expiresAt // empty')
+          answer=$(curl --silent --show-error --fail --retry 3 --retry-delay 20 --max-time 20 --header "Authorization: Bearer $VERCEL_TOKEN" \
+            https://api.vercel.com/v5/user/tokens/current)
+          expires=$(jq 'if .token then .token.expiresAt // empty else error("нет данных о токене") end' <<< "$answer")
           if [ -z "$expires" ]; then echo "У токена нет срока"; exit 0; fi
           days=$(( (expires / 1000 - $(date +%s)) / 86400 ))
           echo "Токен VERCEL_TOKEN действует ещё дней: $days"

@@ -4,8 +4,8 @@ import { errorKey } from './error-key.ts'
 
 /** Короткое сообщение внизу экрана. Хранит ключ перевода, поэтому меняет язык вместе с сайтом. */
 export function createNotice() {
-  const current = ref<{ key: string } | null>(null)
-  const show = (key: string) => { current.value = { key } }
+  const current = ref<{ key: string; values: Record<string, string> } | null>(null)
+  const show = (key: string, values: Record<string, string> = {}) => { current.value = { key, values } }
   return {
     current: readonly(current),
     show,
