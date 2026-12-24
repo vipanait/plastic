@@ -11,7 +11,7 @@ const props = defineProps<{ label: string; title?: string; hint?: string; wrong?
   steps?: boolean
   /** Приход или расход: значок в поле не даёт их перепутать. */
   column?: 'in' | 'out' }>()
-const emit = defineEmits<{ focus: [] }>()
+const emit = defineEmits<{ focus: [event: FocusEvent] }>()
 const text = defineModel<string>({ required: true })
 const { t } = useI18n()
 const { mobile } = useDisplay()
@@ -35,7 +35,7 @@ const messages = computed(() => props.warnings ?? [])
 const icons = { in: mdiTrayArrowDown, out: mdiTrayArrowUp }
 function focused(event: FocusEvent) {
   (event.target as HTMLInputElement).select()
-  emit('focus')
+  emit('focus', event)
 }
 </script>
 

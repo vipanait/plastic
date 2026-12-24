@@ -62,6 +62,10 @@ it('на телефоне у размеров кнопки −25 и +25 под �
   await open([size('10X20', { entry: entry({ in: '30' }) })], { width: 390 })
   expect(document.querySelector('[aria-label="10X20: In +25"]')).toBeNull()
   field('10X20: In').dispatchEvent(new Event('focus'))
+  await flushPromises()
+  // Пока касание не закончилось, кнопок ещё нет: иначе строки сдвинулись бы под пальцем.
+  expect(document.querySelector('[aria-label="10X20: In +25"]')).toBeNull()
+  await new Promise(requestAnimationFrame)
   await blur(field('10X20: In'))
   expect(document.querySelector('[aria-label="10X20: Out +25"]')).toBeNull()
   await click(button('10X20: In +25'))
