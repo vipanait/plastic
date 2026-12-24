@@ -22,6 +22,8 @@ export const dayPeriodSchema = z
 export const workDaySchema = z.object({
   date: z.iso.date(),
   status: dayStatusSchema,
+  /** Сколько позиций внесено в каждой части. Автоматический приход PP PACK не считается. */
+  filled: z.object({ lem: z.int().nonnegative(), jenis: z.int().nonnegative() }),
   updated_at: z.iso.datetime(),
   /** Имя. Пусто — день перенесён из Excel. */
   updated_by: z.string().nullable(),

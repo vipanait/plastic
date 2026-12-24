@@ -24,7 +24,7 @@ it.each([1280, 390])('сегодня отдельно, ниже шесть пр�
   expect(text()).toContain('Tuesday, March 10, 2026')
   expect(button('Fill in')).toBeTruthy()
   expect(rows()).toHaveLength(6)
-  expect(rows()[0]).toMatch(/Monday, March 9, 2026.*Budi Santoso.*Partly filled/)
+  expect(rows()[0]).toMatch(/Monday, March 9, 2026.*Mesin Lem: 3 · Jenis Barang: 0.*Budi Santoso.*Partly filled/)
   expect(rows()[1]).toMatch(/Sunday, March 8, 2026.*Empty/)
   expect(rows()[2]).toMatch(/Saturday, March 7, 2026.*Filled/)
   expect(rows()[5]).toContain('Wednesday, March 4, 2026')

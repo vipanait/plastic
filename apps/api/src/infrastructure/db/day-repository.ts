@@ -20,15 +20,18 @@ export function createDayRepository(tx: Tx): DayRepository {
       const parts = await tx
         .select({
           date: dayEntries.workDate,
-          lem: sql<boolean>`bool_or(${products.kind} = 'lem')`,
-          jenis: sql<boolean>`bool_or(${products.kind} <> 'lem' and (${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto}))`,
+          lem: sql<number>`(count(*) filter (where ${products.kind} = 'lem'))::int`,
+          jenis: sql<number>`(count(*) filter (where ${products.kind} <> 'lem' and (${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto})))::int`,
         })
         .from(dayEntries)
         .innerJoin(products, eq(products.id, dayEntries.productId))
         .where(and(gte(dayEntries.workDate, from), lte(dayEntries.workDate, to), filled))
         .groupBy(dayEntries.workDate)
       const byDate = new Map(parts.map((part) => [part.date, part]))
-      return days.map((day) => ({ ...day, status: dayStatus(byDate.get(day.date) ?? { lem: false, jenis: false }) }))
+      return days.map((day) => {
+        const { lem, jenis } = byDate.get(day.date) ?? { lem: 0, jenis: 0 }
+        return { ...day, status: dayStatus({ lem: lem > 0, jenis: jenis > 0 }), filled: { lem, jenis } }
+      })
     },
 
     async info(date) {

@@ -4,6 +4,12 @@ import type { Locale } from '@plastic/contracts'
 export const formatDay = (date: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(date))
 
+/** Для узкого экрана: «Kam, 24 Des». Год виден, только если он не нынешний. */
+export const formatDayBrief = (date: string, locale: Locale, today: string): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', {
+    weekday: 'short', day: 'numeric', month: 'short', ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }), timeZone: 'UTC',
+  }).format(new Date(date))
+
 /** Короткая запись дня: «2 Mar 2026». */
 export const formatShortDay = (date: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))

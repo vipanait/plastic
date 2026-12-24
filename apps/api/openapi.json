@@ -1827,6 +1827,23 @@
                               "empty"
                             ]
                           },
+                          "filled": {
+                            "type": "object",
+                            "properties": {
+                              "lem": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "jenis": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "lem",
+                              "jenis"
+                            ]
+                          },
                           "updated_at": {
                             "type": "string",
                             "format": "date-time"
@@ -1841,6 +1858,7 @@
                         "required": [
                           "date",
                           "status",
+                          "filled",
                           "updated_at",
                           "updated_by"
                         ]

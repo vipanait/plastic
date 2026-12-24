@@ -20,7 +20,7 @@ const failed = { default: json(errorSchema, 'Ошибка') }
 
 const toList = ({ today, firstOpen, days }: DayListDto): DayList => ({
   today, first_open: firstOpen,
-  days: days.map((day) => ({ date: day.date, status: day.status, updated_at: day.updatedAt.toISOString(), updated_by: day.updatedBy })),
+  days: days.map((day) => ({ date: day.date, status: day.status, filled: day.filled, updated_at: day.updatedAt.toISOString(), updated_by: day.updatedBy })),
 })
 
 const toProduct = ({ product, sizeCode, stock, entry, usual }: DayDto['products'][number]): DayProduct => {

@@ -6,6 +6,9 @@ export interface WorkDayInfo {
   updatedBy: string | null
 }
 
+/** День в списке. filled — сколько позиций внесено в каждой части. */
+export interface ListedDay extends WorkDayInfo { date: string; status: DayStatus; filled: { lem: number; jenis: number } }
+
 export interface DayProduct {
   product: Product
   stock: StockLine
@@ -37,7 +40,7 @@ export interface DayRecord {
 
 export interface DayRepository {
   /** Дни с записями, от новых к старым. */
-  list(from: string, to: string): Promise<(WorkDayInfo & { date: string; status: DayStatus })[]>
+  list(from: string, to: string): Promise<ListedDay[]>
   info(date: string): Promise<WorkDayInfo | null>
   /** Без списка: активные позиции и скрытые с записью за день. Порядок любой. */
   read(date: string, productIds?: string[]): Promise<DayProduct[]>

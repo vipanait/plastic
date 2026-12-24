@@ -41,7 +41,7 @@ describe('список дней', () => {
       status: 200,
       body: {
         today: TODAY, first_open: '2026-03-04',
-        days: [{ date: '2026-03-04', status: 'partial', updated_at: expect.stringMatching(/^2\d{3}-.*Z$/), updated_by: 'Dewi' }],
+        days: [{ date: '2026-03-04', status: 'partial', filled: { lem: 0, jenis: 1 }, updated_at: expect.stringMatching(/^2\d{3}-.*Z$/), updated_by: 'Dewi' }],
       },
     })
     expect((await get('/v1/days', boss)).body.first_open).toBeNull()
@@ -62,6 +62,7 @@ describe('список дней', () => {
     expect(body.days.map((day: any) => [day.date, day.status])).toEqual([
       ['2026-03-08', 'empty'], ['2026-03-07', 'full'], ['2026-03-06', 'full'], ['2026-03-05', 'partial'],
     ])
+    expect(body.days.map((day: any) => day.filled)).toEqual([{ lem: 0, jenis: 0 }, { lem: 1, jenis: 1 }, { lem: 1, jenis: 1 }, { lem: 1, jenis: 0 }])
   })
 
   it('работник не видит дни старше семи, администратор видит', async () => {

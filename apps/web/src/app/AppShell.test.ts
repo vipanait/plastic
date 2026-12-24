@@ -10,7 +10,7 @@ const hidden = (element: Element | null) => element === null || element.closest(
 
 it('меню администратора', async () => {
   await openSite({ api: as({ ...dewi, locale: 'id' }) })
-  expect(menuItems()).toEqual(['Laporan', 'Hari', 'Barang', 'Pengguna'])
+  expect(menuItems()).toEqual(['Laporan', 'Isi data harian', 'Barang', 'Pengguna'])
   expect(hidden(menu())).toBe(false)
   expect(text()).toContain('TSA')
   expect(text()).not.toContain('Catatan Produksi')
@@ -19,7 +19,8 @@ it('меню администратора', async () => {
 it.each([1280, 390])('у работника на ширине %i навигации нет, но есть язык и выход', async (width) => {
   const site = await openSite({ width, api: as(budi) })
   expect(menu()).toBeNull()
-  expect(text()).toContain(width === 390 ? 'Days' : 'TSA')
+  expect(text()).toContain(width === 390 ? 'Daily data' : 'TSA')
+  if (width === 390) await click(button('Account'))
   expect(button('ID').getAttribute('aria-pressed')).toBe('false')
   await click(button('Sign out'))
   expect(site.auth.signOut).toHaveBeenCalledTimes(1)
@@ -49,12 +50,12 @@ it('на телефоне меню закрывается крестиком и 
   await click(button('Close menu'))
   expect(hidden(menu())).toBe(true)
   await click(button('Menu'))
-  await click(button('Days'))
+  await click(button('Daily data'))
   expect(hidden(menu())).toBe(true)
 })
 
 it('текущая страница отмечена в меню', async () => {
   await openSite({ path: '/users', api: as(dewi) })
   expect(button('Users').getAttribute('aria-current')).toBe('page')
-  expect(button('Days').getAttribute('aria-current')).toBeNull()
+  expect(button('Daily data').getAttribute('aria-current')).toBeNull()
 })

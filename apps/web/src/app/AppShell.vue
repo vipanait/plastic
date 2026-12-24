@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Role } from '@plastic/contracts'
-import { mdiAccountMultipleOutline, mdiCalendarEdit, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
+import { mdiAccountCircleOutline, mdiAccountMultipleOutline, mdiCalendarEdit, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -37,7 +37,17 @@ const closeOnPhone = () => { if (mobile.value) drawer.value = false }
         <PersonAvatar :name="me?.full_name ?? ''" class="ml-4 mr-2" />
         <span class="text-truncate">{{ me?.full_name }}</span>
       </template>
-      <v-btn v-if="!mobile || !hasMenu" :icon="mdiLogout" :aria-label="$t('nav.signOut')" @click="signOut" />
+      <v-btn v-if="!mobile" :icon="mdiLogout" :aria-label="$t('nav.signOut')" @click="signOut" />
+      <v-menu v-else-if="!hasMenu" :close-on-content-click="false">
+        <template #activator="{ props: menu }">
+          <v-btn v-bind="menu" :icon="mdiAccountCircleOutline" :aria-label="$t('nav.account')" />
+        </template>
+        <v-list>
+          <v-list-item :title="me?.full_name" />
+          <v-list-item><LanguageSwitch /></v-list-item>
+          <v-list-item><v-btn block variant="tonal" :prepend-icon="mdiLogout" @click="signOut">{{ $t('nav.signOut') }}</v-btn></v-list-item>
+        </v-list>
+      </v-menu>
     </template>
   </v-app-bar>
 
@@ -63,7 +73,6 @@ const closeOnPhone = () => { if (mobile.value) drawer.value = false }
   </v-navigation-drawer>
 
   <v-main>
-    <v-container v-if="mobile && !hasMenu" class="d-flex justify-end pb-0"><LanguageSwitch /></v-container>
     <slot />
   </v-main>
 </template>

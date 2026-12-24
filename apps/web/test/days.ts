@@ -3,7 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 
 export const TODAY = '2026-03-10'
 export const listed = (date: string, status: WorkDay['status'], updated_by: string | null = 'Budi Santoso'): WorkDay =>
-  ({ date, status, updated_at: '2026-03-10T07:20:00.000Z', updated_by })
+  ({ date, status, filled: { lem: status === 'empty' ? 0 : 3, jenis: status === 'full' ? 2 : 0 }, updated_at: '2026-03-10T07:20:00.000Z', updated_by })
 
 let next = 1
 export const usual = { in_max: '0', in_count: 0, out_max: '0', out_count: 0, entries: 0, in_filled: 0, out_filled: 0 }
