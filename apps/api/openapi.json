@@ -4561,6 +4561,197 @@
                         ]
                       }
                     },
+                    "charts": {
+                      "type": "object",
+                      "properties": {
+                        "step": {
+                          "type": "string",
+                          "enum": [
+                            "day",
+                            "week",
+                            "month"
+                          ]
+                        },
+                        "parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "to": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "finished": {
+                                "type": "object",
+                                "properties": {
+                                  "produced": {
+                                    "type": "string"
+                                  },
+                                  "sold": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "produced",
+                                  "sold"
+                                ]
+                              },
+                              "lem": {
+                                "type": "object",
+                                "properties": {
+                                  "produced": {
+                                    "type": "string"
+                                  },
+                                  "sold": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "produced",
+                                  "sold"
+                                ]
+                              },
+                              "losses": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "line": {
+                                      "type": "string",
+                                      "enum": [
+                                        "flexible",
+                                        "warna",
+                                        "pop_ice"
+                                      ]
+                                    },
+                                    "percent": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "line",
+                                    "percent"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "to",
+                              "finished",
+                              "lem",
+                              "losses"
+                            ]
+                          }
+                        },
+                        "summary": {
+                          "type": "object",
+                          "properties": {
+                            "finished": {
+                              "type": "object",
+                              "properties": {
+                                "produced": {
+                                  "type": "string"
+                                },
+                                "sold": {
+                                  "type": "string"
+                                },
+                                "closing": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "produced",
+                                "sold",
+                                "closing"
+                              ]
+                            },
+                            "lem": {
+                              "type": "object",
+                              "properties": {
+                                "produced": {
+                                  "type": "string"
+                                },
+                                "sold": {
+                                  "type": "string"
+                                },
+                                "closing": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "produced",
+                                "sold",
+                                "closing"
+                              ]
+                            },
+                            "loss": {
+                              "type": "object",
+                              "properties": {
+                                "kg": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kg",
+                                "percent"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "finished",
+                            "lem",
+                            "loss"
+                          ]
+                        },
+                        "stock": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "closing": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "name",
+                              "closing",
+                              "days"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "step",
+                        "parts",
+                        "summary",
+                        "stock"
+                      ]
+                    },
                     "counts": {
                       "type": "array",
                       "items": {
@@ -4617,6 +4808,7 @@
                     "processing",
                     "lem",
                     "size_codes",
+                    "charts",
                     "counts"
                   ]
                 }

@@ -105,6 +105,25 @@ describe('итоги', () => {
     expect(report.products.map((row: any) => row.name)).toEqual(['9X20 L', '10X20', 'BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
     expect(report.counts).toEqual([{ product_id: ids.biji, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' }])
   })
+  it('главные числа и ряды графиков', async () => {
+    const { charts } = await read('/v1/reports/totals?from=2026-03-01&to=2026-03-10')
+    expect(charts.summary).toEqual({
+      finished: { produced: '30', sold: '10', closing: '20' }, lem: { produced: '25.5', sold: '20', closing: '45.5' }, loss: { kg: '10', percent: '25' },
+    })
+    expect(charts.step).toBe('day')
+    expect(charts.parts).toHaveLength(10)
+    expect(charts.parts[1]).toEqual({
+      from: '2026-03-02', to: '2026-03-02', finished: { produced: '30', sold: '10' }, lem: { produced: '25.5', sold: '20' }, losses: [{ line: 'flexible', percent: '25' }],
+    })
+  })
+  it('запас сырья: расход за 30 дней до конца периода, даже если сам период короче', async () => {
+    const stock = async (to: string) => (await read(`/v1/reports/totals?from=${to}&to=${to}`)).charts.stock
+    // 36 кг за 30 дней: 28 + 8, без переплавки. Расход 5 февраля старше 30 дней.
+    expect(await stock('2026-03-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', closing: '107', days: 89 }])
+    expect(await stock('2026-02-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', closing: '130', days: 390 }])
+    await admin`update app.products set status = 'hidden' where id = ${ids.biji}`
+    expect(await stock('2026-03-10')).toEqual([])
+  })
   it('начальный остаток есть в списке пересчётов, но без разницы', async () => {
     const { counts } = await read('/v1/reports/totals?from=2026-01-01&to=2026-01-31')
     expect(counts.map((row: any) => [row.qty, row.expected, row.difference])).toEqual([['50', null, null], ['100', null, null]])
