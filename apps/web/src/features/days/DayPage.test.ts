@@ -144,6 +144,16 @@ it('не хватает остатка: работнику названы поз
   expect([...dialog()!.querySelectorAll('button')].map((found) => found.textContent!.trim())).toEqual(['Fix'])
 })
 
+it('позицию успели скрыть: названа она, набранное остаётся', async () => {
+  const [biji, roll] = [item('BIJI'), item('ROLL')]
+  await open([biji, roll], { api: { [PATCH]: () => rejected('PRODUCT_HIDDEN', [{ product_id: roll.id, code: 'PRODUCT_HIDDEN' }]) } })
+  await type(field('BIJI: In'), '4')
+  await type(field('ROLL: In'), '5')
+  await click(button('Save'))
+  expect(text()).toContain('Hidden items: ROLL. Put the previous numbers back')
+  expect(field('ROLL: In').value).toBe('5')
+})
+
 it('оба изменили одно число: видно чужое, выбор сохраняется', async () => {
   const biji = item('BIJI', { entry: entry({ in: '1' }) })
   const site = await open([biji], { api: { [PATCH]: () => rejected('VERSION_CONFLICT', [{ product_id: biji.id, code: 'VERSION_CONFLICT' }]) } })

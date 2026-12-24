@@ -8,6 +8,6 @@ const app = createApp({
   listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused, saveDay: unused, dayHistory: unused,
   getStockCount: unused, addStockCount: unused, changeStockCount: unused,
   getDayReport: unused, getTotals: unused, getReportDays: unused,
-  log: () => {},
+  pingDb: unused, log: () => {},
 })
 await writeFile(new URL('../openapi.json', import.meta.url), `${JSON.stringify(openApiDocument(app), null, 2)}\n`)

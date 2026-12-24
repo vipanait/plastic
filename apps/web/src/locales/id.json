@@ -238,7 +238,8 @@
     "outOtherHint": "Bagian dari Keluar: bukan penjualan atau produksi",
     "reason": "Alasan",
     "done": "Selesai",
-    "notToday": "Bukan hari ini"
+    "notToday": "Bukan hari ini",
+    "hiddenItem": "Barang ini disembunyikan: {names}. Kembalikan angka sebelumnya atau minta administrator menampilkan barang ini."
   },
   "outReason": {
     "longsong": "Longsong",

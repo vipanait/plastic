@@ -85,14 +85,21 @@ describe('запись', () => {
     expect(await stored(b)).toHaveLength(0)
   })
 
-  it('неизвестная и скрытая без записи — позиции нет; скрытую с записью править можно', async () => {
+  it('неизвестная и скрытая без записи — позиции нет', async () => {
     const hidden = await insertProduct({ status: 'hidden' })
     const unknown = randomUUID()
     const result = await save([entry(hidden, { in: '1' }), entry(unknown, { in: '1' })])
     expect(result).toMatchObject({ status: 404, body: { error: { code: 'PRODUCT_NOT_FOUND' } } })
     expect(result.body.error.items.map((item: any) => item.product_id).sort()).toEqual([hidden, unknown].sort())
-    await insertEntry({ product_id: hidden, work_date: DAY, qty_in: 3 })
-    expect((await save([entry(hidden, { version: 1, in: '4' })])).status).toBe(200)
+  })
+
+  it('у скрытой с записью правка не может изменить остаток', async () => {
+    const hidden = await insertProduct({ status: 'hidden' })
+    await insertEntry({ product_id: hidden, work_date: DAY, qty_in: 3, qty_out: 3 })
+    expect(await save([entry(hidden, { version: 1, in: '4', out: '3' })], { user: boss }))
+      .toEqual(rejected(409, 'PRODUCT_HIDDEN', [{ product_id: hidden, code: 'PRODUCT_HIDDEN' }]))
+    expect((await stored(hidden))[0]).toMatchObject({ qty_in: 3, version: 1 })
+    expect((await save([entry(hidden, { version: 1, in: '4', out: '4' })])).status).toBe(200)
   })
 
   it('все неверные позиции названы сразу', async () => {

@@ -86,15 +86,13 @@ email сотрудников и файлы Excel фабрики.
 
 ## Шаг 4. Vercel
 
-1. Зарегистрируйтесь на [vercel.com](https://vercel.com) личным аккаунтом, тариф **Hobby**.
-2. В настройках аккаунта найдите разрешение использовать ваши данные для обучения моделей и отключите его. По
-   [условиям, раздел 3](https://vercel.com/legal/terms), на бесплатном тарифе оно действует по умолчанию. Если
-   переключателя на Hobby нет, напишите мне: решим до загрузки кода.
+1. Зарегистрируйтесь на [vercel.com](https://vercel.com) личным аккаунтом, тариф **Pro**: бесплатный Hobby не разрешает
+   коммерческое использование.
+2. В настройках аккаунта найдите разрешение использовать ваши данные для обучения моделей и проверьте, что оно выключено.
 3. Проекты пока не создавайте и репозиторий не подключайте. Это делается в части 2: код публикует GitHub Actions, а не
    сам Vercel.
 
-**Сделано 22.12.2026:** проекты созданы в личной команде владельца на платном тарифе **Pro**. Ограничения Hobby на
-коммерческое использование к нам не относятся.
+**Сделано 22.12.2026:** проекты созданы в личной команде владельца на тарифе **Pro**, называются `tsa-api` и `tsa`.
 
 ## Что прислать после части 1
 
@@ -118,14 +116,14 @@ email сотрудников и файлы Excel фабрики.
    pnpm dlx vercel@69.6.0 login
    ```
 
-2. Создайте проект для API. На вопросы отвечайте так: проект новый, имя `plastic-api`, папка `./`, настройки не менять,
+2. Создайте проект для API. На вопросы отвечайте так: проект новый, имя `tsa-api`, папка `./`, настройки не менять,
    репозиторий не подключать:
 
    ```bash
    pnpm dlx vercel@69.6.0 link --cwd apps/api
    ```
 
-3. Так же создайте проект для сайта, имя `plastic`:
+3. Так же создайте проект для сайта, имя `tsa`:
 
    ```bash
    pnpm dlx vercel@69.6.0 link --cwd apps/web
@@ -136,13 +134,13 @@ email сотрудников и файлы Excel фабрики.
 
    | Проект | Переменная | Значение |
    |---|---|---|
-   | `plastic-api` | `SUPABASE_URL` | Project URL |
-   | `plastic-api` | `SUPABASE_PUBLISHABLE_KEY` | publishable key |
-   | `plastic-api` | `DATABASE_URL` | строка из шага 6, отметьте её как **Sensitive** |
-   | `plastic` | `VITE_SUPABASE_URL` | Project URL |
-   | `plastic` | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key |
+   | `tsa-api` | `SUPABASE_URL` | Project URL |
+   | `tsa-api` | `SUPABASE_PUBLISHABLE_KEY` | publishable key |
+   | `tsa-api` | `DATABASE_URL` | строка из шага 6, отметьте её как **Sensitive** |
+   | `tsa` | `VITE_SUPABASE_URL` | Project URL |
+   | `tsa` | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key |
 
-   Часовой пояс фабрики по умолчанию `Asia/Jakarta`. Если фабрика в другом поясе, добавьте в `plastic-api` переменную
+   Часовой пояс фабрики по умолчанию `Asia/Jakarta`. Если фабрика в другом поясе, добавьте в `tsa-api` переменную
    `FACTORY_TIME_ZONE`, например `Asia/Makassar`: по ней определяется, какой день сегодня.
 
 **Сделано 22.12.2026**, кроме `DATABASE_URL`. Сайт: `https://tsa-app.vercel.app`, API: `https://tsa-api.vercel.app`.
@@ -198,6 +196,10 @@ alter role plastic_api password 'ПАРОЛЬ_ИЗ_ШАГА_6';
 ветка по умолчанию, список исключений пустой. Включите **Restrict deletions**, **Block force pushes**, **Require a pull
 request before merging** (одобрений 0: свой pull request одобрить нельзя) и **Require status checks to pass** с
 проверками `unit` и `db`. В приватном репозитории правило действует только на платном тарифе GitHub.
+
+За сайтом следит запуск `watch` на вкладке **Actions**: каждый час спрашивает API и базу, по понедельникам смотрит срок
+`VERCEL_TOKEN`. Если что-то не так или до конца срока меньше двух недель, GitHub пишет владельцу на почту. Если в
+репозитории 60 дней нет изменений, GitHub сам выключает такие запуски: включите `watch` там же кнопкой.
 
 **Сделано 22.12.2026**, правило называется `main`.
 
@@ -272,7 +274,7 @@ request before merging** (одобрений 0: свой pull request одобр
 | Google: `redirect_uri_mismatch` | Callback URL в Google отличается от показанного в Supabase, хотя бы одним символом |
 | Google: доступ заблокирован, приложение тестируется | Не нажата кнопка **Publish app** (шаг 3.6) |
 | После входа открывается не тот адрес | Адрес сайта не добавлен в **Redirect URLs** |
-| Сайт после входа: «Server error» | API не подключился к базе: проверьте `DATABASE_URL` в Vercel (шаг 6) и пароль роли (шаг 8). Код ошибки — в журнале проекта `plastic-api` |
+| Сайт после входа: «Server error» | API не подключился к базе: проверьте `DATABASE_URL` в Vercel (шаг 6) и пароль роли (шаг 8). Код ошибки — в журнале проекта `tsa-api` |
 | Выпуск упал на `migrate` с `ECONNREFUSED` | В `MIGRATIONS_DATABASE_URL` строка Direct connection вместо Session pooler |
 | Выпуск упал на `deploy-api` или `deploy-web` через несколько месяцев | Истёк токен Vercel, создайте новый (шаг 7) |
 | Supabase: проект приостановлен | На бесплатном тарифе проект [засыпает при низкой активности](https://supabase.com/docs/guides/platform/free-project-pausing), восстановите его в панели |

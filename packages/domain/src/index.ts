@@ -8,7 +8,7 @@ export { balanceAt, type Movement, type StockCount } from './production/balance.
 export {
   checkAmounts, type DayAmounts, type DayStatus, dayStatus, emptyAmounts, type OutReason, outReasons, sameAmounts, sumOfSizesL,
 } from './production/day-entry.ts'
-export { closingBalance, firstShortage, type StockLine } from './production/day-stock.ts'
+export { closingBalance, firstShortage, keepsBalance, type StockLine } from './production/day-stock.ts'
 export { type Column, findWarnings, type Usual, type Warning } from './production/day-warnings.ts'
 export { type ProductField, ProductionError, type ProductionErrorCode } from './production/errors.ts'
 export {

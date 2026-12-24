@@ -35,7 +35,7 @@ export const errorCodes = [
 export type ErrorCode = (typeof errorCodes)[number]
 
 export const dayIssueCodes = [
-  'VERSION_CONFLICT', 'PRODUCT_NOT_FOUND', 'INVALID_QUANTITY', 'INVALID_PARTS', 'NOT_ENOUGH_STOCK', 'UNUSUALLY_LARGE', 'UNUSUAL_COLUMN',
+  'VERSION_CONFLICT', 'PRODUCT_NOT_FOUND', 'PRODUCT_HIDDEN', 'INVALID_QUANTITY', 'INVALID_PARTS', 'NOT_ENOUGH_STOCK', 'UNUSUALLY_LARGE', 'UNUSUAL_COLUMN',
 ] as const
 export const dayWarningSchema = z.strictObject({ product_id: z.uuid(), code: z.enum(dayIssueCodes), column: z.enum(['in', 'out']).optional() })
 /** Что не так с позицией при сохранении дня. date — первый день, где остаток станет меньше нуля. */

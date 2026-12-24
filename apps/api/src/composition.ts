@@ -19,7 +19,7 @@ import { updateProduct } from './application/production/update-product.ts'
 import type { Env } from './env.ts'
 import { createSupabaseIdentity } from './infrastructure/auth/supabase-identity.ts'
 import { createTokenVerifier } from './infrastructure/auth/token-verifier.ts'
-import { createDb, type Db } from './infrastructure/db/client.ts'
+import { createDb, createPing, type Db } from './infrastructure/db/client.ts'
 import { createProductionUnitOfWork } from './infrastructure/db/production-unit-of-work.ts'
 import { createUnitOfWork } from './infrastructure/db/unit-of-work.ts'
 import { createApp } from './presentation/app.ts'
@@ -49,6 +49,7 @@ export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: Ident
     getDayReport: getDayReport(production, parts.today),
     getTotals: getTotals(production, parts.today),
     getReportDays: getReportDays(production, parts.today),
+    pingDb: createPing(parts.db),
     log: parts.log,
   })
 }

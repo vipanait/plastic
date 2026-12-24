@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { admin, asRole, insertMember, resetDb } from './helpers.ts'
+import postgres from 'postgres'
+import { admin, apiUrl, asRole, insertMember, resetDb } from './helpers.ts'
 
 const denied = { code: '42501' }
 
@@ -12,6 +13,17 @@ afterAll(() => admin.end())
 const attempt = (role: string, query: string) => asRole(role, (sql) => sql.unsafe(query))
 
 describe('plastic_api', () => {
+  it('зависший запрос прерывается сам', async () => {
+    const api = postgres(apiUrl, { max: 1 })
+    try {
+      const [limits] = await api`select current_setting('statement_timeout') as query, current_setting('lock_timeout') as lock,
+        current_setting('idle_in_transaction_session_timeout') as idle`
+      expect(limits).toEqual({ query: '15s', lock: '5s', idle: '15s' })
+    } finally {
+      await api.end()
+    }
+  })
+
   it.each([
     "update app.audit_log set action = 'x'",
     'delete from app.audit_log',

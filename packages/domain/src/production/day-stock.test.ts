@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { type DayAmounts, emptyAmounts } from './day-entry.ts'
-import { closingBalance, firstShortage, type StockLine } from './day-stock.ts'
+import { closingBalance, firstShortage, keepsBalance, type StockLine } from './day-stock.ts'
 
 const day = '2026-03-10'
 const out = (value: string): DayAmounts => ({ ...emptyAmounts, out: value })
@@ -27,4 +27,13 @@ it.each([
 
 it('уменьшение прихода тоже проверяется', () => {
   expect(firstShortage(day, line({ opening: '0', later }), { ...emptyAmounts, in: '5' }, { ...emptyAmounts, in: '4' })).toBe('2026-03-12')
+})
+
+it.each([
+  ['приход и расход выросли одинаково', line(), { in: '4', out: '4' }, true],
+  ['остаток вырос', line(), { in: '4', out: '3' }, false],
+  ['остаток уменьшился', line(), { in: '3', out: '4' }, false],
+  ['день закрыт пересчётом', line({ count: '7' }), { in: '9', out: '0' }, true],
+] as const)('правка не меняет остаток: %s', (_, stock, next, expected) => {
+  expect(keepsBalance(stock, { ...emptyAmounts, in: '3', out: '3' }, { ...emptyAmounts, ...next })).toBe(expected)
 })

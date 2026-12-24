@@ -44,6 +44,34 @@
         }
       }
     },
+    "/v1/health/db": {
+      "get": {
+        "summary": "Проверка вместе с базой",
+        "responses": {
+          "200": {
+            "description": "База отвечает",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me": {
       "get": {
         "summary": "Кто вошёл",
@@ -164,6 +192,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -347,6 +376,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -524,6 +554,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -719,6 +750,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -933,6 +965,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -1148,6 +1181,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -1405,6 +1439,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -1685,6 +1720,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -1884,6 +1920,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -2235,6 +2272,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -2372,6 +2410,7 @@
                           "enum": [
                             "VERSION_CONFLICT",
                             "PRODUCT_NOT_FOUND",
+                            "PRODUCT_HIDDEN",
                             "INVALID_QUANTITY",
                             "INVALID_PARTS",
                             "NOT_ENOUGH_STOCK",
@@ -2695,6 +2734,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -3069,6 +3109,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -3261,6 +3302,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -3468,6 +3510,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -3707,6 +3750,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -4037,6 +4081,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -4687,6 +4732,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",
@@ -4964,6 +5010,7 @@
                                 "enum": [
                                   "VERSION_CONFLICT",
                                   "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
                                   "INVALID_QUANTITY",
                                   "INVALID_PARTS",
                                   "NOT_ENOUGH_STOCK",

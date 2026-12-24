@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { ApiError } from '../../shared/api-client.ts'
 import ConfirmDialog from '../../shared/ConfirmDialog.vue'
 import { formatDay, formatTime } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
@@ -63,7 +64,10 @@ async function save(send: () => Promise<SaveResult>) {
     }
   } catch (cause) {
     asking.value = null
-    notice.fail(cause)
+    if (cause instanceof ApiError && cause.code === 'PRODUCT_HIDDEN') {
+      const hidden = new Set(cause.items.map((item) => item.product_id))
+      notice.show('dayForm.hiddenItem', { names: rows.value.filter((row) => hidden.has(row.product.id)).map((row) => row.product.name).join(', ') })
+    } else notice.fail(cause)
   }
 }
 

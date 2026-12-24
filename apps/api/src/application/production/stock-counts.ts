@@ -10,7 +10,7 @@ export const getStockCount =
   (uow: ProductionUnitOfWork, today: () => string) =>
   async (productId: string, date: string): Promise<StockCountDto> => {
     checkDayOpen(date, today(), false)
-    return uow.run(({ counts }) => read(counts, productId, date))
+    return uow.read(({ counts }) => read(counts, productId, date))
   }
 
 export const addStockCount =

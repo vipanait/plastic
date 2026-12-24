@@ -15,6 +15,10 @@ const after = (line: StockLine, amounts: DayAmounts) => new Decimal(line.opening
 
 export const closingBalance = (line: StockLine, amounts: DayAmounts): string => line.count ?? after(line, amounts).toFixed()
 
+/** Правка не меняет остаток ни в этот день, ни потом. */
+export const keepsBalance = (line: StockLine, before: DayAmounts, next: DayAmounts): boolean =>
+  line.count !== null || after(line, next).eq(after(line, before))
+
 /** Первый день, где остаток из-за правки станет меньше нуля. Правка, которая не ухудшает остаток, разрешена (PRD-7). */
 export function firstShortage(date: string, line: StockLine, before: DayAmounts, next: DayAmounts): string | null {
   if (line.count !== null) return null

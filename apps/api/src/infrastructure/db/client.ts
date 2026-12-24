@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 
@@ -13,3 +14,13 @@ function sslMode({ hostname, searchParams }: URL): false | 'require' | 'verify-f
 
 export type Db = ReturnType<typeof createDb>
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
+/** Отвечает ли база. Проверку вызывают без входа, поэтому удачный ответ помним 30 секунд. */
+export function createPing(db: Db, now = Date.now): () => Promise<void> {
+  let checked = -Infinity
+  return async () => {
+    if (now() - checked < 30_000) return
+    await db.execute(sql`select 1`)
+    checked = now()
+  }
+}

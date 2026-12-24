@@ -1,0 +1,40 @@
+name: watch
+
+# Если что-то не так, запуск красный и GitHub пишет владельцу на почту.
+on:
+  schedule:
+    - cron: "17 * * * *" # каждый час: отвечают ли API и база
+    - cron: "40 2 * * 1" # по понедельникам: не кончается ли токен для выпусков
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    if: github.event.schedule != '40 2 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: |
+          url=$(jq -r '.rewrites[0].destination | sub(":path[*]$"; "v1/health/db")' apps/web/vercel.json)
+          curl --silent --show-error --fail --retry 3 --retry-delay 20 --retry-all-errors --max-time 20 "$url" | jq -e '.status == "ok"'
+
+  release-token:
+    if: github.event.schedule != '17 * * * *'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Срок приходит в миллисекундах. У бессрочного токена его нет. Отозванный токен Vercel не примет, и curl остановит шаг.
+      - run: |
+          answer=$(curl --silent --show-error --fail --retry 3 --retry-delay 20 --max-time 20 --header "Authorization: Bearer $VERCEL_TOKEN" \
+            https://api.vercel.com/v5/user/tokens/current)
+          expires=$(jq 'if .token then .token.expiresAt // empty else error("нет данных о токене") end' <<< "$answer")
+          if [ -z "$expires" ]; then echo "У токена нет срока"; exit 0; fi
+          days=$(( (expires / 1000 - $(date +%s)) / 86400 ))
+          echo "Токен VERCEL_TOKEN действует ещё дней: $days"
+          if [ "$days" -lt 14 ]; then echo "::error::Обновите VERCEL_TOKEN: docs/setup.md, шаг 7"; exit 1; fi
+        env: { VERCEL_TOKEN: "${{ secrets.VERCEL_TOKEN }}" }

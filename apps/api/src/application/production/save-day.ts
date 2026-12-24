@@ -1,5 +1,5 @@
 import {
-  checkAmounts, checkDayOpen, type DayAmounts, emptyAmounts, findWarnings, firstShortage, ProductionError, type Role, sameAmounts, sumOfSizesL,
+  checkAmounts, checkDayOpen, type DayAmounts, emptyAmounts, findWarnings, firstShortage, keepsBalance, ProductionError, type Role, sameAmounts, sumOfSizesL,
 } from '@plastic/domain'
 import type { DayChange, DayProduct } from './day-ports.ts'
 import { type DayIssue, DayRejected } from './day-rejected.ts'
@@ -51,6 +51,7 @@ function findChanges(lines: DayProduct[], input: SaveDayInput, saved: { productI
   const missing: DayIssue[] = []
   const invalid: DayIssue[] = []
   const outdated: DayIssue[] = []
+  const hidden: DayIssue[] = []
   const changes: DayChange[] = []
   const add = (line: DayProduct, wanted: DayAmounts, version: number | null) => {
     const { id: productId, isPpPack, status } = line.product.state
@@ -70,6 +71,8 @@ function findChanges(lines: DayProduct[], input: SaveDayInput, saved: { productI
     const savedVersion = line.entry?.version ?? 0
     if (status === 'hidden' && !line.entry) missing.push({ productId, code: 'PRODUCT_NOT_FOUND' })
     else if (version !== null && version !== savedVersion) outdated.push({ productId, code: 'VERSION_CONFLICT' })
+    // Скрытой позиции нет в форме следующих дней: появившийся остаток никто бы не заметил.
+    else if (status === 'hidden' && !keepsBalance(line.stock, before, after)) hidden.push({ productId, code: 'PRODUCT_HIDDEN' })
     // Расчёт системы версию не меняет: иначе он мешал бы тому, кто вносит расход этой позиции.
     else changes.push({ line, before, after, version: version === null ? savedVersion : savedVersion + 1 })
   }
@@ -90,6 +93,7 @@ function findChanges(lines: DayProduct[], input: SaveDayInput, saved: { productI
   if (missing.length > 0) throw new DayRejected('PRODUCT_NOT_FOUND', missing)
   if (invalid.length > 0) throw new DayRejected(invalid.every((item) => item.code === 'INVALID_QUANTITY') ? 'INVALID_QUANTITY' : 'INVALID_PARTS', invalid)
   if (outdated.length > 0) throw new DayRejected('VERSION_CONFLICT', outdated)
+  if (hidden.length > 0) throw new DayRejected('PRODUCT_HIDDEN', hidden)
   return changes
 }
 
