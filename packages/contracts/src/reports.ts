@@ -40,6 +40,19 @@ export const dayReportSchema = z.object({
 
 export const totalKeySchema = z.enum(['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'])
 const totalTableSchema = z.object({ items: z.array(z.object({ product_id: z.uuid(), qty: z.string(), kg: z.string() })), kg: z.string() })
+const flow = { produced: z.string(), sold: z.string() }
+const closingFlowSchema = z.object({ ...flow, closing: z.string() })
+export const reportChartsSchema = z.object({
+  step: z.enum(['day', 'week', 'month']),
+  parts: z.array(z.object({
+    from: z.iso.date(), to: z.iso.date(), finished: z.object(flow), lem: z.object(flow),
+    losses: z.array(z.object({ line: productLineSchema, percent: z.string().nullable() })),
+  })),
+  /** Кг. finished — готовая продукция, lem — размеры без L и PP. */
+  summary: z.object({ finished: closingFlowSchema, lem: closingFlowSchema, loss: z.object({ kg: z.string(), percent: z.string().nullable() }) }),
+  /** Сырьё, которое расходовали в последние 30 дней периода: на сколько дней хватит остатка. */
+  stock: z.array(z.object({ product_id: z.uuid(), name: z.string(), closing: z.string(), days: z.int() })),
+})
 export const totalsReportSchema = z.object({
   from: z.iso.date(), to: z.iso.date(), today: z.iso.date(),
   /** Позиции, которые встречаются ниже, в порядке формы дня. */
@@ -49,6 +62,7 @@ export const totalsReportSchema = z.object({
   processing: z.array(processingSchema),
   lem: z.object({ produced: z.string(), sold: z.string(), to_pp_pack: z.string(), longsong_pp: z.string(), out_other: z.string(), closing: z.string() }),
   size_codes: z.array(z.object({ code: z.string(), closing: z.string() })),
+  charts: reportChartsSchema,
   /** Пересчёты склада по возрастанию даты. У начального остатка расчёта и разницы нет. */
   counts: z.array(z.object({
     product_id: z.uuid(), date: z.iso.date(), expected: z.string().nullable(), qty: z.string(), difference: z.string().nullable(), note: z.string().nullable(),
@@ -71,5 +85,6 @@ export type ReportSection = z.infer<typeof reportSectionSchema>
 export type ReportProduct = z.infer<typeof reportProductSchema>
 export type DayReport = z.infer<typeof dayReportSchema>
 export type TotalKey = z.infer<typeof totalKeySchema>
+export type ReportCharts = z.infer<typeof reportChartsSchema>
 export type TotalsReport = z.infer<typeof totalsReportSchema>
 export type ReportDays = z.infer<typeof reportDaysSchema>

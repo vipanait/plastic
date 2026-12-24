@@ -317,7 +317,8 @@
     "kind": "Report period",
     "day": "Day",
     "week": "7 days",
-    "range": "Period"
+    "range": "Period",
+    "tables": "Tables"
   },
   "total": {
     "production": "Production",
@@ -358,5 +359,18 @@
     "download": "Download",
     "wrongPeriod": "Choose a period of up to 366 days, not after today.",
     "changing": "The data is being changed right now, so the sheets could disagree. Wait a minute and download again."
+  },
+  "charts": {
+    "produced": "Produced",
+    "sold": "Sold",
+    "closing": "Closing balance",
+    "lemNote": "Main figures: finished products, packs counted in kg. Mesin Lem: without L and PP sizes.",
+    "flow": "Production and sales",
+    "stock": "Days of raw materials left",
+    "stockHint": "At the average use of the last 30 days. Bars stop at 90 days.",
+    "days": "days",
+    "topSales": "Top 10 sales",
+    "showTable": "show table",
+    "showChart": "show chart"
   }
 }

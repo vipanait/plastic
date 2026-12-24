@@ -317,7 +317,8 @@
     "kind": "Periode laporan",
     "day": "Hari",
     "week": "7 hari",
-    "range": "Periode"
+    "range": "Periode",
+    "tables": "Tabel"
   },
   "total": {
     "production": "Produksi",
@@ -358,5 +359,18 @@
     "download": "Unduh",
     "wrongPeriod": "Pilih periode hingga 366 hari, tidak melewati hari ini.",
     "changing": "Data sedang diubah, jadi lembar dalam file bisa tidak cocok. Tunggu sebentar, lalu unduh lagi."
+  },
+  "charts": {
+    "produced": "Diproduksi",
+    "sold": "Terjual",
+    "closing": "Saldo akhir",
+    "lemNote": "Angka utama: barang jadi, kemasan dihitung dalam kg. Mesin Lem: tanpa ukuran L dan PP.",
+    "flow": "Produksi dan penjualan",
+    "stock": "Bahan baku cukup untuk berapa hari",
+    "stockHint": "Menurut pemakaian rata-rata 30 hari terakhir. Batang berhenti di 90 hari.",
+    "days": "hari",
+    "topSales": "10 penjualan terbesar",
+    "showTable": "tampilkan tabel",
+    "showChart": "tampilkan grafik"
   }
 }

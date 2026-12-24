@@ -19,6 +19,9 @@ globalThis.matchMedia = (query) => {
   }) as MediaQueryList
 }
 
+// Рисовать jsdom не умеет. Без canvas графики показывают те же числа таблицей.
+HTMLCanvasElement.prototype.getContext = () => null
+
 if (!('inert' in HTMLElement.prototype)) {
   Object.defineProperty(HTMLElement.prototype, 'inert', {
     get(this: HTMLElement) { return this.hasAttribute('inert') },

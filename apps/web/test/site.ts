@@ -4,6 +4,7 @@ import { afterEach, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import App from '../src/app/App.vue'
 import { createSite } from '../src/app/site.ts'
+import { totals } from './reports.ts'
 
 export const dewi: Me = {
   id: '11111111-1111-4111-8111-111111111111', email: 'dewi@example.com', full_name: 'Dewi Lestari', role: 'admin', locale: 'en',
@@ -50,6 +51,7 @@ export async function openSite(options: {
     'GET /v1/me': () => json(dewi),
     'GET /v1/days': () => json({ today: '2026-03-10', first_open: null, days: [] }),
     'GET /v1/reports/day?date=2026-03-10': () => json({ date: '2026-03-10', today: '2026-03-10', updated_at: null, updated_by: null, products: [], processing: [] }),
+    'GET /v1/reports/totals?from=2026-03-01&to=2026-03-10': () => json(totals()),
     ...options.api,
   }
   const fetch = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {

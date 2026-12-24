@@ -18,7 +18,7 @@ const COUNT = `/v1/stock-counts?product_id=${biji.id}&date=${TODAY}`
 const count = { id: '99999999-9999-4999-8999-999999999999', qty: '1560', note: 'Gudang', source: 'person', version: 3 }
 const open = (options: { api?: Api; width?: number; path?: string } = {}) =>
   openSite({
-    path: options.path ?? '/', width: options.width ?? 1280,
+    path: options.path ?? '/reports?period=day', width: options.width ?? 1280,
     api: {
       'GET /v1/reports/day?date=2026-03-10': () => json(report),
       'GET /v1/products': () => json({ products: [biji, roll, old].map(listedProduct) }),
@@ -29,11 +29,10 @@ const open = (options: { api?: Api; width?: number; path?: string } = {}) =>
 const field = (label: string) => document.querySelector<HTMLInputElement>(`.v-dialog input[aria-label="${label}"], .v-dialog input[type="${label}"]`)!
 const sent = (site: Awaited<ReturnType<typeof open>>) => site.calls.filter((call) => call.method !== 'GET').map(({ method, path, body }) => ({ method, path, body }))
 
-it.each([1280, 390])('главная администратора — отчёт за сегодня (ширина %i)', async (width) => {
-  const site = await open({ width })
-  expect(site.path()).toBe('/reports')
+it.each([1280, 390])('отчёт за сегодня (ширина %i)', async (width) => {
+  await open({ width })
   const page = text().replace(/\s+/g, ' ')
-  expect(page).toContain('Tuesday, March 10, 2026')
+  expect(page).toContain(width === 390 ? 'Mar 10, 2026' : 'Tuesday, March 10, 2026')
   expect(page).toContain('Last changed by Budi Santoso')
   for (const part of ['BIJI', '1,500.5', 'Returned by buyers: 5', 'Other out: 2, Remelted', 'Stock count: 1,560, calculated 1,570.5, difference -10.5', 'Hidden', '10 (25%)']) {
     expect(page).toContain(part)

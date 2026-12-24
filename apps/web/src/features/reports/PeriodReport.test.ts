@@ -1,3 +1,4 @@
+import type { TotalsReport } from '@plastic/contracts'
 import ExcelJS from 'exceljs'
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
@@ -21,6 +22,16 @@ const report = totals({
     { product_id: biji.id, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' },
   ],
 })
+const flow = (produced: string, sold: string) => ({ produced, sold })
+const charts: TotalsReport['charts'] = {
+  step: 'week',
+  parts: [
+    { from: '2026-03-01', to: '2026-03-07', finished: flow('25', '10'), lem: flow('1500.5', '20'), losses: [{ line: 'flexible', percent: '25' }] },
+    { from: '2026-03-08', to: '2026-03-10', finished: flow('5', '0'), lem: flow('0', '0'), losses: [{ line: 'flexible', percent: null }] },
+  ],
+  summary: { finished: { ...flow('30', '10'), closing: '2000' }, lem: { ...flow('1500.5', '20'), closing: '45.5' }, loss: { kg: '10', percent: '25' } },
+  stock: [{ product_id: biji.id, name: 'BIJI', closing: '107', days: 89 }],
+}
 const jenis = {
   from: '2026-03-01', to: TODAY,
   products: [{ ...biji, opening: '130', days: [{ date: '2026-03-02', in: '20', out: '30.5', closing: '119.5' }] }, { ...pack, opening: '4', days: [] }],
@@ -37,11 +48,40 @@ const open = (options: { api?: Api; path?: string; width?: number } = {}) =>
   })
 const main = () => document.querySelector('main')!.textContent!.replace(/\s+/g, ' ')
 const cells = (name: string) => [...document.querySelectorAll('.v-data-table tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent!.trim())).find((row) => row[0] === name)
+const panel = (name: string) => [...document.querySelectorAll<HTMLElement>('.v-expansion-panel-title')].find((item) => item.textContent!.trim().startsWith(name))!
 const dateField = (index: number) => document.querySelectorAll<HTMLInputElement>('.v-dialog input[type="date"]')[index]!
 
-it.each([1280, 390])('итоги текущего месяца (ширина %i)', async (width) => {
-  await open({ width })
-  for (const part of ['1,500.5', 'BUNGKUS4 packs10', 'Reason: Remelted2', '10 (25%)', '10345.5', 'Starting balances entered: 1', 'Mar 3, 2026BIJIKilograms120115-5Gudang']) expect(main()).toContain(part)
+it.each([1280, 390])('главная администратора — текущий месяц: числа, графики, свёрнутые таблицы (ширина %i)', async (width) => {
+  const site = await open({ width, path: '/', api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }) } })
+  expect(site.path()).toBe('/reports')
+  for (const part of ['Produced30 kgMesin Lem: 1,501 kg', 'Sold10 kg', 'Processing losses25%10 kg', 'Closing balance2,000 kgMesin Lem: 46 kg']) expect(main()).toContain(part)
+  if (width === 390) {
+    expect(main()).not.toContain('BIJI89')
+    for (const name of ['Processing losses, %', 'Production and sales', 'Days of raw', 'Top 10', 'Balances by size code']) await click(panel(name))
+  }
+  // В jsdom рисовать нельзя, поэтому графики показаны таблицами с теми же числами.
+  for (const part of ['DateFlexibleMar 1 – 725Mar 8 – 10', 'DateProductionSalesMar 1 – 72510Mar 8 – 1050', 'NamedaysBIJI89', 'NameSalesBUNGKUS10', 'Size codeBalance10345.5']) {
+    expect(main().replace(/\s–\s/g, ' – ')).toContain(part)
+  }
+  await click(button('Mesin Lem'))
+  expect(main()).toContain('71,500.520')
+  expect(main()).toContain('Other out2 kg')
+  expect(main()).not.toContain('Reason: Remelted')
+})
+
+it('таблицы итогов раскрываются и остаются открытыми при смене месяца', async () => {
+  await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json({ ...report, from: '2026-02-01', to: '2026-02-28' }) } })
+  for (const name of ['Mesin Lem, kg', 'Processing losses, kg', 'Sales', 'Other out', 'Balances by size code, kg']) await click(panel(name))
+  const parts = ['1,500.5', 'BUNGKUS4 packs10', 'Reason: Remelted2', '10 (25%)', '10345.5']
+  for (const part of [...parts, 'Starting balances entered: 1', 'Mar 3, 2026BIJIKilograms120115-5Gudang']) expect(main()).toContain(part)
+  await click(button('Previous period'))
+  for (const part of parts) expect(main()).toContain(part)
+})
+
+it('без движения вместо графиков — слова', async () => {
+  await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => json(totals()) } })
+  expect(main()).toContain('Processing losses–0 kg')
+  expect(main().match(/No data/g)).toHaveLength(5)
 })
 
 it('по дням: приход, расход, остаток и другая таблица', async () => {
@@ -75,7 +115,7 @@ it.each(['2026-13-01', '2027-01-01', 'x'])('неверная дата %s в ад
   expect(main()).toContain('BUNGKUS')
 })
 
-const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, lem: { ...totals().lem, produced: '77' } })) })
+const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, charts: { ...charts, summary: { ...charts.summary, loss: { kg: '77', percent: null } } } })) })
 
 it('переключение периода: день, 7 дней, месяц и любые даты', async () => {
   const site = await open({
@@ -181,7 +221,7 @@ it('скачивается файл за выбранный период', async
 })
 
 it('нет сети при выгрузке: диалог остаётся с причиной', async () => {
-  await open({ path: '/reports', api: { 'GET /v1/reports/day?date=2026-03-10': () => json(dayReport([])), [`GET /v1/reports/totals?from=${TODAY}&to=${TODAY}`]: () => Promise.reject(new TypeError('offline')) } })
+  await open({ path: '/reports?period=day', api: { 'GET /v1/reports/day?date=2026-03-10': () => json(dayReport([])), [`GET /v1/reports/totals?from=${TODAY}&to=${TODAY}`]: () => Promise.reject(new TypeError('offline')) } })
   await click(button('Download Excel'))
   expect(dateField(0).value).toBe(TODAY)
   document.querySelector<HTMLFormElement>('#export-form')!.requestSubmit()

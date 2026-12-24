@@ -1,5 +1,5 @@
 import {
-  checkPeriod, compareProducts, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
+  addDays, checkPeriod, compareProducts, COVER_DAYS, daysOfStock, type ItemPeriod, type PeriodCharts, periodCharts, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
   sumEntries,
 } from '@plastic/domain'
 import type { WorkDayInfo } from './day-ports.ts'
@@ -21,6 +21,7 @@ export interface TotalsReportDto {
   today: string
   products: ReportProductDto[]
   totals: PeriodTotals
+  charts: PeriodCharts & { stock: { productId: string; name: string; closing: string; days: number }[] }
   counts: { productId: string; date: string; expected: string | null; qty: string; difference: string | null; note: string | null }[]
 }
 export interface ReportDaysDto { from: string; to: string; rows: { product: ReportProductDto; opening: string; days: StockDay[] }[] }
@@ -57,7 +58,7 @@ export const getTotals =
         return { productId, date, qty, note, ...(isInitial ? { expected: null, difference: null } : { expected, difference }) }
       }))
       return {
-        from, to, today: now, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map((row) => toProduct(row.product)),
+        from, to, today: now, charts: { ...periodCharts(rows, from, to), stock: await readStock(reports, rows, to) }, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map((row) => toProduct(row.product)),
         // Сортировка устойчивая: внутри дня остаётся порядок формы.
         counts: counts.sort((a, b) => a.date.localeCompare(b.date)),
       }
@@ -89,6 +90,17 @@ async function readPeriod(products: ProductRepository, reports: ReportRepository
     const days = stockDays(row.opening, row.entries, row.counts)
     return { ...row, days, closing: days.at(-1)?.closing ?? row.opening }
   })
+}
+
+/** Запас сырья в днях, самое срочное первым. Средний расход не зависит от выбранного периода. */
+async function readStock(reports: ReportRepository, rows: PeriodRow[], to: string) {
+  const recent = byProduct(await reports.entries(addDays(to, 1 - COVER_DAYS), to))
+  return rows.filter(({ product }) => product.kind === 'raw' && product.status === 'active')
+    .flatMap(({ product, closing }) => {
+      const days = daysOfStock(closing, recent.get(product.id) ?? [])
+      return days === null ? [] : [{ productId: product.id, name: product.name, closing, days }]
+    })
+    .sort((a, b) => a.days - b.days)
 }
 
 const toItem = ({ product, entries, closing }: PeriodRow): ItemPeriod => ({ product, closing, ...sumEntries(entries) })

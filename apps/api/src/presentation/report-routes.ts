@@ -26,11 +26,12 @@ const toDay = ({ date, today, info, rows, processing }: DayReportDto): DayReport
   })),
 })
 
-const toTotals = ({ from, to, today, products, totals, counts }: TotalsReportDto): TotalsReport => ({
+const toTotals = ({ from, to, today, products, totals, charts, counts }: TotalsReportDto): TotalsReport => ({
   from, to, today, products: products.map(toProduct), reasons: totals.reasons, processing: totals.processing, size_codes: totals.sizeCodes,
   tables: Object.fromEntries(Object.entries(totals.tables).map(([key, { items, kg }]) =>
     [key, { items: items.map((item) => ({ product_id: item.productId, qty: item.qty, kg: item.kg })), kg }])) as Record<TotalKey, TotalsReport['tables'][TotalKey]>,
   lem: { produced: totals.lem.produced, sold: totals.lem.sold, to_pp_pack: totals.lem.toPpPack, longsong_pp: totals.lem.longsongPp, out_other: totals.lem.outOther, closing: totals.lem.closing },
+  charts: { ...charts, stock: charts.stock.map(({ productId, ...row }) => ({ product_id: productId, ...row })) },
   counts: counts.map(({ productId, ...count }) => ({ product_id: productId, ...count })),
 })
 

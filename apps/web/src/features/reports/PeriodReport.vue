@@ -18,6 +18,8 @@ const { api } = useSession()
 
 const totals = useLoad(() => api.reportTotals(props.from, props.to))
 const tab = ref<'totals' | 'days'>('totals')
+const openedTables = ref<string[]>([])
+const openedCharts = ref<string[]>([])
 const section = ref<ReportSection>('jenis')
 const parts = computed(() => gridParts(props.from, props.to))
 const month = ref('')
@@ -47,7 +49,7 @@ whenShown(() => {
       <LoadError v-if="totalsError" :text="totalsError" :busy="totalsLoading" @retry="totals.load" />
       <LoadingState v-else-if="!totalsData" />
       <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
-      <TotalsView v-if="totalsData" :report="totalsData" />
+      <TotalsView v-if="totalsData" v-model:opened="openedTables" v-model:opened-charts="openedCharts" :report="totalsData" />
     </template>
     <template v-else>
       <div class="d-flex flex-wrap align-center ga-4 mb-4">

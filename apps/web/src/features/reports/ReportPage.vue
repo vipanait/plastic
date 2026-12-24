@@ -5,7 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
-import { formatDay, formatPeriod } from '../../shared/dates.ts'
+import { formatDay, formatPeriod, formatShortDay } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { useLoad } from '../../shared/use-load.ts'
@@ -88,7 +88,7 @@ const exporting = ref(false)
           hide-details max-width="280" @update:model-value="open('month', monthPeriod($event, today).to)"
         />
         <v-btn v-else variant="text" size="large" class="px-2" :prepend-icon="mdiCalendar" @click="picking = true">
-          {{ period.kind === 'day' ? formatDay(period.date, locale as Locale) : formatPeriod(period.from, period.to, locale as Locale) }}
+          {{ period.kind === 'day' ? (mobile ? formatShortDay : formatDay)(period.date, locale as Locale) : formatPeriod(period.from, period.to, locale as Locale) }}
         </v-btn>
         <v-btn :icon="mdiChevronRight" variant="text" :disabled="period.to >= today" :aria-label="$t('report.next')" @click="go(1)" />
       </div>

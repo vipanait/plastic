@@ -17,11 +17,12 @@ it('период делится по месяцам, края не выходя�
 it('все даты периода', () => expect(datesBetween('2026-02-27', '2026-03-01')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']))
 
 const TODAY = '2026-03-10'
-it('период из адреса; неверный заменяется сегодняшним днём', () => {
+it('период из адреса: без него текущий месяц, неверная дата заменяется сегодняшним днём', () => {
   const at = (query: Record<string, unknown>) => { const { kind, from, to } = periodOf(periodQuery(query), TODAY); return [kind, from, to] }
-  expect(at({})).toEqual(['day', TODAY, TODAY])
+  expect(at({})).toEqual(['month', '2026-03-01', TODAY])
+  expect(at({ period: 'day' })).toEqual(['day', TODAY, TODAY])
   expect(at({ date: '2026-03-01' })).toEqual(['day', '2026-03-01', '2026-03-01'])
-  expect(at({ date: ['2026-03-01', '2026-03-02'], period: 'year' })).toEqual(['day', TODAY, TODAY])
+  expect(at({ date: ['2026-03-01', '2026-03-02'], period: 'year' })).toEqual(['month', '2026-03-01', TODAY])
   expect(at({ date: '2026-03-11' })).toEqual(['day', TODAY, TODAY])
   expect(at({ period: 'week', date: '2026-03-03' })).toEqual(['week', '2026-02-25', '2026-03-03'])
   expect(at({ period: 'month', date: '2026-02-10' })).toEqual(['month', '2026-02-01', '2026-02-28'])

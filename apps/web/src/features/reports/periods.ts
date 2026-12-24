@@ -39,9 +39,10 @@ export const periodKinds = ['day', 'week', 'month', 'range'] as const
 export type PeriodKind = (typeof periodKinds)[number]
 /** Что выбрано в адресе страницы. */
 export interface PeriodQuery { kind: PeriodKind; date?: string | undefined; from?: string | undefined; to?: string | undefined }
+/** Без периода в адресе — текущий месяц, а с одной датой — этот день. */
 export function periodQuery(query: Record<string, unknown>): PeriodQuery {
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
-  return { kind: periodKinds.find((kind) => kind === query.period) ?? 'day', date: text(query.date), from: text(query.from), to: text(query.to) }
+  return { kind: periodKinds.find((kind) => kind === query.period) ?? (text(query.date) ? 'day' : 'month'), date: text(query.date), from: text(query.from), to: text(query.to) }
 }
 /** date — выбранный день, от него считаются неделя и месяц. */
 export interface Period { kind: PeriodKind; date: string; from: string; to: string }
