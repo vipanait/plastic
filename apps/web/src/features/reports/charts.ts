@@ -46,13 +46,14 @@ export function lossData(charts: ReportCharts, locale: Locale, t: (key: string) 
   }
 }
 
-export const flowData = (charts: ReportCharts, group: 'finished' | 'lem', locale: Locale, t: (key: string) => string): ChartData => ({
-  labels: labels(charts, locale),
-  series: [
+/** Дни без движения приходят нулями, поэтому одни нули значат, что данных нет. */
+export function flowData(charts: ReportCharts, group: 'finished' | 'lem', locale: Locale, t: (key: string) => string): ChartData {
+  const series = [
     { label: t('total.production'), color: chartColors.first, values: charts.parts.map((part) => Number(part[group].produced)) },
     { label: t('total.sales'), color: chartColors.second, values: charts.parts.map((part) => Number(part[group].sold)) },
-  ],
-})
+  ]
+  return series.every(({ values }) => values.every((value) => value === 0)) ? { labels: [], series: [] } : { labels: labels(charts, locale), series }
+}
 
 const one = (rows: { label: string; value: string | number }[], label: string): ChartData =>
   ({ labels: rows.map((row) => row.label), series: [{ label, color: chartColors.first, values: rows.map((row) => Number(row.value)) }] })
@@ -82,5 +83,5 @@ export function wrapLabel(label: string): string[] {
   return lines
 }
 
-/** Пустой график не рисуем: вместо него слова «нет данных». */
-export const isEmpty = ({ series }: ChartData): boolean => series.every(({ values }) => values.every((value) => value === null || value === 0))
+/** Пустой график не рисуем: вместо него слова «нет данных». Ноль — это ответ: сырья не хватит и на день. */
+export const isEmpty = ({ series }: ChartData): boolean => series.every(({ values }) => values.every((value) => value === null))

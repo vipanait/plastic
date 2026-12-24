@@ -39,7 +39,7 @@ describe('ряды и главные числа', () => {
 
   it('упаковки переведены в кг, возвраты и другой расход не считаются, L и PP не входят', () => {
     expect(charts.summary).toEqual({
-      finished: { produced: '125', sold: '30', closing: '13' }, lem: { produced: '200', sold: '150', closing: '30' }, loss: { kg: '15', percent: '10.7' },
+      finished: { produced: '125', sold: '30', closing: '13' }, lem: { produced: '200', sold: '150', closing: '30' }, loss: { kg: '20', percent: '14.3' },
     })
   })
   it('по отрезкам: пустой день — нули, без заготовок процента нет', () => {
@@ -48,6 +48,12 @@ describe('ряды и главные числа', () => {
       { from: '2026-03-02', to: '2026-03-02', finished: { produced: '35', sold: '10' }, lem: { produced: '0', sold: '0' }, losses: [{ line: 'flexible', percent: '25' }, { line: 'warna', percent: null }] },
       { from: '2026-03-03', to: '2026-03-03', finished: { produced: '0', sold: '0' }, lem: { produced: '0', sold: '0' }, losses: [] },
     ])
+  })
+  it('линия без заготовок не уменьшает потери остальных', () => {
+    const { loss } = periodCharts([
+      item('semi', '0', [{ out: '100' }], { line: 'flexible' }), item('finished', '0', [{ in: '95' }], { line: 'flexible' }), item('finished', '0', [{ in: '50' }], { line: 'warna' }),
+    ], '2026-03-01', '2026-03-01').summary
+    expect(loss).toEqual({ kg: '5', percent: '5' })
   })
   it('переработки не было — потерь нет', () => expect(periodCharts([], '2026-03-01', '2026-03-01').summary.loss).toEqual({ kg: '0', percent: null }))
 })

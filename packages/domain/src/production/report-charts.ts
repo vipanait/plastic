@@ -31,7 +31,7 @@ export interface Flow { produced: string; sold: string }
 export interface PeriodCharts {
   step: ChartStep
   parts: (ChartPart & { finished: Flow; lem: Flow; /** Только линии, по которым была переработка. */ losses: { line: ProductLine; percent: string | null }[] })[]
-  summary: { finished: Flow & { closing: string }; lem: Flow & { closing: string }; /** Потери по всем линиям. percent пуст, если заготовок не брали. */ loss: { kg: string; percent: string | null } }
+  summary: { finished: Flow & { closing: string }; lem: Flow & { closing: string }; /** Потери по линиям, где брали заготовки. percent пуст, если таких нет. */ loss: { kg: string; percent: string | null } }
 }
 
 const sum = (values: readonly Decimal.Value[]) => values.reduce<Decimal>((total, value) => total.plus(value), new Decimal(0))
@@ -55,7 +55,8 @@ export function periodCharts(items: readonly ChartItem[], from: string, to: stri
     items.map(({ product, entries, closing }) => ({ product, closing, ...sumEntries(entries.filter(({ date }) => date >= part.from && date <= part.to)) }))
   const { step, parts } = chartParts(from, to)
   const whole = within({ from, to })
-  const { processing } = periodTotals(whole)
+  // Линия, где готовое записали, а заготовок не брали, скрыла бы потери остальных.
+  const processing = periodTotals(whole).processing.filter((row) => row.percent !== null)
   const taken = sum(processing.map((row) => row.taken))
   const loss = sum(processing.map((row) => row.loss))
   return {
