@@ -170,9 +170,12 @@ const messages = (field: Field) => (errors[field] ? [t(errors[field])] : [])
             />
           </template>
           <v-alert v-if="locked || !product" variant="tonal" density="compact" :text="$t(locked ? 'productForm.locked' : 'productForm.newHint')" />
-          <v-btn v-if="product && !product.is_pp_pack" block variant="outlined" class="mt-2" :disabled="busy" @click="toggle(product)">
-            {{ $t(product.status === 'active' ? 'products.hide' : 'products.show') }}
-          </v-btn>
+          <template v-if="product && !product.is_pp_pack">
+            <v-divider class="my-4" />
+            <v-btn block variant="outlined" min-height="48" :disabled="busy" @click="toggle(product)">
+              {{ $t(product.status === 'active' ? 'products.hide' : 'products.show') }}
+            </v-btn>
+          </template>
         </v-form>
       </v-card-text>
       <template #actions>

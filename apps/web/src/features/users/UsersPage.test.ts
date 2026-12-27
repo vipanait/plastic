@@ -1,7 +1,7 @@
 import type { Member } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
-import { expect, it } from 'vitest'
-import { button, click, dewi, failure, json, openSite, text } from '../../../test/site.ts'
+import { expect, it, vi } from 'vitest'
+import { button, click, dewi, failure, found, json, openSite, press, text } from '../../../test/site.ts'
 
 const person = (n: number, full_name: string, extra: Partial<Member> = {}): Member => ({
   id: `00000000-0000-4000-8000-00000000000${n}`, email: `${full_name.split(' ')[0]!.toLowerCase()}@example.com`,
@@ -49,7 +49,7 @@ it.each([1280, 390])('в своей строке нет выбора роли и
   await open({}, width)
   expect(row('Dewi').textContent).toContain('This is you')
   expect(row('Dewi').querySelectorAll('button, input')).toHaveLength(0)
-  expect(row('Budi').querySelectorAll('button').length).toBeGreaterThan(0)
+  expect(row('Budi').matches('[role=button]') || row('Budi').querySelector('button') !== null).toBe(true)
 })
 
 it('смена роли: отмена ничего не шлёт и оставляет прежнюю роль', async () => {
@@ -166,9 +166,96 @@ it('чужое изменение во время правки: форма по�
   expect(sent(site).at(-1)?.body).toEqual({ version: 9, full_name: 'Budi S.' })
 })
 
-it('на телефоне блокировка есть в карточке человека', async () => {
-  const site = await open({ [PATCH]: () => json({ ...budi, status: 'blocked', version: 4 }) }, 390)
-  await click(button('Edit', row('Budi')))
+it.each(['Enter', ' '])('на телефоне вся строка — одна кнопка, клавиша «%s» открывает одну форму', async (key) => {
+  await open({}, 390)
+  expect(row('Budi').getAttribute('role')).toBe('button')
+  expect(row('Budi').tabIndex).toBe(0)
+  expect(row('Budi').querySelectorAll('button, a, input, [role=button]')).toHaveLength(0)
+  await press(row('Budi'), key)
+  await press(row('Budi'), key)
+  expect(document.querySelectorAll('.v-dialog.v-overlay--active')).toHaveLength(1)
+  expect(shownDialog().textContent).toContain('budi@example.com')
+})
+
+it('после закрытия формы фокус возвращается на строку', async () => {
+  await open({}, 390)
+  row('Budi').focus()
+  await press(row('Budi'), 'Enter')
+  // jsdom не переводит фокус в окно сам, в отличие от браузера.
+  button('Cancel', shownDialog()).focus()
+  await click(button('Cancel', shownDialog()))
+  expect(document.activeElement).toBe(row('Budi'))
+})
+
+it('фокус возвращается и после вопроса, который открыт из формы', async () => {
+  await open({}, 390)
+  row('Budi').focus()
+  await press(row('Budi'), 'Enter')
+  button('Block', shownDialog()).focus()
+  await click(button('Block', shownDialog()))
+  button('Cancel', shownDialog()).focus()
+  await click(button('Cancel', shownDialog()))
+  expect(document.activeElement).toBe(row('Budi'))
+})
+
+it('роль выбрана из списка в таблице: после отмены фокус на том же поле', async () => {
+  // jsdom ничего не раскладывает, и без этого Vuetify считает все элементы невидимыми.
+  const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+  await open()
+  const role = row('Budi').querySelector<HTMLInputElement>('input:not([type=hidden])')!
+  role.focus()
+  await press(role, 'Enter')
+  const option = [...document.querySelectorAll<HTMLElement>('.v-select__content .v-list-item')].find((item) => item.textContent?.includes('Administrator'))!
+  option.focus()
+  await click(option)
+  expect(shownDialog().textContent).toContain('Change role?')
+  button('Cancel', shownDialog()).focus()
+  await click(button('Cancel', shownDialog()))
+  expect(document.activeElement).toBe(role)
+  rects.mockRestore()
+})
+
+it.each([[390, false], [960, true], [1144, true]])('email в строке списка (ширина %i): %s', async (width, shown) => {
+  await open({}, width)
+  expect(row('Budi').textContent!.includes('budi@example.com')).toBe(shown)
+  expect(row('Dewi').textContent!.includes('dewi@example.com')).toBe(shown)
+})
+
+it('на телефоне свою строку не открыть ни нажатием, ни клавишей', async () => {
+  await open({}, 390)
+  expect(row('Dewi').getAttribute('role')).not.toBe('button')
+  await click(row('Dewi'))
+  await press(row('Dewi'), 'Enter')
+  expect(document.querySelectorAll('.v-dialog.v-overlay--active')).toHaveLength(0)
+})
+
+it.each([1280, 390])('число найденных меняется вместе с поиском и ролью (ширина %i)', async (width) => {
+  const site = await open({}, width)
+  expect(found()).toBe('3 users')
+  await site.page.find('main input[type="text"]').setValue('budi')
+  expect(found()).toBe('1 user')
+  await site.page.find('main input[type="text"]').setValue('')
+  const filter = site.page.findAllComponents({ name: 'VSelect' }).find((item) => item.find('[aria-label="Filter by role"]').exists())!
+  filter.vm.$emit('update:modelValue', 'admin')
+  await flushPromises()
+  expect(found()).toBe('1 user')
+  expect(row('Dewi')).toBeDefined()
+  expect(row('Budi')).toBeUndefined()
+})
+
+it('чужое изменение и пропала сеть: причина видна, прежний список остаётся', async () => {
+  const site = await open({ [PATCH]: () => failure('VERSION_CONFLICT', 409) })
+  site.handlers[LIST] = () => Promise.reject(new TypeError('Failed to fetch'))
+  await chooseRole(site, 'Budi', 'admin')
+  await click(button('Change role', shownDialog()))
+  expect(text()).toContain('Cannot reach the server.')
+  expect(row('Joko')).toBeDefined()
+})
+
+it.each([390, 960, 1144])('без таблицы блокировка есть в карточке человека (ширина %i)', async (width) => {
+  const site = await open({ [PATCH]: () => json({ ...budi, status: 'blocked', version: 4 }) }, width)
+  expect(document.querySelector('main table')).toBeNull()
+  await click(row('Budi'))
   await click(button('Block', shownDialog()))
   await click(button('Block', shownDialog()))
   expect(sent(site).map((call) => call.body)).toEqual([{ version: 3, status: 'blocked' }])

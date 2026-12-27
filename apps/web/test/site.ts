@@ -98,3 +98,11 @@ export async function click(element: HTMLElement) {
   element.click()
   await flushPromises()
 }
+
+/** Клавиша на элементе с фокусом. */
+export async function press(element: HTMLElement, key: string) {
+  element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  await flushPromises()
+}
+/** Сколько записей нашлось в справочнике. */
+export const found = () => document.querySelector('main [role="status"]')?.textContent?.trim()

@@ -20,7 +20,7 @@ const { mobile } = useDisplay()
     <v-expansion-panel-text><ChartBody :title="title" :chart="chart"><slot /></ChartBody></v-expansion-panel-text>
   </v-expansion-panel>
   <v-col v-else cols="12" :lg="wide ? 12 : 6">
-    <v-card variant="outlined" class="h-100" :title="title">
+    <v-card flat border rounded="lg" class="h-100" :title="title">
       <v-card-text><ChartBody :title="title" :chart="chart"><slot /></ChartBody></v-card-text>
     </v-card>
   </v-col>

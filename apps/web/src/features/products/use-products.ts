@@ -18,15 +18,13 @@ export function useProducts(api: Pick<Api, 'listProducts' | 'addProduct' | 'upda
   /** Ключ текста, если список не загрузился. */
   const error = ref<string | null>(null)
 
-  const filtered = computed(() => {
+  const matching = computed(() => {
     const text = foldName(query.value)
-    return products.value.filter(
-      (product) =>
-        (showHidden.value || product.status === 'active') &&
-        (!kindFilter.value || product.kind === kindFilter.value) &&
-        foldName(product.name).includes(text),
-    )
+    return products.value.filter((product) => (!kindFilter.value || product.kind === kindFilter.value) && foldName(product.name).includes(text))
   })
+  const filtered = computed(() => matching.value.filter((product) => showHidden.value || product.status === 'active'))
+  /** Подходят только скрытые: сброс поиска их не покажет. */
+  const onlyHidden = computed(() => filtered.value.length === 0 && matching.value.length > 0)
   const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
   const shown = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
   watch([query, kindFilter, showHidden], () => { page.value = 1 })
@@ -65,7 +63,7 @@ export function useProducts(api: Pick<Api, 'listProducts' | 'addProduct' | 'upda
   }
 
   return {
-    products, filtered, shown, query, kindFilter, showHidden, page, pages, loading, busy, error, load,
+    products, filtered, onlyHidden, shown, query, kindFilter, showHidden, page, pages, loading, busy, error, load,
     // Место новой позиции в порядке формы знает сервер.
     add: (body: AddProduct) => save(() => api.addProduct(body), load),
     update: (product: Product, change: ProductChange) =>

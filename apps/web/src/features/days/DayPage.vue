@@ -199,7 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
         <h1 class="text-title-large">{{ mobile ? formatDayBrief(date, locale as Locale, today) : formatDay(date, locale as Locale) }}</h1>
         <v-chip v-if="date !== today" color="warning" size="small">{{ $t('dayForm.notToday') }}</v-chip>
       </div>
-      <v-btn v-if="day" variant="text" color="primary" :prepend-icon="mdiHistory" @click="history = {}">{{ $t('history.open') }}</v-btn>
+      <v-btn v-if="day" variant="text" color="primary" min-height="48" :prepend-icon="mdiHistory" @click="history = {}">{{ $t('history.open') }}</v-btn>
     </div>
 
     <LoadError v-if="error" :text="error" :busy="loading" @retry="form.load" />
@@ -224,7 +224,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
           <v-empty-state v-else-if="sections.length === 0" :icon="mdiMagnify" :title="$t('dayForm.nothing')" :text="$t('dayForm.askAdmin')">
             <template v-if="query.trim()" #actions><v-btn variant="tonal" color="primary" @click="clearSearch">{{ $t('dayForm.clearSearch') }}</v-btn></template>
           </v-empty-state>
-          <v-expansion-panels v-else ref="panels" :model-value="shownPanels" :readonly="filtered" multiple variant="accordion" @update:model-value="opened = $event as SectionKey[]">
+          <v-expansion-panels v-else ref="panels" :model-value="shownPanels" :readonly="filtered" multiple @update:model-value="opened = $event as SectionKey[]">
             <v-expansion-panel v-for="section in sections" :key="section.key" :value="section.key">
               <v-expansion-panel-title>
                 <span class="text-title-medium">{{ $t(sectionTitle(section.key)) }}</span>
@@ -247,7 +247,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
 
   <v-footer v-if="day" app border="t" class="ga-4">
     <span class="flex-grow-1">{{ dirty ? $t('dayForm.changes', { n: changed.length }) : '' }}</span>
-    <v-btn ref="saveButton" color="primary" variant="flat" size="large" :disabled="!dirty" :loading="busy" @click="save(form.save)">{{ $t('common.save') }}</v-btn>
+    <v-btn ref="saveButton" color="primary" variant="flat" size="large" min-height="48" :disabled="!dirty" :loading="busy" @click="save(form.save)">{{ $t('common.save') }}</v-btn>
   </v-footer>
 
   <EntryDetailsDialog

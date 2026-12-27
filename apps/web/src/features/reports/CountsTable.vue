@@ -17,7 +17,7 @@ const initial = computed(() => props.report.counts.length - corrections.value.le
 </script>
 
 <template>
-  <v-card variant="outlined" :title="$t('report.counts')">
+  <v-card flat border rounded="lg" :title="$t('report.counts')">
     <v-card-text v-if="initial > 0">{{ $t('report.initialCount', { n: initial }) }}</v-card-text>
     <v-table v-if="corrections.length > 0">
       <thead>

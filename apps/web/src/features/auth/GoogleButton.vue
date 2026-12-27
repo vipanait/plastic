@@ -8,7 +8,7 @@ const session = useSession()
 
 <template>
   <v-btn
-    block size="large" color="primary" :prepend-icon="mdiGoogle"
+    block size="large" min-height="48" color="primary" variant="flat" :prepend-icon="mdiGoogle"
     @click="session.signIn({ otherAccount: props.otherAccount })"
   >
     <slot />

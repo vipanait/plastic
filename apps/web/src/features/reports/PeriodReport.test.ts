@@ -54,7 +54,7 @@ const dateField = (index: number) => document.querySelectorAll<HTMLInputElement>
 it.each([1280, 390])('главная администратора — текущий месяц: числа, графики, свёрнутые таблицы (ширина %i)', async (width) => {
   const site = await open({ width, path: '/', api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }) } })
   expect(site.path()).toBe('/reports')
-  for (const part of ['Produced30 kgMesin Lem: 1,501 kg', 'Sold10 kg', 'Processing losses25%10 kg', 'Closing balance2,000 kgMesin Lem: 46 kg']) expect(main()).toContain(part)
+  for (const part of ['Produced30 kgFinished goodsMesin Lem1,501 kg', 'Sold10 kgFinished goodsMesin Lem20 kg', 'Processing losses25%PercentageLoss10 kg', 'Closing balance2,000 kgFinished goodsMesin Lem46 kg']) expect(main()).toContain(part)
   if (width === 390) {
     expect(main()).not.toContain('BIJI89')
     for (const name of ['Processing losses, %', 'Production and sales', 'Days of raw', 'Top 10', 'Balances by size code']) await click(panel(name))
@@ -69,6 +69,20 @@ it.each([1280, 390])('главная администратора — текущ
   expect(main()).not.toContain('Reason: Remelted')
 })
 
+it('под главными числами сказано, как считались упаковки и Mesin Lem', async () => {
+  await open()
+  expect(main()).toContain('Packs are counted in kg. Mesin Lem: without L and PP sizes.')
+})
+
+it.each([
+  [1280, ['Download Excel', 'Day', 'Previous period', 'Totals']],
+  [390, ['Day', 'Previous period', 'Download Excel', 'Totals']],
+] as const)('выгрузка: на компьютере в строке заголовка, на телефоне после выбора даты (ширина %i)', async (width, order) => {
+  await open({ width })
+  const names = [...document.querySelectorAll('main button')].map((item) => (item.getAttribute('aria-label') ?? item.textContent ?? '').trim())
+  expect(names.filter((name) => (order as readonly string[]).includes(name))).toEqual(order)
+})
+
 it('таблицы итогов раскрываются и остаются открытыми при смене месяца', async () => {
   await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json({ ...report, from: '2026-02-01', to: '2026-02-28' }) } })
   for (const name of ['Mesin Lem, kg', 'Processing losses, kg', 'Sales', 'Other out', 'Balances by size code, kg']) await click(panel(name))
@@ -80,7 +94,7 @@ it('таблицы итогов раскрываются и остаются о�
 
 it('без движения вместо графиков — слова', async () => {
   await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => json(totals()) } })
-  expect(main()).toContain('Processing losses–0 kg')
+  expect(main()).toContain('Processing losses–PercentageLoss0 kg')
   expect(main().match(/No data/g)).toHaveLength(5)
 })
 
@@ -117,15 +131,18 @@ it.each(['2026-13-01', '2027-01-01', 'x'])('неверная дата %s в ад
 
 const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, charts: { ...charts, summary: { ...charts.summary, loss: { kg: '77', percent: null } } } })) })
 
-it('переключение периода: день, 7 дней, месяц и любые даты', async () => {
+it.each([1280, 390])('переключение периода: день, 7 дней, месяц и любые даты (ширина %i)', async (width) => {
   const site = await open({
+    width,
     path: '/reports?date=2026-03-08',
     api: {
       'GET /v1/reports/day?date=2026-03-08': () => json(dayReport([], { date: '2026-03-08' })),
       ...empty('2026-03-02', '2026-03-08'), ...empty('2026-02-23', '2026-03-01'), ...empty('2026-02-20', '2026-03-01'),
     },
   })
+  expect(button('Download Excel').disabled).toBe(false)
   await click(button('7 days'))
+  expect(button('Download Excel').disabled).toBe(false)
   expect(site.path()).toBe('/reports?period=week&date=2026-03-08')
   expect(main()).toMatch(/Mar 2\s–\s8, 2026/)
   expect(main()).toContain('77')
@@ -142,9 +159,15 @@ it('переключение периода: день, 7 дней, месяц и
   expect(main()).not.toContain('77')
   expect(button('Download Excel').disabled).toBe(true)
   await type(to!, '2026-03-01')
+  expect(button('Download Excel').disabled).toBe(false)
   await click(button('Month'))
   expect(site.path()).toBe('/reports?period=month&date=2026-03-01')
-  expect(main()).toContain('BUNGKUS')
+  expect(main()).toContain('Gudang')
+  expect(button('Download Excel').disabled).toBe(false)
+  site.router.back()
+  await flushPromises()
+  expect(site.path()).toBe('/reports?period=range&from=2026-02-20&to=2026-03-01')
+  expect(main()).toContain('77')
 })
 
 it('длинный период по дням открывается по месяцам, начиная с последнего', async () => {
@@ -218,6 +241,15 @@ it('скачивается файл за выбранный период', async
   expect(book.worksheets).toHaveLength(6)
   expect(document.querySelector('#export-form')).toBeNull()
   clicked.mockRestore()
+})
+
+it.each([1280, 390])('после отмены выгрузки фокус возвращается на её кнопку (ширина %i)', async (width) => {
+  await open({ width })
+  button('Download Excel').focus()
+  await click(button('Download Excel'))
+  dateField(0).focus()
+  await click(button('Cancel'))
+  expect(document.activeElement).toBe(button('Download Excel'))
 })
 
 it('нет сети при выгрузке: диалог остаётся с причиной', async () => {

@@ -30,7 +30,8 @@
     "reset": "Atur ulang",
     "edit": "Ubah",
     "block": "Blokir",
-    "unblock": "Buka blokir"
+    "unblock": "Buka blokir",
+    "count": "{n} pengguna"
   },
   "products": {
     "add": "Tambah",
@@ -50,7 +51,8 @@
     "show": "Tampilkan kembali",
     "hidden": "Disembunyikan",
     "code": "Kode {code}",
-    "pages": "Halaman"
+    "pages": "Halaman",
+    "onlyHidden": "Hanya barang yang disembunyikan yang cocok."
   },
   "kind": {
     "lem": "Ukuran Mesin Lem",
@@ -116,7 +118,8 @@
     "cancel": "Batal",
     "save": "Simpan",
     "retry": "Coba lagi",
-    "loading": "Memuat"
+    "loading": "Memuat",
+    "items": "{n} barang"
   },
   "roleDialog": {
     "title": "Ubah peran?",
@@ -205,7 +208,7 @@
     "last": "7 hari terakhir",
     "other": "Hari lain",
     "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
-    "filled": "Mesin Lem: {lem} · Jenis Barang: {jenis}"
+    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis}"
   },
   "dayStatus": {
     "full": "Terisi",
@@ -373,7 +376,8 @@
     "produced": "Diproduksi",
     "sold": "Terjual",
     "closing": "Saldo akhir",
-    "lemNote": "Angka utama: barang jadi, kemasan dihitung dalam kg. Mesin Lem: tanpa ukuran L dan PP.",
+    "percent": "Persentase",
+    "lemNote": "Kemasan dihitung dalam kg. Mesin Lem: tanpa ukuran L dan PP.",
     "flow": "Produksi dan penjualan",
     "stock": "Bahan baku cukup untuk berapa hari",
     "stockHint": "Menurut pemakaian rata-rata 30 hari terakhir. Batang berhenti di 90 hari.",
