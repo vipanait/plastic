@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { nextTick, ref, useId } from 'vue'
+import { nextTick, ref, useId, watch } from 'vue'
 import { useCountedIn, useQuantity } from '../../shared/numbers.ts'
 import EntryNotes from './EntryNotes.vue'
 import QuantityField from './QuantityField.vue'
 import type { Draft, Row } from './use-day.ts'
 
-defineProps<{ rows: Row[]; sizesL: string; busy: boolean }>()
+const props = defineProps<{ rows: Row[]; sizesL: string; busy: boolean }>()
 defineEmits<{ edit: [id: string, change: Partial<Draft>]; details: [id: string] }>()
 const format = useQuantity()
 const countedIn = useCountedIn()
@@ -15,6 +15,7 @@ const columns = ['in', 'out'] as const
 const active = ref('')
 /** Свободное место над списком, px. Нужно, только когда страница у верхнего края и прокрутить её нельзя. */
 const space = ref(0)
+watch(() => props.rows.map((row) => row.product.id).join(), () => { space.value = 0 })
 /** Кнопки переезжают, когда касание закончилось, а поле остаётся на месте. Иначе палец попал бы на «+25». */
 function activate(key: string, event: FocusEvent) {
   const field = event.target as HTMLElement

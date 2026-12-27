@@ -1,6 +1,6 @@
 import type { Day, DayProduct } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { day, entry, item, size, TODAY, type } from '../../../test/days.ts'
 import { budi, button, click, dewi, json, openSite, text } from '../../../test/site.ts'
 
@@ -27,6 +27,8 @@ const described = (input: HTMLInputElement) => (input.getAttribute('aria-describ
 }).join(' | ')
 type Site = Awaited<ReturnType<typeof open>>
 const sent = (site: Site) => site.calls.filter((call) => call.method === 'PATCH').map((call) => call.body as any)
+
+afterEach(() => { vi.restoreAllMocks() })
 
 it.each([1280, 390])('вносим приход и расход, остаток меняется, день сохраняется (ширина %i)', async (width) => {
   const biji = item('BIJI', { opening: '10' })
@@ -86,7 +88,7 @@ it.each([0, 500])('на телефоне поле остаётся под пал
   await open([size('10X20', { entry: entry({ in: '30' }) }), size('12X25', { entry: entry({ in: '30' }) })], { width: 390 })
   // jsdom не считает размеры: над вторым полем только кнопки первой строки и свободное место списка.
   let scroll = scrolled
-  const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(((_: number, y: number) => { scroll = Math.max(0, scroll + y) }) as typeof window.scrollBy)
+  vi.spyOn(window, 'scrollBy').mockImplementation(((_: number, y: number) => { scroll = Math.max(0, scroll + y) }) as typeof window.scrollBy)
   const second = field('12X25: In')
   const top = () => 1000 - scroll + (document.querySelector('[aria-label="10X20: In +25"]') ? 52 : 0)
     + [...document.querySelectorAll<HTMLElement>('main .v-list > div')].reduce((sum, found) => sum + (Number.parseFloat(found.style.height) || 0), 0)
@@ -101,7 +103,9 @@ it.each([0, 500])('на телефоне поле остаётся под пал
   await touch(second)
   expect(button('12X25: In +25')).toBeTruthy()
   expect(top()).toBe(before)
-  scrollBy.mockRestore()
+  // Список стал другим: место над ним больше не нужно.
+  await type(field('Search'), '12X25')
+  expect(top()).toBe(1000 - scroll)
 })
 
 it.each([[1000, 'карточки'], [1280, 'таблица']])('на ширине %i — %s: в узкой таблице не видно чисел в полях', async (width, view) => {
@@ -408,6 +412,12 @@ it.each([1280, 390])('ошибка и предупреждение читают�
   await click(title)
   await click(title)
   check()
+})
+
+it.each([1280, 390])('поле названо позицией и направлением: подпись «In» их не заменяет (ширина %i)', async (width) => {
+  await open([item('BIJI')], { width })
+  // aria-labelledby сильнее aria-label, а Vuetify ставит его сам.
+  for (const label of ['BIJI: In', 'BIJI: Out']) expect(field(label).getAttribute('aria-labelledby')).toBeNull()
 })
 
 it('в «Подробнее» видны полное название и единица, у полей прочитаны единица и подсказка', async () => {

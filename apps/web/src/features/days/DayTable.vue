@@ -33,7 +33,7 @@ const fieldColumn = { width: '20%', minWidth: '168px' }
       <tr v-for="row in rows" :key="row.product.id" style="vertical-align: top">
         <td class="text-break pa-2">
           <div class="font-weight-medium">{{ row.product.name }}</div>
-          <!-- Место под отметку занято всегда: строка не меняет высоту во время ввода. -->
+          <!-- Место под отметку занято заранее, чтобы строка по возможности не меняла высоту во время ввода. -->
           <div class="d-flex flex-wrap align-center ga-2" style="min-height: 26px">
             <span :id="`${uid}-${row.product.id}`" class="text-medium-emphasis">{{ countedIn(row.product) }}</span>
             <v-chip v-if="row.changed" size="small" color="soft" variant="flat">{{ $t('dayForm.changed') }}</v-chip>

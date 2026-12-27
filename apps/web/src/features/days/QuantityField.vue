@@ -49,9 +49,10 @@ function focused(event: FocusEvent) {
 
 <template>
   <div>
+    <!-- aria-labelledby от Vuetify указывает на короткую подпись «Masuk» и заслонил бы полное название поля. -->
     <v-text-field
       :id="id" v-model="text" type="text" inputmode="decimal" autocomplete="off" variant="outlined" :density="mobile ? 'comfortable' : 'compact'" hide-details="auto" placeholder="0"
-      :prepend-inner-icon="column && icons[column]" :label="title" :aria-label="label" :aria-describedby="description" :hint="hint" :persistent-hint="Boolean(hint)" :disabled="busy"
+      :prepend-inner-icon="column && icons[column]" :label="title" :aria-label="label" :aria-labelledby="undefined" :aria-describedby="description" :hint="hint" :persistent-hint="Boolean(hint)" :disabled="busy"
       :error-messages="wrong ? t('error.INVALID_QUANTITY') : []" :messages="messages"
       :base-color="messages.length > 0 ? 'warning' : undefined" :color="messages.length > 0 ? 'warning' : undefined"
       @blur="settle" @focus="focused"
