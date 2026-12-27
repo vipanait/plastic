@@ -60,6 +60,7 @@ const samples: Record<string, { path: () => string; body?: () => unknown; ok: nu
   'GET /v1/reports/day': { path: () => '/v1/reports/day', ok: 200 },
   'GET /v1/reports/totals': { path: () => '/v1/reports/totals?from=2026-03-01&to=2026-03-10', ok: 200 },
   'GET /v1/reports/days': { path: () => '/v1/reports/days?from=2026-03-01&to=2026-03-10&section=lem', ok: 200 },
+  'GET /v1/reports/stock': { path: () => '/v1/reports/stock?date=2026-03-10', ok: 200 },
   'GET /v1/reports/changes': { path: () => '/v1/reports/changes?from=2026-03-01&to=2026-03-10', ok: 200 },
   'GET /v1/reports/review': { path: () => '/v1/reports/review?from=2026-03-01&to=2026-03-10', ok: 200 },
   'GET /v1/reports/comparison': { path: () => '/v1/reports/comparison?from=2026-03-01&to=2026-03-10&compare=previous&period=month', ok: 200 },

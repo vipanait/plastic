@@ -351,7 +351,8 @@
     "openDetails": "Open details",
     "lemOnly": "Without L and PP sizes: they stay inside the factory.",
     "item": "Item: {name}",
-    "itemMissing": "This item has no data in this period"
+    "itemMissing": "This item has no data in this period",
+    "stock": "Stock"
   },
   "total": {
     "production": "Production",
@@ -421,7 +422,40 @@
     "days": "{n} day | {n} days",
     "lessThanDay": "< 1 day",
     "out": "Out of stock",
-    "shortage": "Short by {qty}"
+    "shortage": "Short by {qty}",
+    "onDate": "Stock on {date}",
+    "search": "Search by name or code",
+    "quick": "Quick filters",
+    "lemSale": "Mesin Lem for sale (without L and PP)",
+    "finishedAll": "Finished goods with Pop Ice",
+    "sortBy": "Sort by",
+    "found": "{n} item | {n} items",
+    "weight": "{kg} kg in total",
+    "limits": "These limits only help to look through the list. They are not purchase norms.",
+    "usageNote": "Use per day is the average use in production for the last 30 days, only for raw materials.",
+    "perDay": "Use per day",
+    "lastMove": "Last movement",
+    "lastCount": "Last count",
+    "cover": "Lasts for",
+    "noUse": "No use in 30 days",
+    "pack": "Pack",
+    "packWeight": "{kg} kg per pack",
+    "inKg": "In kg",
+    "history": "Records",
+    "shortHistory": "Records only since {date}, the average may be too low",
+    "show": {
+      "all": "All",
+      "low": "Raw materials: less than 7 days",
+      "zero": "Zero balance",
+      "idle": "No movement for 60 days or more"
+    },
+    "sort": {
+      "form": "As in the daily form",
+      "name": "Name",
+      "cover": "Shortest supply first",
+      "balance": "Largest balance first",
+      "last_move": "Oldest movement first"
+    }
   },
   "compare": {
     "title": "Compare with",

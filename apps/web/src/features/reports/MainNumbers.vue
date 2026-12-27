@@ -24,6 +24,7 @@ function changeOf(group: 'finished' | 'lem', key: 'produced' | 'sold' | 'closing
 const lossChange = () => props.changes && (props.changes.loss ? `${signed(props.changes.loss.difference, 1)} ${t('compare.points')}` : '–')
 
 const table = (change: Partial<ReportView>) => linkTo({ view: 'tables', mode: 'total', section: undefined, detail: undefined, product: undefined, q: '', top: undefined, ...change })
+const stock = (part: 'finished' | 'lem_sale') => linkTo({ view: 'stock', part, q: '' })
 /** Каждое число ведёт к позициям, из которых оно сложилось. */
 const spoken = (title: string, { value, about, change }: { value: string; about: string; change?: string | null | undefined }) =>
   `${title}, ${about}: ${value}. ${change ? `${t('compare.change')}: ${change}. ` : ''}${t('report.openDetails')}`
@@ -31,8 +32,8 @@ const numbers = computed(() => {
   const { finished, lem, loss } = props.summary
   const both = (key: 'produced' | 'sold' | 'closing') => ({
     title: t(`charts.${key}`),
-    main: { value: `${whole(finished[key])} kg`, about: t('kind.finished'), change: changeOf('finished', key), to: key === 'sold' ? table({ section: 'sales' }) : table({ detail: key, group: 'finished' }) },
-    second: { value: `${whole(lem[key])} kg`, about: 'Mesin Lem', change: changeOf('lem', key), to: table({ detail: key, group: 'lem' }) },
+    main: { value: `${whole(finished[key])} kg`, about: t('kind.finished'), change: changeOf('finished', key), to: key === 'sold' ? table({ section: 'sales' }) : key === 'closing' ? stock('finished') : table({ detail: key, group: 'finished' }) },
+    second: { value: `${whole(lem[key])} kg`, about: 'Mesin Lem', change: changeOf('lem', key), to: key === 'closing' ? stock('lem_sale') : table({ detail: key, group: 'lem' }) },
   })
   const processing = table({ section: 'processing' })
   return [

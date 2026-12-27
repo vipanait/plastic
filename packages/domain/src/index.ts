@@ -26,5 +26,8 @@ export {
   type ChartPart, type ChartStep, COVER_DAYS, type Flow, type FlowGroup, type FlowMetric, fullDays, type PeriodCharts, periodCharts, periodDetails, stockCover,
 } from './production/report-charts.ts'
 export { type DayGap, daysToReview, type GapStatus, isLow, LOW_DAYS } from './production/review.ts'
+export {
+  defaultSort, foldName, IDLE_DAYS, type StockFilter, stockItem, type StockItem, stockList, type StockPart, stockParts, type StockShow, stockShows, type StockSort, stockSorts, stockWeight,
+} from './production/stock-list.ts'
 export { compareSizes, parseSize, type Size, sizeCode, type SizeMark, sizeMarks } from './production/size.ts'
 export { addDays, checkDayOpen, factoryToday, firstOpenDay, isWorkDate, WORKER_DAYS } from './production/work-date.ts'

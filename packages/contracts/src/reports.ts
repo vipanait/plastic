@@ -112,6 +112,35 @@ export const changesSchema = z.object({
   next_cursor: z.string().nullable(),
 })
 
+export const stockShowSchema = z.enum(['all', 'low', 'zero', 'idle'])
+export const stockPartSchema = z.enum(['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste'])
+export const stockSortSchema = z.enum(['form', 'name', 'cover', 'balance', 'last_move'])
+export const stockQuerySchema = z.object({
+  /** Остаток на конец этого дня. */
+  date: requestedDate,
+  /** low — сырьё на исходе, zero — нулевой остаток, idle — остаток есть, а движения нет 60 дней или дольше. */
+  show: stockShowSchema.optional(),
+  /** finished — вместе с Pop Ice, lem_sale — размеры без L и PP. */
+  part: stockPartSchema.optional(),
+  q: z.string().max(80).optional(), sort: stockSortSchema.optional(), page: z.coerce.number().int().min(1).max(1000).default(1),
+})
+export const stockSchema = z.object({
+  date: z.iso.date(),
+  items: z.array(z.object({
+    ...productFields, closing: z.string(), kg: z.string(),
+    /** Средний расход в производство за 30 дней. Пусто, если это не действующее сырьё. */
+    per_day: z.string().nullable(),
+    /** Полных дней запаса. Пусто, если расхода не было или остаток отрицательный. */
+    cover_days: z.int().nullable(),
+    /** Учёт позиции начался позже, чем 30 дней назад: средний расход может быть занижен. */
+    history_from: z.iso.date().nullable(),
+    /** Последний ненулевой приход или расход не позже date. Пересчёт — отдельно. */
+    last_move: z.iso.date().nullable(), last_count: z.iso.date().nullable(),
+  })),
+  /** Подходит под фильтры на всех страницах, kg — их общий вес. */
+  total: z.int(), kg: z.string(), page: z.int(), pages: z.int(),
+})
+
 export const totalKeySchema = z.enum(['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'])
 const totalTableSchema = z.object({ items: z.array(z.object({ product_id: z.uuid(), qty: z.string(), kg: z.string() })), kg: z.string() })
 const flow = { produced: z.string(), sold: z.string() }
@@ -177,4 +206,8 @@ export type GapStatus = z.infer<typeof gapStatusSchema>
 export type Review = z.infer<typeof reviewSchema>
 export type ChangeReason = z.infer<typeof changeReasonSchema>
 export type Changes = z.infer<typeof changesSchema>
+export type Stock = z.infer<typeof stockSchema>
+export type StockShow = z.infer<typeof stockShowSchema>
+export type StockPart = z.infer<typeof stockPartSchema>
+export type StockSort = z.infer<typeof stockSortSchema>
 export type ReportDays = z.infer<typeof reportDaysSchema>

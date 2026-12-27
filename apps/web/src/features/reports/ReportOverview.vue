@@ -20,6 +20,6 @@ const openedCharts = defineModel<string[]>('openedCharts', { required: true })
     <LoadingState v-else-if="loading" />
     <ReviewBlock :from="from" :to="to" />
     <PeriodCharts v-if="report" v-model:opened="openedCharts" :charts="report.charts" :from="report.from" :to="report.to" />
-    <StockShortList v-if="report" id="stock" style="scroll-margin-top: 80px" :stock="report.charts.stock" :date="report.to" />
+    <StockShortList v-if="report" :stock="report.charts.stock" :date="report.to" />
   </div>
 </template>

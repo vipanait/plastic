@@ -28,7 +28,7 @@ const link = (text: string) => [...document.querySelectorAll<HTMLAnchorElement>(
 it.each([1280, 390])('блок на обзоре: материалы, дни и изменения считаются отдельно (ширина %i)', async (width) => {
   const site = await open('/reports?period=month', {}, width)
   for (const part of ['Needs review', '2 raw materials: less than 7 days of stock or below zeroAs of Mar 10, 2026', '2 days with only one part recorded', '1 day without records', '3 data changes to look at']) expect(main()).toContain(part)
-  expect(link('2 raw materials')!.getAttribute('href')).toBe('/reports?period=month#stock')
+  expect(link('2 raw materials')!.getAttribute('href')).toBe('/reports?period=month&view=stock&show=low')
   await click(link('1 day without')!)
   expect(site.path()).toBe(LIST)
   await click(link('Overview')!)

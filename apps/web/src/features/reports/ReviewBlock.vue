@@ -25,7 +25,7 @@ const items = computed(() => {
   const empty = days.filter((day) => day.status === 'empty').length
   const list = linkTo({ view: 'review' })
   return [
-    { key: 'low', count: low, note: t('review.asOf', { date: formatShortDay(props.to, locale.value as Locale) }), to: { ...linkTo({}), hash: '#stock' } },
+    { key: 'low', count: low, note: t('review.asOf', { date: formatShortDay(props.to, locale.value as Locale) }), to: linkTo({ view: 'stock', show: 'low' }) },
     { key: 'partial', count: days.length - empty, note: undefined, to: list },
     { key: 'noRecords', count: empty, note: undefined, to: list },
     { key: 'changes', count: changes, note: undefined, to: { ...list, hash: '#changes' } },
@@ -39,7 +39,7 @@ const items = computed(() => {
     <!-- Ошибка не должна выглядеть так, будто смотреть не на что. -->
     <v-card-text v-if="error"><LoadError :text="error" :busy="loading" @retry="load" /></v-card-text>
     <v-list v-if="items.length > 0" class="pt-0">
-      <v-list-item v-for="item in items" :key="item.key" :to="item.to" :active="false" :title="item.title" :subtitle="item.note" :append-icon="mdiChevronRight" min-height="48" />
+      <v-list-item v-for="item in items" :key="item.key" :value="item.key" :to="item.to" :active="false" :title="item.title" :subtitle="item.note" :append-icon="mdiChevronRight" min-height="48" />
     </v-list>
   </v-card>
 </template>
