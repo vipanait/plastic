@@ -21,7 +21,7 @@ export interface TotalsReportDto {
   today: string
   products: ReportProductDto[]
   totals: PeriodTotals
-  charts: PeriodCharts & { stock: { productId: string; name: string; closing: string; days: number }[] }
+  charts: PeriodCharts & { stock: { productId: string; name: string; unit: ProductState['unit']; closing: string; days: number }[] }
   counts: { productId: string; date: string; expected: string | null; qty: string; difference: string | null; note: string | null }[]
 }
 export interface ReportDaysDto { from: string; to: string; rows: { product: ReportProductDto; opening: string; days: StockDay[] }[] }
@@ -98,7 +98,7 @@ async function readStock(reports: ReportRepository, rows: PeriodRow[], to: strin
   return rows.filter(({ product }) => product.kind === 'raw' && product.status === 'active')
     .flatMap(({ product, closing }) => {
       const days = daysOfStock(closing, recent.get(product.id) ?? [])
-      return days === null ? [] : [{ productId: product.id, name: product.name, closing, days }]
+      return days === null ? [] : [{ productId: product.id, name: product.name, unit: product.unit, closing, days }]
     })
     .sort((a, b) => a.days - b.days)
 }

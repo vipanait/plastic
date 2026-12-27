@@ -4624,6 +4624,24 @@
                         ]
                       }
                     },
+                    "all_size_codes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "closing": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "closing"
+                        ]
+                      }
+                    },
                     "charts": {
                       "type": "object",
                       "properties": {
@@ -4792,6 +4810,13 @@
                               "name": {
                                 "type": "string"
                               },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "kg",
+                                  "pack"
+                                ]
+                              },
                               "closing": {
                                 "type": "string"
                               },
@@ -4802,6 +4827,7 @@
                             "required": [
                               "product_id",
                               "name",
+                              "unit",
                               "closing",
                               "days"
                             ]
@@ -4871,6 +4897,7 @@
                     "processing",
                     "lem",
                     "size_codes",
+                    "all_size_codes",
                     "charts",
                     "counts"
                   ]

@@ -17,7 +17,7 @@ export {
 } from './production/product.ts'
 export { parseQuantity, toQuantity } from './production/quantity.ts'
 export {
-  checkPeriod, countDifference, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, type StockDay, stockDays, sumEntries, type TotalKey, totalKeys, type TotalTable,
+  checkPeriod, countDifference, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, shareOf, type StockDay, stockDays, sumEntries, type TotalKey, totalKeys, type TotalTable,
 } from './production/report.ts'
 export { type ChartPart, type ChartStep, COVER_DAYS, daysOfStock, type Flow, type PeriodCharts, periodCharts } from './production/report-charts.ts'
 export { compareSizes, parseSize, type Size, sizeCode, type SizeMark, sizeMarks } from './production/size.ts'

@@ -17,7 +17,8 @@ import DayReport from './DayReport.vue'
 import ExportDialog from './ExportDialog.vue'
 import PeriodFields from './PeriodFields.vue'
 import PeriodReport from './PeriodReport.vue'
-import { isPeriod, monthOf, monthPeriod, neighbour, periodKinds, periodOf, shiftMonth, type PeriodKind, type PeriodQuery } from './periods.ts'
+import { inPeriod, isPeriod, monthOf, monthPeriod, neighbour, periodKinds, periodOf, shiftMonth, type PeriodKind, type PeriodQuery, periodQuery } from './periods.ts'
+import { useReportView, viewParams } from './report-view.ts'
 
 const props = defineProps<{ query: PeriodQuery }>()
 const { d, locale } = useI18n()
@@ -31,8 +32,15 @@ onMounted(start)
 whenShown(start)
 const period = computed(() => (today.value ? periodOf(props.query, today.value) : null))
 
-const open = (kind: PeriodKind, date: string) => router.push({ path: '/reports', query: kind === 'day' ? { date } : { period: kind, date } })
-const openRange = (from: string, to: string) => ({ path: '/reports', query: { period: 'range', from, to } })
+const { view } = useReportView()
+/** Вкладка и её настройки остаются при смене периода. Месяц таблицы — только если он есть в новом периоде. */
+function linkTo(query: Record<string, string>) {
+  const next = periodOf(periodQuery(query), today.value!)
+  const { month, ...rest } = view.value
+  return { path: '/reports', query: { ...query, ...viewParams({ ...rest, month: month && inPeriod(month, next) ? month : undefined }) } }
+}
+const open = (kind: PeriodKind, date: string) => router.push(linkTo(kind === 'day' ? { date } : { period: kind, date }))
+const openRange = (from: string, to: string) => linkTo({ period: 'range', from, to })
 function choose(kind: PeriodKind) {
   const { date, from, to } = period.value!
   void (kind === 'range' ? router.push(openRange(from, to)) : open(kind, date))

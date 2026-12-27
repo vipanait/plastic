@@ -16,7 +16,7 @@ const value = (item: number | null | undefined) => (item === null || item === un
 <template>
   <div>
     <div class="d-flex align-center mb-2">
-      <div class="flex-grow-1"><slot /><p v-if="chart.hint" class="text-body-medium text-medium-emphasis">{{ chart.hint }}</p></div>
+      <div class="flex-grow-1"><slot /></div>
       <v-btn
         v-if="!failed && !isEmpty(chart.data)" :icon="asked ? mdiChartBar : mdiTable" variant="text"
         :aria-label="`${title}: ${t(asked ? 'charts.showChart' : 'charts.showTable')}`" @click="asked = !asked"

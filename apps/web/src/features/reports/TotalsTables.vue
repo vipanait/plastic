@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import type { ReportProduct, TotalKey, TotalsReport } from '@plastic/contracts'
 import { totalKeys } from '@plastic/domain'
-import { computed } from 'vue'
+import { computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuantity } from '../../shared/numbers.ts'
-import PeriodCharts from './PeriodCharts.vue'
 import ProcessingTable from './ProcessingTable.vue'
+import { useReportView } from './report-view.ts'
+import SalesTable from './SalesTable.vue'
+import SizeCodesTable from './SizeCodesTable.vue'
 
 const props = defineProps<{ report: TotalsReport }>()
-/** Открытые таблицы. Хранятся снаружи: при смене месяца остаются открытыми. */
 const opened = defineModel<string[]>('opened', { required: true })
-const openedCharts = defineModel<string[]>('openedCharts', { required: true })
 const { t } = useI18n()
 const format = useQuantity()
+const { view, adjust } = useReportView()
 
 const products = computed(() => new Map(props.report.products.map((product) => [product.id, product])))
 const quantity = (product: ReportProduct, qty: string) => (product.unit === 'pack' ? t('report.packs', { n: format(qty) }) : format(qty))
@@ -20,14 +21,31 @@ const tables = computed(() => totalKeys.map((key: TotalKey) => ({
   key, kg: props.report.tables[key].kg, items: props.report.tables[key].items.map((item) => ({ ...item, product: products.value.get(item.product_id)! })),
 })))
 const lemKeys = ['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', 'closing'] as const
+
+const titles = computed((): Record<string, string> => ({
+  lem: 'Mesin Lem, kg', processing: `${t('report.processing')}, kg`, size_codes: `${t('report.sizeCodes')}, kg`,
+  ...Object.fromEntries(totalKeys.map((key) => [key, t(`total.${key}`)])),
+}))
+/** Таблица, на которую ведёт ссылка, раскрывается и оказывается на виду. */
+watch(() => view.value.section, async (section) => {
+  if (!section) return
+  opened.value = [...new Set([...opened.value, section])]
+  await nextTick()
+  document.getElementById(`table-${section}`)?.scrollIntoView({ block: 'start' })
+}, { immediate: true })
+function closeSection() {
+  opened.value = opened.value.filter((name) => name !== view.value.section)
+  void adjust({ section: undefined })
+}
 </script>
 
 <template>
   <div>
-    <PeriodCharts v-model:opened="openedCharts" :report="report" class="mb-4" />
-    <h2 class="text-title-large mb-2">{{ $t('report.tables') }}</h2>
+    <v-chip v-if="view.section" closable color="primary" variant="tonal" class="mb-4" :close-label="$t('report.closeFilter')" @click:close="closeSection">
+      {{ $t('report.openedFrom', { name: titles[view.section] }) }}
+    </v-chip>
     <v-expansion-panels v-model="opened" multiple>
-      <v-expansion-panel value="lem" title="Mesin Lem, kg">
+      <v-expansion-panel id="table-lem" value="lem" :title="titles.lem">
         <v-expansion-panel-text>
           <v-table>
             <tbody>
@@ -36,19 +54,20 @@ const lemKeys = ['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', '
           </v-table>
         </v-expansion-panel-text>
       </v-expansion-panel>
-      <v-expansion-panel value="processing" :title="`${$t('report.processing')}, kg`">
+      <v-expansion-panel id="table-processing" value="processing" :title="titles.processing">
         <v-expansion-panel-text>
-          <template v-if="report.processing.length === 0">{{ $t('report.nothing') }}</template>
+          <template v-if="report.processing.length === 0">{{ $t('report.noMoves') }}</template>
           <ProcessingTable v-else :rows="report.processing" />
         </v-expansion-panel-text>
       </v-expansion-panel>
-      <v-expansion-panel v-for="table in tables" :key="table.key" :value="table.key">
+      <v-expansion-panel v-for="table in tables" :id="`table-${table.key}`" :key="table.key" :value="table.key">
         <v-expansion-panel-title>
           <span class="flex-grow-1">{{ $t(`total.${table.key}`) }}</span>
           <span class="text-no-wrap mx-4">{{ format(table.kg) }} kg</span>
         </v-expansion-panel-title>
         <v-expansion-panel-text>
-          <template v-if="table.items.length === 0">{{ $t('report.nothing') }}</template>
+          <template v-if="table.items.length === 0">{{ $t('report.noMoves') }}</template>
+          <SalesTable v-else-if="table.key === 'sales'" :table="report.tables.sales" :products="products" />
           <v-table v-else>
             <thead>
               <tr>
@@ -74,16 +93,16 @@ const lemKeys = ['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', '
           </v-table>
         </v-expansion-panel-text>
       </v-expansion-panel>
-      <v-expansion-panel v-if="report.size_codes.length > 0" value="size_codes" :title="`${$t('report.sizeCodes')}, kg`">
-        <v-expansion-panel-text>
-          <v-table>
-            <thead><tr><th>{{ $t('report.sizeCode') }}</th><th class="text-end">{{ $t('dayForm.closing') }}</th></tr></thead>
-            <tbody>
-              <tr v-for="row in report.size_codes" :key="row.code"><td>{{ row.code }}</td><td class="text-end">{{ format(row.closing) }}</td></tr>
-            </tbody>
-          </v-table>
-        </v-expansion-panel-text>
+      <v-expansion-panel v-if="report.all_size_codes.length > 0" id="table-size_codes" value="size_codes" :title="titles.size_codes">
+        <v-expansion-panel-text><SizeCodesTable :codes="report.all_size_codes" /></v-expansion-panel-text>
       </v-expansion-panel>
     </v-expansion-panels>
   </div>
 </template>
+
+<style scoped>
+/* Верхняя панель сайта не должна закрывать заголовок таблицы, к которой прокрутили. */
+.v-expansion-panel {
+  scroll-margin-top: 80px;
+}
+</style>

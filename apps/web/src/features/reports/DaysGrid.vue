@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import type { ReportDays } from '@plastic/contracts'
 import { mdiMagnify } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { foldName } from '../../shared/fold-name.ts'
 import { useQuantity } from '../../shared/numbers.ts'
 import { datesBetween, monthOf } from './periods.ts'
+import { useReportView } from './report-view.ts'
+import { useSearch } from './use-search.ts'
 
 const props = defineProps<{ report: ReportDays }>()
 const { t, d } = useI18n()
 const { mobile } = useDisplay()
 const format = useQuantity()
-const measure = ref<'in' | 'out' | 'closing'>('in')
-const query = ref('')
+const { view, adjust } = useReportView()
+const measure = computed(() => view.value.measure)
+const query = useSearch()
 
 const dates = computed(() => datesBetween(props.report.from, props.report.to))
 /** Числа достаточно, пока период внутри одного месяца. */
@@ -42,18 +45,20 @@ const rows = computed(() => props.report.products.filter((product) => foldName(p
     <v-row density="comfortable" class="mb-2">
       <v-col cols="12" md="6">
         <v-text-field
-          v-model="query" type="text" :placeholder="$t('dayForm.searchPlaceholder')" :aria-label="$t('products.search')" :prepend-inner-icon="mdiMagnify"
+          v-model="query" type="text" maxlength="80" :placeholder="$t('dayForm.searchPlaceholder')" :aria-label="$t('products.search')" :prepend-inner-icon="mdiMagnify"
           variant="outlined" density="comfortable" hide-details
         />
       </v-col>
       <v-col cols="12" md="6">
-        <v-btn-toggle v-model="measure" mandatory variant="outlined" color="primary" divided :aria-label="$t('report.measure')">
+        <v-btn-toggle
+          :model-value="measure" mandatory variant="outlined" color="primary" divided :aria-label="$t('report.measure')" @update:model-value="adjust({ measure: $event })"
+        >
           <v-btn v-for="key in (['in', 'out', 'closing'] as const)" :key="key" :value="key">{{ $t(`dayForm.${key}`) }}</v-btn>
         </v-btn-toggle>
       </v-col>
     </v-row>
     <v-card flat border rounded="lg">
-      <v-data-table-virtual :headers="headers" :items="rows" item-value="id" density="compact" fixed-header height="65vh" :mobile="false" :no-data-text="$t('report.nothing')" />
+      <v-data-table-virtual :headers="headers" :items="rows" item-value="id" density="compact" fixed-header height="65vh" :mobile="false" :no-data-text="$t(report.products.length === 0 ? 'report.nothing' : 'report.noMatches')" />
     </v-card>
   </div>
 </template>

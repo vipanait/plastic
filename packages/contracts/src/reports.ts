@@ -51,8 +51,9 @@ export const reportChartsSchema = z.object({
   /** Кг. finished — готовая продукция, lem — размеры без L и PP. */
   summary: z.object({ finished: closingFlowSchema, lem: closingFlowSchema, loss: z.object({ kg: z.string(), percent: z.string().nullable() }) }),
   /** Сырьё, которое расходовали в последние 30 дней периода: на сколько дней хватит остатка. */
-  stock: z.array(z.object({ product_id: z.uuid(), name: z.string(), closing: z.string(), days: z.int() })),
+  stock: z.array(z.object({ product_id: z.uuid(), name: z.string(), unit: productUnitSchema, closing: z.string(), days: z.int() })),
 })
+const sizeCodeSchema = z.object({ code: z.string(), closing: z.string() })
 export const totalsReportSchema = z.object({
   from: z.iso.date(), to: z.iso.date(), today: z.iso.date(),
   /** Позиции, которые встречаются ниже, в порядке формы дня. */
@@ -61,7 +62,9 @@ export const totalsReportSchema = z.object({
   reasons: z.array(z.object({ reason: outReasonSchema, kg: z.string() })),
   processing: z.array(processingSchema),
   lem: z.object({ produced: z.string(), sold: z.string(), to_pp_pack: z.string(), longsong_pp: z.string(), out_other: z.string(), closing: z.string() }),
-  size_codes: z.array(z.object({ code: z.string(), closing: z.string() })),
+  size_codes: z.array(sizeCodeSchema),
+  /** Все коды справочника, в том числе с нулевой суммой. В выгрузку не входят. */
+  all_size_codes: z.array(sizeCodeSchema),
   charts: reportChartsSchema,
   /** Пересчёты склада по возрастанию даты. У начального остатка расчёта и разницы нет. */
   counts: z.array(z.object({

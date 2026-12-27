@@ -330,7 +330,24 @@
     "day": "Day",
     "week": "7 days",
     "range": "Period",
-    "tables": "Tables"
+    "overview": "Overview",
+    "tables": "Tables",
+    "mode": "Table type",
+    "share": "Share",
+    "shareNote": "Share of all finished goods sold in the period.",
+    "all": "All",
+    "top": "Top 10",
+    "show": "Items to show",
+    "wholePeriod": "Total for the whole period",
+    "shown": "Shown: {n} of {total}",
+    "noMoves": "No movement in this period",
+    "noMatches": "Nothing matches. Change the search or the filter.",
+    "codeSearch": "Search by code",
+    "codeFilter": "Balances to show",
+    "nonZero": "Not zero",
+    "zero": "Zero",
+    "openedFrom": "Table: {name}",
+    "closeFilter": "Remove the filter"
   },
   "total": {
     "production": "Production",
@@ -370,7 +387,8 @@
     "to": "To",
     "download": "Download",
     "wrongPeriod": "Choose a period of up to 366 days, not after today.",
-    "changing": "The data is being changed right now, so the sheets could disagree. Wait a minute and download again."
+    "changing": "The data is being changed right now, so the sheets could disagree. Wait a minute and download again.",
+    "whole": "The file always has the full report for these dates, whatever is open or filtered on the screen."
   },
   "charts": {
     "produced": "Produced",
@@ -379,11 +397,18 @@
     "percent": "Percentage",
     "lemNote": "Packs are counted in kg. Mesin Lem: without L and PP sizes.",
     "flow": "Production and sales",
-    "stock": "Days of raw materials left",
-    "stockHint": "At the average use of the last 30 days. Bars stop at 90 days.",
-    "days": "days",
-    "topSales": "Top 10 sales",
     "showTable": "show table",
     "showChart": "show chart"
+  },
+  "stock": {
+    "title": "Raw materials in stock",
+    "basis": "Balance on {date}. Days at the average use of the last 30 days.",
+    "viewAll": "View all",
+    "viewLess": "Show less",
+    "noUsage": "No raw material was used in production in the last 30 days, so the days cannot be estimated.",
+    "days": "{n} day | {n} days",
+    "lessThanDay": "< 1 day",
+    "out": "Out of stock",
+    "shortage": "Short by {qty}"
   }
 }

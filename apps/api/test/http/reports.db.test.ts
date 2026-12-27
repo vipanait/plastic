@@ -102,6 +102,7 @@ describe('итоги', () => {
     expect(report.processing).toEqual([{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }])
     expect(report.lem).toEqual({ produced: '50.5', sold: '20', to_pp_pack: '25', longsong_pp: '0', out_other: '10', closing: '45.5' })
     expect(report.size_codes).toEqual([{ code: '103', closing: '45.5' }])
+    expect(report.all_size_codes).toEqual([{ code: '93', closing: '0' }, { code: '103', closing: '45.5' }])
     expect(report.products.map((row: any) => row.name)).toEqual(['9X20 L', '10X20', 'BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
     expect(report.counts).toEqual([{ product_id: ids.biji, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' }])
   })
@@ -119,8 +120,8 @@ describe('итоги', () => {
   it('запас сырья: расход за 30 дней до конца периода, даже если сам период короче', async () => {
     const stock = async (to: string) => (await read(`/v1/reports/totals?from=${to}&to=${to}`)).charts.stock
     // 36 кг за 30 дней: 28 + 8, без переплавки. Расход 5 февраля старше 30 дней.
-    expect(await stock('2026-03-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', closing: '107', days: 89 }])
-    expect(await stock('2026-02-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', closing: '130', days: 390 }])
+    expect(await stock('2026-03-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', unit: 'kg', closing: '107', days: 89 }])
+    expect(await stock('2026-02-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', unit: 'kg', closing: '130', days: 390 }])
     await admin`update app.products set status = 'hidden' where id = ${ids.biji}`
     expect(await stock('2026-03-10')).toEqual([])
   })
