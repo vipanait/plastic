@@ -445,7 +445,7 @@
     "shortHistory": "Records only since {date}, the average may be too low",
     "show": {
       "all": "All",
-      "low": "Raw materials: less than 7 days",
+      "low": "Raw materials: less than 7 days or below zero",
       "zero": "Zero balance",
       "idle": "No movement for 60 days or more"
     },
@@ -483,7 +483,7 @@
     "days": "Days without full records",
     "daysNote": "A day without records can be a day off. Today and the days before the first record are not listed.",
     "changesTitle": "Data changes",
-    "changesNote": "Numbers saved after a warning, and PP PACK income entered by hand. They may have been corrected since.",
+    "changesNote": "Numbers saved after a warning, and PP PACK \"In\" numbers set by hand. They may have been corrected since.",
     "noChanges": "No such changes in this period",
     "reason": "Reason",
     "allReasons": "All reasons",
@@ -491,7 +491,7 @@
     "UNUSUALLY_LARGE": "Large number confirmed",
     "UNUSUAL_COLUMN": "Usually empty column confirmed",
     "NOT_ENOUGH_STOCK": "Saved with a balance below zero",
-    "PP_PACK_EDITED": "Income entered by hand",
+    "PP_PACK_EDITED": "\"In\" set by hand",
     "workDate": "Working day: {date}",
     "saved": "Saved {time}, {name}",
     "more": "Show more ({n} of {total})",

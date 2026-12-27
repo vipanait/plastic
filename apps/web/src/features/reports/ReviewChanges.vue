@@ -39,8 +39,8 @@ watch(() => [props.from, props.to, view.value.reason, view.value.product].join()
   next.cancel()
   void reload()
 }, { immediate: true })
-// Уже раскрытые страницы не сбрасываем: человек их читает.
-whenShown(async () => { if (more.value.length === 0) await load() })
+// Уже раскрытые страницы не сбрасываем: человек их читает. Первая не должна обновиться и под ту, что ещё грузится.
+whenShown(async () => { if (more.value.length === 0 && !nextLoading.value) await load() })
 
 const reasons = computed(() => [{ value: null, title: t('review.allReasons') }, ...changeReasonSchema.options.map((value) => ({ value, title: t(`review.${value}`) }))])
 /** Выбранная позиция остаётся в списке, даже если в новом периоде её нет. */
@@ -58,7 +58,7 @@ returnFocus(showHistory)
 </script>
 
 <template>
-  <section id="changes" style="scroll-margin-top: 80px">
+  <section style="scroll-margin-top: 80px">
     <h3 class="text-title-medium mt-0 mb-1">{{ $t('review.changesTitle') }}<template v-if="data"> ({{ data.total }})</template></h3>
     <p class="text-body-medium text-medium-emphasis mb-4">{{ $t('review.changesNote') }}</p>
     <v-row density="comfortable" class="mb-2">
@@ -93,7 +93,7 @@ returnFocus(showHistory)
             </v-chip>
           </div>
           <div v-for="line in lines(item, (qty) => amount(qty, item.product.unit))" :key="line" class="text-body-large">{{ line }}</div>
-          <p class="text-medium-emphasis mt-2">{{ $t('review.saved', { time: formatTime(item.at, locale as Locale), name: item.by?.name ?? '–' }) }}</p>
+          <p class="text-medium-emphasis mt-2">{{ $t('review.saved', { time: formatTime(item.at, locale as Locale, item.date), name: item.by?.name ?? '–' }) }}</p>
         </v-card-text>
         <v-card-actions>
           <v-btn color="primary" :prepend-icon="mdiHistory" :aria-label="`${$t('history.open')}: ${item.product.name}, ${formatDayBrief(item.date, locale as Locale, to)}`" @click="history = { date: item.date, productId: item.product.id }">{{ $t('history.open') }}</v-btn>

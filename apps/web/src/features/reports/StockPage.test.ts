@@ -103,3 +103,12 @@ it('ошибка отчёта склад не закрывает; ошибка �
   expect(main()).toContain('BIJI')
   site.handlers[`GET /v1/reports/totals?from=2026-03-01&to=${TODAY}`] = () => json(totals())
 })
+
+it('при смене страницы фокус остаётся на переключателе страниц', async () => {
+  await open({ [asks()]: () => json(stock([item('AWAL')], { total: 51, pages: 2 })), [asks('show=all&page=2')]: () => json(stock([item('AKHIR')], { total: 51, page: 2, pages: 2 })) })
+  const second = document.querySelector<HTMLElement>('.v-pagination [aria-label="Go to page 2"]')!
+  second.focus()
+  await click(second)
+  expect(main()).toContain('AKHIR')
+  expect(document.activeElement).not.toBe(document.body)
+})

@@ -14,8 +14,9 @@ export const formatDayBrief = (date: string, locale: Locale, today: string): str
 export const formatShortDay = (date: string, locale: Locale): string =>
   new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date))
 
-export const formatTime = (moment: string, locale: Locale): string =>
-  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(moment))
+/** Год виден, только если он не такой, как у рабочей даты рядом. */
+export const formatTime = (moment: string, locale: Locale, near = moment): string =>
+  new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', ...(moment.slice(0, 4) === near.slice(0, 4) ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(moment))
 
 /** Календарь отдаёт полночь по времени устройства. */
 export const toWorkDate = (date: Date): string =>

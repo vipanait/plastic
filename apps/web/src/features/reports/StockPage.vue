@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { type Locale, type StockShow, stockPartSchema, stockShowSchema, stockSortSchema } from '@plastic/contracts'
+import { type Locale, type Stock, type StockShow, stockPartSchema, stockShowSchema, stockSortSchema } from '@plastic/contracts'
 import { defaultSort } from '@plastic/domain'
 import { mdiMagnify } from '@mdi/js'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { formatShortDay } from '../../shared/dates.ts'
@@ -33,6 +33,9 @@ const asked = computed(() => JSON.stringify([props.date, view.value.show, view.v
 watch(asked, reload, { immediate: true })
 // Пока вкладка открыта, работники вносят данные.
 whenShown(load)
+/** Прежний ответ: переключатель страниц стоит на месте, пока грузится новая, и не теряет фокус. */
+const last = shallowRef<Stock | null>(null)
+watch(data, (fresh) => { if (fresh) last.value = fresh })
 
 /** Любой новый отбор начинается с первой страницы. */
 const choose = (change: Partial<ReportView>) => adjust({ page: undefined, ...change })
@@ -78,23 +81,23 @@ function reset() {
       </v-col>
     </v-row>
     <v-chip-group :model-value="view.show" mandatory column color="primary" :aria-label="$t('stock.quick')" @update:model-value="choose({ show: $event as StockShow, sort: undefined })">
-      <v-chip v-for="item in shows" :key="item.value" :value="item.value" filter variant="outlined" :aria-pressed="view.show === item.value">{{ item.title }}</v-chip>
+      <v-chip v-for="item in shows" :key="item.value" :value="item.value" filter variant="outlined" style="height: auto; min-height: 32px" :aria-pressed="view.show === item.value"><span class="text-wrap">{{ item.title }}</span></v-chip>
     </v-chip-group>
     <p class="text-body-small text-medium-emphasis mt-1 mb-3">{{ $t('stock.limits') }}</p>
 
+    <div class="d-flex flex-wrap align-center ga-2 mb-2">
+      <span class="text-body-medium" aria-live="polite"><template v-if="data">{{ $t('stock.found', { n: data.total }, data.total) }}<template v-if="view.part && data.total > 0"> · {{ $t('stock.weight', { kg: format(data.kg) }) }}</template></template></span>
+      <v-btn v-if="filtered" variant="text" color="primary" @click="reset">{{ $t('products.reset') }}</v-btn>
+    </div>
     <LoadError v-if="error" :text="error" :busy="loading" @retry="load" />
     <LoadingState v-else-if="!data" />
     <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
     <template v-if="data">
-      <div class="d-flex flex-wrap align-center ga-2 mb-2" aria-live="polite">
-        <span class="text-body-medium">{{ $t('stock.found', { n: data.total }, data.total) }}<template v-if="view.part && data.total > 0"> · {{ $t('stock.weight', { kg: format(data.kg) }) }}</template></span>
-        <v-btn v-if="filtered" variant="text" color="primary" @click="reset">{{ $t('products.reset') }}</v-btn>
-      </div>
       <v-card v-if="data.items.length === 0" flat border rounded="lg"><v-card-text>{{ $t('report.noMatches') }}</v-card-text></v-card>
       <StockCards v-else-if="mobile" :items="data.items" :from="from" />
       <v-card v-else flat border rounded="lg"><StockTable :items="data.items" :from="from" /></v-card>
-      <v-pagination v-if="data.pages > 1" class="mt-4" :model-value="data.page" :length="data.pages" :total-visible="mobile ? 3 : 7" @update:model-value="adjust({ page: String($event) })" />
-      <p class="text-body-small text-medium-emphasis mt-4">{{ $t('stock.usageNote') }}</p>
     </template>
+    <v-pagination v-if="last && last.pages > 1" class="mt-4" :model-value="data?.page ?? Number(view.page ?? 1)" :length="last.pages" :total-visible="mobile ? 3 : 7" @update:model-value="adjust({ page: String($event) })" />
+    <p class="text-body-small text-medium-emphasis mt-4">{{ $t('stock.usageNote') }}</p>
   </div>
 </template>

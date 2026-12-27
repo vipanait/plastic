@@ -436,7 +436,7 @@
     "perDay": "Pemakaian / hari",
     "lastMove": "Mutasi terakhir",
     "lastCount": "Hitungan terakhir",
-    "cover": "Sisa stok",
+    "cover": "Cukup untuk",
     "noUse": "Tidak dipakai 30 hari",
     "pack": "Kemasan",
     "packWeight": "{kg} kg per kemasan",
@@ -445,7 +445,7 @@
     "shortHistory": "Catatan baru ada sejak {date}, rata-rata bisa terlalu rendah",
     "show": {
       "all": "Semua",
-      "low": "Bahan baku: kurang dari 7 hari",
+      "low": "Bahan baku: kurang dari 7 hari atau minus",
       "zero": "Saldo nol",
       "idle": "Tanpa mutasi 60 hari atau lebih"
     },
@@ -475,7 +475,7 @@
     "title": "Perlu ditinjau",
     "asOf": "Per {date}",
     "low": "{n} bahan baku: stok kurang dari 7 hari atau minus",
-    "partial": "{n} hari baru terisi satu bagian",
+    "partial": "{n} hari hanya terisi satu bagian",
     "empty": "Tidak ada catatan",
     "changes": "{n} perubahan data untuk dilihat",
     "lem_only": "Hanya Mesin Lem",

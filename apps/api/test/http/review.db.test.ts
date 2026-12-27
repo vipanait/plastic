@@ -144,7 +144,6 @@ describe('сводка', () => {
     }
     await stock('MASIH 2 HARI', 20, 300)
     await stock('PAS 7 HARI', 70, 300)
-    await stock('MINUS', -5, 0).catch(() => {})
     await stock('NOL', 0, 0)
     await stock('TERSEMBUNYI', 1, 300, { status: 'hidden' })
     await stock('JADI', 1, 300, { kind: 'finished' })
