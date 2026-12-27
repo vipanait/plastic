@@ -1,8 +1,9 @@
 import {
-  type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
+  type ComparedKind, type Comparison, comparisonQuerySchema, comparisonReportSchema, type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
   type ReportDetails, reportDetailsQuerySchema, reportDetailsSchema, type ReportProduct,
   type TotalKey, type TotalsReport, totalsQuerySchema, totalsReportSchema,
 } from '@plastic/contracts'
+import type { ComparisonDto } from '../application/production/comparison.ts'
 import type { DatedProductDto, DayReportDto, ReportDaysDto, ReportDetailsDto, ReportProductDto, TotalsReportDto } from '../application/production/reports.ts'
 import { json } from './openapi.ts'
 import type { createRouter } from './route.ts'
@@ -12,6 +13,7 @@ export interface ReportDeps {
   getTotals(from: string, to: string): Promise<TotalsReportDto>
   getReportDays(from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto>
   getReportDetails(from: string, to: string, metric: FlowMetric, group: FlowGroup): Promise<ReportDetailsDto>
+  getComparison(from: string, to: string, by: Comparison, kind: ComparedKind): Promise<ComparisonDto>
 }
 
 const admins = ['admin'] as const
@@ -20,7 +22,7 @@ const failed = { default: json(errorSchema, 'Ошибка') }
 const toProduct = ({ id, kind, line, name, unit, kgPerPack, sizeCode, status }: ReportProductDto): ReportProduct =>
   ({ id, kind, line, name, unit, kg_per_pack: kgPerPack, size_code: sizeCode, status })
 
-const toDated = ({ lastDate, ...product }: DatedProductDto) => ({ ...toProduct(product), last_date: lastDate })
+const toDated = ({ lastIn, lastOut, lastDate, ...product }: DatedProductDto) => ({ ...toProduct(product), last_in: lastIn, last_out: lastOut, last_date: lastDate })
 
 const toDay = ({ date, today, info, rows, processing }: DayReportDto): DayReport => ({
   date, today, updated_at: info?.updatedAt.toISOString() ?? null, updated_by: info?.updatedBy ?? null, processing,
@@ -87,6 +89,17 @@ export function reportRoutes(route: ReturnType<typeof createRouter>, deps: Repor
     async (c) => {
       const { from, to, metric, group } = c.req.valid('query')
       return c.json(toDetails(await deps.getReportDetails(from, to, metric, group)), 200)
+    },
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/comparison', summary: 'Главные числа против прошлого периода или прошлого года', request: { query: comparisonQuerySchema },
+      responses: { 200: json(comparisonReportSchema, 'Изменения или причина, почему сравнить нельзя'), ...failed },
+    },
+    async (c) => {
+      const { from, to, compare, period } = c.req.valid('query')
+      return c.json(await deps.getComparison(from, to, compare, period), 200)
     },
   )
 }

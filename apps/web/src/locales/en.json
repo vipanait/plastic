@@ -422,5 +422,19 @@
     "lessThanDay": "< 1 day",
     "out": "Out of stock",
     "shortage": "Short by {qty}"
+  },
+  "compare": {
+    "title": "Compare with",
+    "none": "No comparison",
+    "previous": "Previous period",
+    "year": "Previous year",
+    "dates": "{current} compared with {base}",
+    "lengths": "The periods differ in length: {current} and {base}. The totals are not adjusted.",
+    "since": "{name}: records start on {dates}, so the earlier period is incomplete.",
+    "too_early": "No comparison: the system has no dates before 2000.",
+    "overlap": "No comparison: the same dates last year overlap with this period. Choose a period of up to one year.",
+    "noData": "No data to compare",
+    "points": "pp",
+    "change": "Change"
   }
 }

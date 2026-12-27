@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { TotalsReport } from '@plastic/contracts'
 import { shareOf } from '@plastic/domain'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { useQuantity } from '../../shared/numbers.ts'
+import { useKept } from '../../shared/use-kept.ts'
 import { useAmount } from './cover.ts'
 import ProductLink from './ProductLink.vue'
 import { useReportView } from './report-view.ts'
@@ -17,7 +18,7 @@ const amount = useAmount()
 const { view, adjust } = useReportView()
 const TOP = 10
 const byKg = (a: string, b: string) => Number(a) - Number(b)
-const sortBy = ref([{ key: 'kg', order: 'desc' as const }])
+const sortBy = useKept<{ key: string; order: 'asc' | 'desc' }[]>('salesSort', [{ key: 'kg', order: 'desc' }])
 
 const percent = (share: string | null) => (share === null ? '–' : `${n(Number(share), { maximumFractionDigits: 1 })}%`)
 /** Доля всегда от всех продаж, даже когда видна только часть. Равные остаются в порядке формы дня. */

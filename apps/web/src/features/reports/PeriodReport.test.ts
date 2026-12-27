@@ -1,4 +1,4 @@
-import type { TotalsReport } from '@plastic/contracts'
+import type { ComparisonReport, TotalsReport } from '@plastic/contracts'
 import ExcelJS from 'exceljs'
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
@@ -94,7 +94,7 @@ it('каждое главное число ведёт к своим позици
   const site = await open({
     api: {
       [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }),
-      ...details('produced', 'finished', [{ ...pack, last_date: '2026-03-02', qty: '12', kg: '30' }], '30'), ...details('closing', 'lem', [], '0'),
+      ...details('produced', 'finished', [{ ...pack, last_in: '2026-03-02', last_date: '2026-03-09', qty: '12', kg: '30' }], '30'), ...details('closing', 'lem', [], '0'),
     },
   })
   await click(link('Produced, Finished goods: 30 kg')[0]!)
@@ -161,6 +161,124 @@ it('таблица по дням из ссылки: одна позиция, у�
   expect(main()).toContain('This item has no data in this period')
   await click(button('Remove the filter'))
   expect(cells('BIJI')).toBeDefined()
+})
+
+it('к таблице из ссылки экран прокручивается один раз: смена периода её не раскрывает и не прыгает', async () => {
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+  const site = await open({ path: `${TABLES}&section=sales`, api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json({ ...report, from: '2026-02-01', to: '2026-02-28' }) } })
+  expect(scroll).toHaveBeenCalledTimes(1)
+  expect(panel('Sales').getAttribute('aria-expanded')).toBe('true')
+  await click(panel('Sales'))
+  await click(button('Previous period'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-02-28&view=tables&section=sales')
+  expect(panel('Sales').getAttribute('aria-expanded')).toBe('false')
+  expect(scroll).toHaveBeenCalledTimes(1)
+  // Новый переход по карточке снова ведёт к таблице.
+  await click(button('Overview'))
+  await click(link('Sold, Finished goods')[0]!)
+  expect(scroll).toHaveBeenCalledTimes(2)
+  scroll.mockRestore()
+})
+
+it('ссылка позиции ведёт в месяц показанного числа, а у пересчёта — в его месяц', async () => {
+  const from = '2026-01-10'
+  const sold = { ...pack, last_in: '2026-01-20', last_out: '2026-02-05', last_date: '2026-03-09' }
+  const name = `GET /v1/reports/totals?from=${from}&to=${TODAY}`
+  await open({
+    path: `/reports?period=range&from=${from}&to=${TODAY}&view=tables&section=sales`,
+    api: { [name]: () => json({ ...report, from, products: [{ ...biji, last_date: '2026-03-09' }, sold], counts: [{ ...report.counts[1]!, date: '2026-01-15' }] }) },
+  })
+  expect(link('BUNGKUS')[0]!.getAttribute('href')).toMatch(/month=2026-02&measure=out/)
+  expect(link('BIJI').at(-1)!.getAttribute('href')).toContain('month=2026-01')
+})
+
+it('фильтр позиции не остаётся там, где его не видно', async () => {
+  const site = await open({ path: TABLES, api: { 'GET /v1/reports/day?date=2026-03-03': () => json(dayReport([], { date: '2026-03-03' })) } })
+  await click(link('Mar 3, 2026')[0]!)
+  expect(site.path()).toBe(`/reports?date=2026-03-03&view=tables&product=${biji.id}`)
+  await click(button('Month'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-03-03&view=tables')
+})
+
+it('вкладка таблиц не возвращает месяц, которого нет в новом периоде', async () => {
+  const days = (from: string, to: string) => ({ [`GET /v1/reports/days?from=${from}&to=${to}&section=jenis`]: () => json({ from, to, products: [] }), [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json({ ...report, from, to }) })
+  const site = await open({
+    path: '/reports?period=range&from=2026-01-10&to=2026-03-10&view=tables&mode=days&month=2026-01',
+    api: { ...days('2026-01-10', '2026-01-31'), ...days('2026-01-10', TODAY), ...days('2026-03-04', TODAY) },
+  })
+  await click(button('Overview'))
+  await click(button('7 days'))
+  await click(button('Tables'))
+  expect(site.path()).toBe('/reports?period=week&date=2026-03-10&view=tables&mode=days')
+})
+
+const change = (base: string, difference: string, percent: string | null = null) => ({ base, difference, percent })
+const comparison = (more: Partial<ComparisonReport> = {}): ComparisonReport => ({
+  from: '2026-03-01', to: TODAY, base: { from: '2026-02-01', to: '2026-02-10' }, reason: null,
+  changes: {
+    finished: { produced: change('1000', '100', '10'), sold: change('0', '10'), closing: change('380', '100'), since: null },
+    lem: { produced: change('10', '0', '0'), sold: null, closing: change('5', '-0.3'), since: null }, loss: { base: '5', difference: '-1' },
+  }, ...more,
+})
+const COMPARE = `GET /v1/reports/comparison?${MARCH}&compare=previous&period=month`
+const page = (site: Awaited<ReturnType<typeof open>>) => (site.page.element as HTMLElement).textContent!.replace(/\s+/g, ' ').replace(/\s–\s/g, ' – ')
+
+it('без сравнения лишнего запроса нет, а выбор остаётся в адресе', async () => {
+  const api = { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }), [COMPARE]: () => json(comparison()) }
+  const site = await open({ api })
+  expect(site.calls.some((call) => call.path.includes('comparison'))).toBe(false)
+  expect(main()).toContain('No comparison')
+  await site.router.push('/reports?period=month&compare=previous')
+  await flushPromises()
+  const shown = page(site)
+  for (const part of ['Mar 1 – 10, 2026 compared with Feb 1 – 10, 2026', 'Finished goods+10.0%', 'Finished goods+10 kg', 'Percentage-1.0 pp', 'Finished goods+100 kg', '1,501 kg0.0%', '20 kgNo data to compare', '46 kg0 kg']) expect(shown).toContain(part)
+  expect(shown).not.toContain('differ in length')
+  expect(link('Produced, Finished goods: 30 kg. Change: +10.0%')).toHaveLength(1)
+  await click(button('Tables'))
+  expect(site.path()).toBe(`${TABLES}&compare=previous`)
+  await click(button('Previous period'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-02-28&view=tables&compare=previous')
+})
+
+it('разная длина периодов, начало записей внутри базы и потери без заготовок', async () => {
+  const { finished, lem } = comparison().changes!
+  const site = await open({
+    path: '/reports?period=month&compare=previous',
+    api: { [COMPARE]: () => json(comparison({ base: { from: '2026-02-01', to: '2026-02-09' }, changes: { finished: { ...finished, since: '2026-02-05' }, lem, loss: null } })) },
+  })
+  for (const part of ['The periods differ in length: 10 days and 9 days', 'Finished goods: records start on Feb 5, 2026', 'Percentage–']) expect(page(site)).toContain(part)
+})
+
+it('сравнить нельзя — сказано почему; ошибка сравнения отчёту не мешает', async () => {
+  const site = await open({ path: '/reports?period=month&compare=previous', api: { [COMPARE]: () => json(comparison({ base: null, reason: 'overlap', changes: null })) } })
+  expect(page(site)).toContain('overlap with this period')
+  expect(main()).toContain('Produced')
+  const broken = await open({ path: '/reports?period=month&compare=previous', api: { [COMPARE]: () => failure('INTERNAL_ERROR', 500), [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }) } })
+  expect(page(broken)).toContain('Produced30 kg')
+  broken.handlers[COMPARE] = () => json(comparison())
+  await click(button('Try again', broken.page.element as HTMLElement))
+  expect(page(broken)).toContain('+10.0%')
+  expect(broken.calls.filter((call) => call.path.includes('reports/totals'))).toHaveLength(1)
+})
+
+it('быстрая смена сравнения: поздний ответ не заменяет нужный', async () => {
+  let late!: (response: Response) => void
+  const site = await open({
+    path: '/reports?period=month&compare=previous',
+    api: {
+      [COMPARE]: () => new Promise<Response>((resolve) => { late = resolve }),
+      [COMPARE.replace('previous', 'year')]: () => json(comparison({ base: { from: '2025-03-01', to: '2025-03-10' } })),
+    },
+  })
+  await site.router.replace('/reports?period=month&compare=year')
+  await flushPromises()
+  late(json(comparison()))
+  await flushPromises()
+  expect(page(site)).toContain('Mar 1 – 10, 2025')
+  expect(page(site)).not.toContain('Feb 1')
+  await site.router.replace('/reports?period=month')
+  await flushPromises()
+  expect(page(site)).not.toContain('+10.0%')
 })
 
 it('под главными числами сказано, как считались упаковки и Mesin Lem', async () => {

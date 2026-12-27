@@ -54,7 +54,7 @@
 - Домен: `chartParts(from, to, step?)`: 1–31 день — дни, 32–92 — недели, 93–366 — месяцы. `periodCharts().weekly` — те же ряды неделями для
   периода 8–31 день. `periodDetails(items, metric, group)` на той же группе, что `flows`.
 - API: `GET /v1/reports/details?from&to&metric=produced|sold|closing&group=finished|lem` → `{ from, to, metric, group, items: [{ …позиция, qty, kg,
-  last_moved }], kg }`. У `totals.products` добавлено `last_moved`.
+  last_in, last_out, last_date }], kg }`. У `totals.products` добавлены те же последние даты.
 - Сайт: карточки-ссылки, «Открыть день/период» у графика и в его таблице, фильтр позиции в таблице по дням и в отчёте за день, прокрутка
   при возврате.
 - [ ] Тесты: 1, 7, 28–32, 92, 93, 365, 366 дней; стык лет; 100/10 и 900/0 → 1 %; суммы отрезков равны карточкам; возврат.

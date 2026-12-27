@@ -37,7 +37,15 @@ function options(): ChartOptions {
   }
 }
 
+/** Любая ошибка рисования — повод показать таблицу. */
 function draw() {
+  try {
+    redraw()
+  } catch {
+    emit('failed')
+  }
+}
+function redraw() {
   drawn?.destroy()
   drawn = null
   if (!library || !canvas.value) return

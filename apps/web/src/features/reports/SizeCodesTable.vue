@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { TotalsReport } from '@plastic/contracts'
 import { mdiMagnify } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { foldName } from '../../shared/fold-name.ts'
 import { useQuantity } from '../../shared/numbers.ts'
+import { useKept } from '../../shared/use-kept.ts'
 import { useReportView } from './report-view.ts'
 import { useSearch } from './use-search.ts'
 
@@ -13,7 +14,7 @@ const { t } = useI18n()
 const format = useQuantity()
 const { view, adjust } = useReportView()
 const query = useSearch()
-const sortBy = ref<{ key: string; order: 'asc' | 'desc' }[]>([])
+const sortBy = useKept<{ key: string; order: 'asc' | 'desc' }[]>('codesSort', [])
 
 const fits = { all: () => true, nonzero: (closing: string) => closing !== '0', zero: (closing: string) => closing === '0' }
 /** Код — это строка: «10» находит 103 и 108. Порядок кодов по ширине задаёт сервер. */

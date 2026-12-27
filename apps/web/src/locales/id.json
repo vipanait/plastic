@@ -422,5 +422,19 @@
     "lessThanDay": "< 1 hari",
     "out": "Habis",
     "shortage": "Kurang {qty}"
+  },
+  "compare": {
+    "title": "Bandingkan dengan",
+    "none": "Tanpa perbandingan",
+    "previous": "Periode sebelumnya",
+    "year": "Tahun lalu",
+    "dates": "{current} dibandingkan dengan {base}",
+    "lengths": "Panjang periode berbeda: {current} dan {base}. Totalnya tidak disesuaikan.",
+    "since": "{name}: data baru ada sejak {dates}, jadi periode pembanding belum lengkap.",
+    "too_early": "Tidak bisa dibandingkan: sistem tidak memuat tanggal sebelum tahun 2000.",
+    "overlap": "Tidak bisa dibandingkan: tanggal yang sama tahun lalu bertumpang tindih dengan periode ini. Pilih periode paling lama satu tahun.",
+    "noData": "Tidak ada data pembanding",
+    "points": "pp",
+    "change": "Perubahan"
   }
 }

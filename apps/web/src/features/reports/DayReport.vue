@@ -14,7 +14,7 @@ import { useSession } from '../auth/session.ts'
 import DayHistoryDialog from '../days/DayHistoryDialog.vue'
 import DayReportRows from './DayReportRows.vue'
 import ProcessingTable from './ProcessingTable.vue'
-import { useReportView } from './report-view.ts'
+import { useReportView, viewParams } from './report-view.ts'
 import StockCountDialog from './StockCountDialog.vue'
 
 const props = defineProps<{ date: string }>()
@@ -55,7 +55,7 @@ function corrected() {
     <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
     <template v-if="report">
       <div class="d-flex flex-wrap ga-2 mb-4">
-        <v-btn variant="outlined" :prepend-icon="mdiCalendarEdit" :to="`/days/${report.date}?from=report`">{{ $t('report.openForm') }}</v-btn>
+        <v-btn variant="outlined" :prepend-icon="mdiCalendarEdit" :to="{ path: `/days/${report.date}`, query: { from: 'report', ...viewParams(view) } }">{{ $t('report.openForm') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiScaleBalance" @click="correct(report)">{{ $t('count.open') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiHistory" @click="showHistory = true">{{ $t('history.open') }}</v-btn>
       </div>

@@ -38,8 +38,8 @@ export const dayReportSchema = z.object({
   processing: z.array(processingSchema),
 })
 
-/** last_date — последний день периода с движением или пересчётом. */
-const datedProduct = { ...productFields, last_date: z.iso.date().nullable() }
+/** Последний день периода с приходом, с расходом, с любым движением или пересчётом. */
+const datedProduct = { ...productFields, last_in: z.iso.date().nullable(), last_out: z.iso.date().nullable(), last_date: z.iso.date().nullable() }
 export const flowMetricSchema = z.enum(['produced', 'sold', 'closing'])
 export const flowGroupSchema = z.enum(['finished', 'lem'])
 export const reportDetailsQuerySchema = z
@@ -49,6 +49,34 @@ export const reportDetailsQuerySchema = z
 export const reportDetailsSchema = z.object({
   from: z.iso.date(), to: z.iso.date(), metric: flowMetricSchema, group: flowGroupSchema,
   items: z.array(z.object({ ...datedProduct, qty: z.string(), kg: z.string() })), kg: z.string(),
+})
+
+export const comparisonSchema = z.enum(['previous', 'year'])
+export const comparedKindSchema = z.enum(['month', 'days'])
+/** period=month — календарный месяц с первого числа: он сравнивается с месяцем, а не с тем же числом дней. */
+export const comparisonQuerySchema = z
+  .object({ from: requestedDate, to: requestedDate, compare: comparisonSchema, period: comparedKindSchema })
+  .refine(fits(MAX_TOTALS_DAYS), { path: ['from'] })
+  .refine(({ from, to, period }) => period === 'days' || (from.endsWith('-01') && from.slice(0, 7) === to.slice(0, 7)), { path: ['period'] })
+/** difference = выбранный период − база. percent пуст, если база не больше нуля. Всё поле пусто, если данных за базу нет: это не ноль. */
+const changeSchema = z.object({ base: z.string(), difference: z.string(), percent: z.string().nullable() }).nullable()
+const groupChangesSchema = z.object({
+  produced: changeSchema, sold: changeSchema,
+  /** Остаток на конец периода, без процента. */
+  closing: changeSchema,
+  /** Записи начались внутри базы с этого дня, поэтому она неполная. */
+  since: z.iso.date().nullable(),
+})
+export const comparisonReportSchema = z.object({
+  from: z.iso.date(), to: z.iso.date(),
+  base: z.object({ from: z.iso.date(), to: z.iso.date() }).nullable(),
+  /** Почему сравнить нельзя: даты раньше 2000 года или база пересекается с выбранным периодом. */
+  reason: z.enum(['too_early', 'overlap']).nullable(),
+  changes: z.object({
+    finished: groupChangesSchema, lem: groupChangesSchema,
+    /** Процент потерь за базу и разница в процентных пунктах. */
+    loss: z.object({ base: z.string(), difference: z.string() }).nullable(),
+  }).nullable(),
 })
 
 export const totalKeySchema = z.enum(['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'])
@@ -109,4 +137,7 @@ export type TotalsReport = z.infer<typeof totalsReportSchema>
 export type FlowMetric = z.infer<typeof flowMetricSchema>
 export type FlowGroup = z.infer<typeof flowGroupSchema>
 export type ReportDetails = z.infer<typeof reportDetailsSchema>
+export type Comparison = z.infer<typeof comparisonSchema>
+export type ComparedKind = z.infer<typeof comparedKindSchema>
+export type ComparisonReport = z.infer<typeof comparisonReportSchema>
 export type ReportDays = z.infer<typeof reportDaysSchema>

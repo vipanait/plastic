@@ -13,6 +13,7 @@ import { getDay } from './application/production/get-day.ts'
 import { listDays } from './application/production/list-days.ts'
 import { listProducts } from './application/production/list-products.ts'
 import { getDayReport, getReportDays, getReportDetails, getTotals } from './application/production/reports.ts'
+import { getComparison } from './application/production/comparison.ts'
 import { saveDay } from './application/production/save-day.ts'
 import { addStockCount, changeStockCount, getStockCount } from './application/production/stock-counts.ts'
 import { updateProduct } from './application/production/update-product.ts'
@@ -50,6 +51,7 @@ export function buildApp(parts: { db: Db; tokens: TokenVerifier; identity: Ident
     getTotals: getTotals(production, parts.today),
     getReportDays: getReportDays(production, parts.today),
     getReportDetails: getReportDetails(production, parts.today),
+    getComparison: getComparison(production, parts.today),
     pingDb: createPing(parts.db),
     log: parts.log,
   })

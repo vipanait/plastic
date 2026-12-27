@@ -39,7 +39,7 @@ const initial = computed(() => props.report.counts.length - corrections.value.le
           <td class="text-no-wrap">
             <RouterLink :to="periodLink({ from: count.date, to: count.date }, { product: count.product_id })" class="text-primary">{{ formatShortDay(count.date, locale as Locale) }}</RouterLink>
           </td>
-          <td><ProductLink :product="products.get(count.product_id)!" measure="closing" /></td>
+          <td><ProductLink :product="products.get(count.product_id)!" measure="closing" :date="count.date" /></td>
           <td>{{ unitOf(products.get(count.product_id)!) }}</td>
           <td class="text-end">{{ format(count.expected!) }}</td>
           <td class="text-end">{{ format(count.qty) }}</td>

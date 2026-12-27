@@ -52,6 +52,15 @@ it('день одной позиции: только она и её истори
   expect(text()).toContain('ROLL')
 })
 
+it('из формы дня возвращаемся к тем же вкладке и фильтру', async () => {
+  const view = `view=tables&mode=days&product=${biji.id}`
+  const site = await open({ path: `/reports?date=2026-03-10&${view}`, api: { 'GET /v1/days/2026-03-10': () => failure('INTERNAL_ERROR', 500) } })
+  await click(document.querySelector<HTMLElement>('main a[href^="/days/2026-03-10"]')!)
+  expect(site.path()).toBe(`/days/2026-03-10?from=report&${view}`)
+  await click(document.querySelector<HTMLElement>('main [aria-label="Back to the list"]')!)
+  expect(site.path()).toBe(`/reports?date=2026-03-10&${view}`)
+})
+
 it('работник на отчёт не попадает', async () => {
   const site = await openSite({ path: '/reports', api: { 'GET /v1/me': () => json(budi) } })
   expect(site.path()).toBe('/days')
