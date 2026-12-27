@@ -3,9 +3,9 @@ import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCountedIn } from '../../shared/numbers.ts'
 import QuantityField from './QuantityField.vue'
-import type { Draft, Row } from './use-day.ts'
+import { type Draft, placeId, type Row, type WrongField } from './use-day.ts'
 
-const props = defineProps<{ row: Row; busy: boolean }>()
+const props = defineProps<{ row: Row; busy: boolean; /** Поле с ошибкой, ради которого открыли окно. */ goTo?: WrongField | undefined }>()
 const open = defineModel<boolean>({ required: true })
 defineEmits<{ edit: [change: Partial<Draft>]; history: [] }>()
 const { t } = useI18n()
@@ -15,24 +15,28 @@ const unitId = useId()
 const hadDefect = computed(() => [props.row.draft.outReason, props.row.product.entry?.out_reason].includes('defect'))
 const reasons = computed(() => (['longsong', 'remelt', 'other', ...(hadDefect.value ? ['defect' as const] : [])] as const)
   .map((value) => ({ value, title: t(`outReason.${value}`) })))
+function focusWrong() {
+  if (props.goTo && props.goTo !== 'parts') document.getElementById(placeId(props.row.product.id, props.goTo))?.focus()
+}
 </script>
 
 <template>
-  <v-dialog v-model="open" max-width="440">
+  <v-dialog v-model="open" max-width="440" @after-enter="focusWrong">
     <v-card>
       <template #title><span class="text-wrap text-break">{{ row.product.name }}</span></template>
       <template #subtitle><span :id="unitId">{{ countedIn(row.product) }}</span></template>
       <v-card-text class="d-flex flex-column ga-4">
         <QuantityField
-          :model-value="row.draft.returned" :describedby="unitId" :title="$t('dayForm.returned')" :label="$t('dayForm.returned')" :hint="$t('dayForm.returnedHint')"
+          :id="placeId(row.product.id, 'returned')" :model-value="row.draft.returned" :describedby="unitId" :title="$t('dayForm.returned')" :label="$t('dayForm.returned')" :hint="$t('dayForm.returnedHint')"
           :wrong="row.wrong.returned" :busy="busy" @update:model-value="$emit('edit', { returned: $event })"
         />
         <QuantityField
-          :model-value="row.draft.outOther" :describedby="unitId" :title="$t('dayForm.outOther')" :label="$t('dayForm.outOther')" :hint="$t('dayForm.outOtherHint')"
+          :id="placeId(row.product.id, 'outOther')" :model-value="row.draft.outOther" :describedby="unitId" :title="$t('dayForm.outOther')" :label="$t('dayForm.outOther')" :hint="$t('dayForm.outOtherHint')"
           :wrong="row.wrong.outOther" :busy="busy" @update:model-value="$emit('edit', { outOther: $event })"
         />
         <v-select
-          :model-value="row.draft.outReason" :items="reasons" :label="$t('dayForm.reason')" variant="outlined" density="compact" hide-details clearable
+          :id="placeId(row.product.id, 'reason')" :model-value="row.draft.outReason" :items="reasons" :label="$t('dayForm.reason')" variant="outlined" density="compact"
+          hide-details="auto" :error-messages="row.wrong.reason ? $t('dayForm.noReason') : []" clearable
           :disabled="busy || !row.draft.outOther" @update:model-value="$emit('edit', { outReason: $event })"
         />
         <v-alert v-if="row.wrong.parts" type="error" variant="tonal" density="compact" :text="$t('error.INVALID_PARTS')" />

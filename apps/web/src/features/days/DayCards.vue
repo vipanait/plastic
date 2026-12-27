@@ -3,7 +3,7 @@ import { nextTick, ref, useId, watch } from 'vue'
 import { useCountedIn, useQuantity } from '../../shared/numbers.ts'
 import EntryNotes from './EntryNotes.vue'
 import QuantityField from './QuantityField.vue'
-import type { Draft, Row } from './use-day.ts'
+import { type Draft, placeId, type Row } from './use-day.ts'
 
 const props = defineProps<{ rows: Row[]; sizesL: string; busy: boolean }>()
 defineEmits<{ edit: [id: string, change: Partial<Draft>]; details: [id: string] }>()
@@ -41,12 +41,12 @@ function activate(key: string, event: FocusEvent) {
           <div class="text-title-medium text-break">{{ row.product.name }}</div>
           <div :id="`${uid}-${row.product.id}`" class="text-body-medium text-medium-emphasis">{{ countedIn(row.product) }}</div>
         </div>
-        <v-btn variant="text" color="primary" class="px-2" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)">{{ $t('dayForm.details') }}</v-btn>
+        <v-btn :id="placeId(row.product.id, 'details')" variant="text" color="primary" class="px-2" :aria-label="`${row.product.name}: ${$t('dayForm.details')}`" @click="$emit('details', row.product.id)">{{ $t('dayForm.details') }}</v-btn>
       </div>
       <v-row density="compact" class="mt-2">
         <v-col v-for="column in columns" :key="column" cols="6">
           <QuantityField
-            :model-value="row.draft[column]" :describedby="`${uid}-${row.product.id}`" :title="$t(`dayForm.${column}`)" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`"
+            :id="placeId(row.product.id, column)" :model-value="row.draft[column]" :describedby="`${uid}-${row.product.id}`" :title="$t(`dayForm.${column}`)" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`"
             :wrong="row.wrong[column]" :busy="busy" :column="column" :steps="row.product.kind === 'lem' && active === `${row.product.id}:${column}`"
             :warnings="row.warnings.filter((warning) => warning.column === column).map((warning) => $t(`warning.${warning.code}`))"
             @update:model-value="$emit('edit', row.product.id, { [column]: $event })" @focus="activate(`${row.product.id}:${column}`, $event)"

@@ -25,6 +25,8 @@ export async function openSite(options: {
   token?: string | null
   browser?: string[]
   width?: number
+  /** Настоящие переходы Vue: диалог сообщает, что открылся. */
+  transitions?: boolean
   /** Ответы API по ключу «GET /v1/me». */
   api?: Record<string, Handler>
 }) {
@@ -70,7 +72,7 @@ export async function openSite(options: {
   const history = createMemoryHistory()
   history.replace(options.path ?? '/')
   const site = createSite({ auth, fetch, history, browserLanguages: options.browser ?? ['en'] })
-  const page = mount(App, { global: { plugins: site.plugins }, attachTo: document.body })
+  const page = mount(App, { global: { plugins: site.plugins, stubs: { transition: !options.transitions } }, attachTo: document.body })
   opened.push(page)
   await flushPromises()
   return { ...site, page, auth, calls, handlers, path: () => site.router.currentRoute.value.fullPath }

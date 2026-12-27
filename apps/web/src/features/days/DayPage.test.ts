@@ -1,6 +1,7 @@
 import type { Day, DayProduct } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { day, entry, item, size, TODAY, type } from '../../../test/days.ts'
 import { budi, button, click, dewi, json, openSite, text } from '../../../test/site.ts'
 
@@ -8,9 +9,9 @@ const GET = `GET /v1/days/${TODAY}`
 const PATCH = `PATCH /v1/days/${TODAY}`
 type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
 const rejected = (code: string, items: object[]) => json({ error: { code, items } }, 409)
-const open = (products: DayProduct[], options: { me?: object; width?: number; api?: Api; change?: Partial<Day> } = {}) =>
+const open = (products: DayProduct[], options: { me?: object; width?: number; api?: Api; change?: Partial<Day>; transitions?: boolean } = {}) =>
   openSite({
-    path: `/days/${TODAY}`, width: options.width ?? 1280,
+    path: `/days/${TODAY}`, width: options.width ?? 1280, transitions: options.transitions ?? false,
     api: { 'GET /v1/me': () => json(options.me ?? budi), [GET]: () => json(day(products, options.change)), ...options.api },
   })
 const field = (label: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
@@ -28,7 +29,12 @@ const described = (input: HTMLInputElement) => (input.getAttribute('aria-describ
 type Site = Awaited<ReturnType<typeof open>>
 const sent = (site: Site) => site.calls.filter((call) => call.method === 'PATCH').map((call) => call.body as any)
 
-afterEach(() => { vi.restoreAllMocks() })
+const HEIGHT = window.innerHeight
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: HEIGHT })
+})
 
 it.each([1280, 390])('вносим приход и расход, остаток меняется, день сохраняется (ширина %i)', async (width) => {
   const biji = item('BIJI', { opening: '10' })
@@ -467,4 +473,294 @@ it('автоматический приход PP PACK не отмечен как
   expect(row('PP PACK').textContent).not.toContain('Changed')
   await type(field('PP PACK: Out'), '1')
   expect(row('PP PACK').textContent).toContain('Changed')
+})
+
+const focused = () => document.activeElement as HTMLElement
+/** Ждёт перехода к полю: он занимает несколько кадров. */
+const until = (check: () => void) => vi.waitFor(check, { timeout: 2000 })
+const panels = () => [...document.querySelectorAll<HTMLElement>('.v-expansion-panel-title')]
+const openPanels = () => panels().filter((title) => title.getAttribute('aria-expanded') === 'true').map((title) => title.querySelector('.text-title-medium')!.textContent)
+
+it.each([1280, 390])('ошибка в 55-й позиции раздела, скрытая поиском: «Сохранить» ведёт к ней, день не отправлен (ширина %i)', async (width) => {
+  const sizes = Array.from({ length: 60 }, (_, i) => size(`${10 + i}X99`, { entry: entry({ in: '5' }) }))
+  const site = await open([...sizes, item('BIJI')], { width })
+  expect(field('64X99: In')).toBeNull()
+  await type(field('Search'), '64X99')
+  await type(field('64X99: Out'), '4,,5')
+  await type(field('Search'), 'BIJI')
+  await click(button('Save'))
+  await until(() => expect(focused()).toBe(field('64X99: Out')))
+  expect(row('64X99').textContent).toContain('Enter a number')
+  expect(field('Search').value).toBe('')
+  expect(sent(site)).toHaveLength(0)
+}, 30_000)
+
+it('снят только мешающий фильтр: подходящий запрос остаётся', async () => {
+  await open([item('BIJI'), item('ROLL')])
+  await type(field('Search'), 'BI')
+  await type(field('BIJI: In'), 'abc')
+  await click(button('Save'))
+  await until(() => expect(focused()).toBe(field('BIJI: In')))
+  expect(field('Search').value).toBe('BI')
+})
+
+it('две ошибки в разных разделах: сначала первая по порядку формы, после исправления — следующая; набор не прерывается', async () => {
+  const site = await open([item('SISA', { kind: 'waste' }), item('ROLL', { kind: 'semi' }), item('BIJI')], { width: 390, api: { [PATCH]: () => json(day([])) } })
+  await click(panels()[1]!)
+  await click(panels()[2]!)
+  await type(field('SISA: In'), 'x')
+  await type(field('ROLL: Out'), 'y')
+  await click(panels()[1]!)
+  await click(panels()[2]!)
+  expect(openPanels()).toEqual(['Raw material'])
+  await click(button('Save'))
+  await until(() => expect(focused()).toBe(field('ROLL: Out')))
+  expect(text()).toContain('Fields to check: 2')
+  expect(openPanels()).toEqual(['Raw material', 'Semi-finished'])
+  expect(panels().map((title) => title.textContent!.includes('Errors: 1'))).toEqual([false, true, true])
+
+  await type(field('ROLL: Out'), '')
+  field('BIJI: In').focus()
+  await type(field('BIJI: In'), '3')
+  await new Promise(requestAnimationFrame)
+  expect(focused()).toBe(field('BIJI: In'))
+
+  await click(button('Save'))
+  await until(() => expect(focused()).toBe(field('SISA: In')))
+  expect(text()).toContain('Fields to check: 1')
+  expect(sent(site)).toHaveLength(0)
+  await type(field('SISA: In'), '')
+  await click(button('Save'))
+  expect(sent(site)).toHaveLength(1)
+})
+
+it.each([
+  ['Returned by buyers', 'abc'],
+  ['Other out', '1,,2'],
+])('ошибка внутри «Подробнее» (%s): открыт диалог, фокус в этом поле, после закрытия — на кнопке позиции', async (label, wrong) => {
+  await open([item('BIJI', { opening: '100' }), item('ROLL')], { transitions: true })
+  await click(button('BIJI: Details'))
+  await type(field(label), wrong)
+  await click(button('Done'))
+  await type(field('Search'), 'ROLL')
+  await click(button('Save'))
+  await until(() => expect(focused()).toBe(field(label)))
+  expect(dialog()!.textContent).toContain('BIJI')
+  await click(button('Done'))
+  await until(() => expect(focused()).toBe(button('BIJI: Details')))
+})
+
+it('нет причины другого расхода: открыт диалог, фокус на выборе причины, рядом объяснение', async () => {
+  await open([item('BIJI', { opening: '100' })], { transitions: true })
+  await type(field('BIJI: Out'), '5')
+  await click(button('BIJI: Details'))
+  await type(field('Other out'), '2')
+  await click(button('Done'))
+  expect(row('BIJI').textContent).toContain('Other out needs a reason')
+  await click(button('Save'))
+  await until(() => expect(focused().closest('.v-select')).toBeTruthy())
+  expect(focused().closest('.v-select')!.textContent).toContain('Other out needs a reason')
+})
+
+it('возврат больше прихода: неясно, какое поле неверно, поэтому видна строка с объяснением, фокус на «Подробнее»', async () => {
+  await open([item('BIJI')], { transitions: true })
+  await type(field('BIJI: In'), '1')
+  await click(button('BIJI: Details'))
+  await type(field('Returned by buyers'), '2')
+  await click(button('Done'))
+  await until(() => expect(focused()).toBe(button('BIJI: Details')))
+  field('Search').focus()
+  await click(button('Save'))
+  await until(() => expect(focused()).toBe(button('BIJI: Details')))
+  expect(row('BIJI').textContent).toContain('Returns cannot exceed In')
+  expect(dialog()).toBeUndefined()
+})
+
+it('«Исправить» ведёт к полю, о котором спросил сервер; закрытие без подтверждения ничего не сохраняет', async () => {
+  const [biji, roll] = [item('BIJI'), item('ROLL', { kind: 'semi' })]
+  const site = await open([biji, roll], { width: 390, api: { [PATCH]: () => rejected('CONFIRMATION_REQUIRED', [{ product_id: roll.id, code: 'UNUSUALLY_LARGE', column: 'out' }]) } })
+  await type(field('Search'), 'ROLL')
+  await type(field('ROLL: Out'), '9000')
+  await type(field('Search'), 'BIJI')
+  await type(field('BIJI: In'), '3')
+  await click(button('Save'))
+  await click(button('Fix'))
+  await until(() => expect(focused()).toBe(field('ROLL: Out')))
+  expect(field('ROLL: Out').value).toBe('9000')
+  await type(field('Search'), '')
+  expect(field('BIJI: In').value).toBe('3')
+  expect(sent(site)).toHaveLength(1)
+})
+
+it('нехватка на другую дату: «Исправить» показывает позицию открытого дня и никуда не уходит', async () => {
+  const [biji, roll] = [item('BIJI'), item('ROLL')]
+  const site = await open([biji, roll], { api: { [PATCH]: () => rejected('NOT_ENOUGH_STOCK', [{ product_id: roll.id, code: 'NOT_ENOUGH_STOCK', date: '2026-03-12' }]) } })
+  await type(field('ROLL: Out'), '4')
+  await type(field('Search'), 'BIJI')
+  await click(button('Save'))
+  expect(dialog()!.textContent).toContain('Thursday, March 12, 2026')
+  await click(button('Fix'))
+  await until(() => expect(focused()).toBe(button('ROLL: Details')))
+  expect(site.path()).toBe(`/days/${TODAY}`)
+  expect(sent(site)).toHaveLength(1)
+})
+
+it('после поиска раскрыты те же разделы, что и до него', async () => {
+  await open([item('BIJI'), item('ROLL', { kind: 'semi' }), item('SISA', { kind: 'waste' })], { width: 390 })
+  await click(panels()[2]!)
+  expect(openPanels()).toEqual(['Raw material', 'Waste'])
+  await type(field('Search'), 'ROLL')
+  expect(openPanels()).toEqual(['Semi-finished'])
+  await click(panels()[0]!)
+  await type(field('Search'), '')
+  expect(openPanels()).toEqual(['Raw material', 'Waste'])
+})
+
+it('пусто из-за фильтра: предложено снять его, запрос остаётся, администратор ни при чём', async () => {
+  await open([item('BIJI'), item('ROLL')])
+  await click(field('Only with data'))
+  expect(text()).toContain('No items with data')
+  expect(document.querySelector('main')!.textContent).not.toContain('ask an administrator')
+  await type(field('Search'), 'BI')
+  expect(text()).toContain('No matching items with data')
+  await click(button('Show all items'))
+  expect(focused()).toBe(field('Only with data'))
+  expect(field('Search').value).toBe('BI')
+  expect(row('BIJI')).toBeTruthy()
+  expect(row('ROLL')).toBeUndefined()
+})
+
+it('запрос ничего не нашёл: можно очистить его или обратиться к администратору', async () => {
+  await open([item('BIJI')])
+  await type(field('Search'), 'ZZZ')
+  expect(text()).toContain('Nothing found')
+  expect(text()).toContain('ask an administrator')
+  await click(button('Clear search'))
+  expect(focused()).toBe(field('Search'))
+  expect(row('BIJI')).toBeTruthy()
+})
+
+it.each([[390, 844, true], [844, 390, false], [1280, 900, false]])('строка поиска закреплена только на телефоне с достаточной высотой (%i × %i)', async (width, height, fixed) => {
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
+  await open([item('BIJI')], { width })
+  expect(field('Search').closest('.position-sticky') !== null).toBe(fixed)
+})
+
+it('окно «Подробнее» закрыли клавишей Escape: фокус снова на кнопке, которая его открыла', async () => {
+  await open([item('BIJI'), item('ROLL')])
+  await click(button('ROLL: Details'))
+  dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await until(() => expect(focused()).toBe(button('ROLL: Details')))
+  expect(dialog()).toBeUndefined()
+})
+
+it('вопрос сервера закрыли клавишей Escape: ничего не отправлено, поиск и числа на месте, фокус на «Сохранить»', async () => {
+  const roll = item('ROLL')
+  const site = await open([item('BIJI'), roll], { api: { [PATCH]: () => rejected('CONFIRMATION_REQUIRED', [{ product_id: roll.id, code: 'UNUSUALLY_LARGE', column: 'in' }]) } })
+  await type(field('ROLL: In'), '9000')
+  await type(field('Search'), 'BIJI')
+  await click(button('Save'))
+  await new Promise((resolve) => setTimeout(resolve))
+  dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await until(() => expect(dialog()!.classList).not.toContain('v-overlay--active'))
+  expect(focused()).toBe(button('Save'))
+  expect(field('Search').value).toBe('BIJI')
+  expect(sent(site)).toHaveLength(1)
+  await type(field('Search'), '')
+  expect(field('ROLL: In').value).toBe('9000')
+})
+
+it('искать начали из середины списка: результаты показаны с начала', async () => {
+  await open([item('BIJI'), item('ROLL')], { width: 390 })
+  const top = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 500 } as DOMRect)
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  await type(field('Search'), 'B')
+  expect(scroll).not.toHaveBeenCalled()
+  top.mockReturnValue({ top: -2000 } as DOMRect)
+  await type(field('Search'), 'B ')
+  expect(scroll).not.toHaveBeenCalled()
+  await type(field('Search'), 'BI')
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'start' })
+  expect((scroll.mock.contexts[0] as HTMLElement).textContent).toContain('BIJI')
+})
+
+const later = () => new Promise((resolve) => setTimeout(resolve, 150))
+/** Ошибка в закрытом разделе и нажатие «Сохранить»: переход ждёт, пока раздел раскроется. */
+async function jumping() {
+  const site = await open([item('BIJI'), item('SISA', { kind: 'waste' })], { transitions: true })
+  await type(field('SISA: In'), 'x')
+  await click(panels()[1]!)
+  button('Save').click()
+  await nextTick()
+  return site
+}
+
+it('человек сразу взялся за другое поле: переход отменён, фокус остаётся у него', async () => {
+  await jumping()
+  field('BIJI: In').focus()
+  await later()
+  expect(focused()).toBe(field('BIJI: In'))
+})
+
+it.each(['keydown', 'pointerdown'])('во время перехода нажали клавишу или коснулись экрана: переход отменён (%s)', async (type) => {
+  await jumping()
+  document.body.dispatchEvent(new Event(type, { bubbles: true }))
+  await later()
+  expect(focused()).not.toBe(field('SISA: In'))
+})
+
+it('во время перехода уходят со страницы: вопрос об уходе ничем не закрыт', async () => {
+  const site = await open([item('BIJI')], { transitions: true })
+  await type(field('BIJI: Out'), '5')
+  await click(button('BIJI: Details'))
+  await type(field('Other out'), '2')
+  await click(button('Done'))
+  button('Save').click()
+  await nextTick()
+  void site.router.push('/days')
+  await later()
+  expect(dialog()!.textContent).toContain('Leave')
+  expect(field('Other out')).toBeNull()
+})
+
+it('фокус ждёт, пока раздел раскроется, а поле стоит посередине экрана', async () => {
+  let open = () => {}
+  class Moving { finished = new Promise<void>((resolve) => { open = resolve }) }
+  vi.stubGlobal('CSSTransition', Moving)
+  vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(() => [new Moving() as unknown as Animation])
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  await jumping()
+  await later()
+  expect(focused()).not.toBe(field('SISA: In'))
+  open()
+  await until(() => expect(focused()).toBe(field('SISA: In')))
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'center' })
+  expect((scroll.mock.contexts[0] as HTMLElement).contains(field('SISA: In'))).toBe(true)
+})
+
+it('место под панелями и закреплённым поиском занято: браузер не прокрутит туда поле; после ухода страницы запаса нет', async () => {
+  const site = await open([item('BIJI')], { width: 390 })
+  expect(document.documentElement.style.scrollPaddingBlock).toMatch(/^[1-9]\d*px [1-9]\d*px$/)
+  expect(field('BIJI: In').closest('.under-search')).toBeTruthy()
+  expect(field('Search').closest('.under-search')).toBeNull()
+  await site.router.push('/days')
+  await flushPromises()
+  expect(document.documentElement.style.scrollPaddingBlock).toBe('')
+})
+
+it('клавиатура уменьшила экран во время поиска: поиск остаётся закреплён, пока в нём набирают', async () => {
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 })
+  await open([item('BIJI')], { width: 360 })
+  const pinned = () => field('Search').closest('.position-sticky') !== null
+  const resize = async (height: number) => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
+    window.dispatchEvent(new Event('resize'))
+    await later()
+  }
+  field('Search').focus()
+  await resize(360)
+  expect(pinned()).toBe(true)
+  field('Search').blur()
+  await nextTick()
+  expect(pinned()).toBe(false)
 })

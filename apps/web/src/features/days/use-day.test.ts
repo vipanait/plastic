@@ -247,3 +247,37 @@ it('смена языка во время ввода не выглядит чу�
   expect(await form.save()).toBe('saved')
   expect(api.saveDay.mock.calls.at(-1)![1].entries).toEqual([expect.objectContaining({ in: '2', out: '1' })])
 })
+
+it('ошибки идут в порядке формы: разделы, строки, поля; поиск на порядок не влияет', async () => {
+  const [waste, roll, biji] = [item('SISA', { kind: 'waste' }), item('ROLL', { kind: 'semi' }), item('BIJI')]
+  const { form } = await setup(day([waste, roll, biji]))
+  form.edit(waste.id, { in: 'x' })
+  form.edit(roll.id, { returned: 'x', out: 'x' })
+  form.edit(biji.id, { out: '5', outOther: '2' })
+  form.query.value = 'SISA'
+  expect(form.mistakes.value).toEqual([{ id: biji.id, field: 'reason' }, { id: roll.id, field: 'out' }, { id: roll.id, field: 'returned' }, { id: waste.id, field: 'in' }])
+  expect(form.sections.value).toMatchObject([{ key: 'waste', wrong: 1 }])
+})
+
+it('нет причины и часть больше целого — разные ошибки', async () => {
+  const biji = item('BIJI')
+  const { form, row } = await setup(day([biji]))
+  form.edit(biji.id, { out: '5', outOther: '2' })
+  expect(row(biji.id).wrong).toEqual({ reason: true })
+  form.edit(biji.id, { outOther: '7' })
+  expect(row(biji.id).wrong).toEqual({ reason: true, parts: true })
+  form.edit(biji.id, { outReason: 'other' })
+  expect(row(biji.id).wrong).toEqual({ parts: true })
+})
+
+it('показать позицию: снято только то, что её прячет', async () => {
+  const [biji, roll] = [item('BIJI', { entry: entry({ in: '5' }) }), item('ROLL')]
+  const { form } = await setup(day([biji, roll]))
+  form.query.value = 'BI'
+  form.onlyFilled.value = true
+  expect(form.reveal(biji.id)).toBe('raw')
+  expect([form.query.value, form.onlyFilled.value]).toEqual(['BI', true])
+  expect(form.reveal(roll.id)).toBe('raw')
+  expect([form.query.value, form.onlyFilled.value]).toEqual(['', false])
+  expect(form.reveal('нет такой')).toBeNull()
+})
