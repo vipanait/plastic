@@ -23,7 +23,8 @@ type Handler = (call: Call) => Response | Promise<Response>
 export async function openSite(options: {
   path?: string
   token?: string | null
-  browser?: string[]
+  /** Человек ещё не выбирал язык. Иначе до входа уже включён английский: на нём написаны тесты. */
+  firstVisit?: boolean
   width?: number
   /** Настоящие переходы Vue: диалог сообщает, что открылся. */
   transitions?: boolean
@@ -71,7 +72,8 @@ export async function openSite(options: {
   })
   const history = createMemoryHistory()
   history.replace(options.path ?? '/')
-  const site = createSite({ auth, fetch, history, browserLanguages: options.browser ?? ['en'] })
+  const site = createSite({ auth, fetch, history })
+  if (!options.firstVisit) await site.session.changeLocale('en')
   const page = mount(App, { global: { plugins: site.plugins, stubs: { transition: !options.transitions } }, attachTo: document.body })
   opened.push(page)
   await flushPromises()

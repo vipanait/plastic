@@ -2,7 +2,7 @@ import { errorCodes } from '@plastic/contracts'
 import { expect, it } from 'vitest'
 import en from '../locales/en.json'
 import id from '../locales/id.json'
-import { createTexts, pickLocale } from './i18n.ts'
+import { createTexts } from './i18n.ts'
 
 const flatten = (value: object, prefix = ''): [string, string][] =>
   Object.entries(value).flatMap(([key, item]) =>
@@ -27,14 +27,4 @@ it('знак @ и имя в тексте показываются как ест�
   const { t } = createTexts('en').global
   expect(t('error.INVALID_EMAIL')).toBe('Enter an email, for example name@gmail.com')
   expect(t('blockDialog.blockTitle', { name: 'Budi {x} @y' })).toBe('Block Budi {x} @y?')
-})
-
-it.each([
-  ['en', ['id'], 'en'],
-  [null, ['en-US'], 'en'],
-  [null, ['ru', 'en'], 'en'],
-  [null, ['ru'], 'id'],
-  [null, [], 'id'],
-] as const)('язык: профиль %s, браузер %s → %s', (saved, browser, expected) => {
-  expect(pickLocale(saved, browser)).toBe(expected)
 })

@@ -11,7 +11,6 @@ import { createSite } from './site.ts'
 const { plugins } = createSite({
   auth: createAuth(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY),
   history: createWebHistory(),
-  browserLanguages: navigator.languages,
 })
 const app = createApp(App)
 for (const plugin of plugins) app.use(plugin)

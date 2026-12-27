@@ -1,3 +1,4 @@
+import type { Locale } from '@plastic/contracts'
 import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { flushPromises } from '@vue/test-utils'
 import { expect, it } from 'vitest'
@@ -121,8 +122,9 @@ it('«Войти другим аккаунтом» просит Google пока�
   })
 })
 
-it('язык до входа меняет только экран', async () => {
-  const site = await openSite({ path: '/login', token: null, browser: ['id-ID'] })
+it('до входа сайт на индонезийском, переключатель меняет только экран', async () => {
+  const site = await openSite({ path: '/login', token: null, firstVisit: true })
+  expect(document.documentElement.lang).toBe('id')
   expect(text()).toContain('Masuk dengan Google')
   await click(button('EN'))
   expect(text()).toContain('Sign in with Google')
@@ -130,9 +132,26 @@ it('язык до входа меняет только экран', async () => 
   expect(site.calls).toEqual([])
 })
 
-it('язык из профиля важнее браузера, выбор после входа сохраняется', async () => {
+it('первый вход на индонезийском, выбранный язык сохраняется и остаётся при следующем входе', async () => {
+  let me = { ...dewi, locale: null as Locale | null }
+  const api = {
+    'GET /v1/me': () => json(me),
+    'PATCH /v1/me': ({ body }: { body: unknown }) => json((me = { ...me, ...(body as object) })),
+  }
+  const site = await openSite({ firstVisit: true, api })
+  expect(document.documentElement.lang).toBe('id')
+  await click(button('EN'))
+  expect(document.documentElement.lang).toBe('en')
+  expect(site.calls.at(-1)).toMatchObject({ method: 'PATCH', path: '/v1/me', body: { locale: 'en' } })
+
+  site.page.unmount()
+  await openSite({ firstVisit: true, api })
+  expect(document.documentElement.lang).toBe('en')
+})
+
+it('язык из профиля показывается сразу, выбор после входа сохраняется', async () => {
   const site = await openSite({
-    browser: ['id'],
+    firstVisit: true,
     api: { 'PATCH /v1/me': ({ body }) => json({ ...dewi, ...(body as object) }) },
   })
   expect(document.documentElement.lang).toBe('en')
