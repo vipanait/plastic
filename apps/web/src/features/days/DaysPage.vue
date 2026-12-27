@@ -39,7 +39,7 @@ const openDay = (date: string) => router.push(`/days/${date}`)
 </script>
 
 <template>
-  <v-container max-width="720" class="mx-0">
+  <v-container max-width="720">
     <h1 v-if="!mobile" class="text-headline-small mb-4">{{ $t('nav.days') }}</h1>
     <LoadError v-if="error" :text="error" :busy="loading" @retry="load" />
     <LoadingState v-else-if="!list || !today" />

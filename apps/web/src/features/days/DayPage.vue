@@ -245,9 +245,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     </template>
   </v-container>
 
-  <v-footer v-if="day" app border="t" class="ga-4">
-    <span class="flex-grow-1">{{ dirty ? $t('dayForm.changes', { n: changed.length }) : '' }}</span>
-    <v-btn ref="saveButton" color="primary" variant="flat" size="large" min-height="48" :disabled="!dirty" :loading="busy" @click="save(form.save)">{{ $t('common.save') }}</v-btn>
+  <v-footer v-if="day" app border="t" class="px-0">
+    <!-- На широком экране кнопка стоит под формой, а не у края окна. -->
+    <v-container class="d-flex align-center ga-4 py-0">
+      <span class="flex-grow-1">{{ dirty ? $t('dayForm.changes', { n: changed.length }) : '' }}</span>
+      <v-btn ref="saveButton" color="primary" variant="flat" size="large" min-height="48" :disabled="!dirty" :loading="busy" @click="save(form.save)">{{ $t('common.save') }}</v-btn>
+    </v-container>
   </v-footer>
 
   <EntryDetailsDialog
