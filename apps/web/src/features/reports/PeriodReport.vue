@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { watch } from 'vue'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { useLoad } from '../../shared/use-load.ts'
@@ -18,8 +18,9 @@ watch(() => [props.from, props.to], reload, { immediate: true })
 // Пока отчёт открыт, работники вносят данные.
 whenShown(load)
 
-const openedTables = ref<string[]>([])
-const openedCharts = ref<string[]>([])
+/** Что раскрыто. Хранится снаружи: после отчёта за день всё остаётся раскрытым. */
+const openedTables = defineModel<string[]>('openedTables', { required: true })
+const openedCharts = defineModel<string[]>('openedCharts', { required: true })
 
 /** Каждая вкладка помнит, что на ней было открыто. */
 const remembered = new Map<ReportTab, ReportView>()

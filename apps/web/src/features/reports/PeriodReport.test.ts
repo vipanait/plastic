@@ -24,7 +24,7 @@ const report = totals({
 })
 const flow = (produced: string, sold: string) => ({ produced, sold })
 const charts: TotalsReport['charts'] = {
-  step: 'week',
+  step: 'week', weekly: null,
   parts: [
     { from: '2026-03-01', to: '2026-03-07', finished: flow('25', '10'), lem: flow('1500.5', '20'), losses: [{ line: 'flexible', percent: '25' }] },
     { from: '2026-03-08', to: '2026-03-10', finished: flow('5', '0'), lem: flow('0', '0'), losses: [{ line: 'flexible', percent: null }] },
@@ -46,6 +46,7 @@ const open = (options: { api?: Api; path?: string; width?: number } = {}) =>
       ...options.api,
     },
   })
+const TABLES = '/reports?period=month&view=tables'
 const main = () => document.querySelector('main')!.textContent!.replace(/\s+/g, ' ')
 const cells = (name: string) => [...document.querySelectorAll('.v-data-table tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent!.trim())).find((row) => row[0] === name)
 const panel = (name: string) => [...document.querySelectorAll<HTMLElement>('.v-expansion-panel-title')].find((item) => item.textContent!.trim().startsWith(name))!
@@ -60,12 +61,13 @@ it.each([1280, 390])('главная администратора — обзор
     for (const name of ['Production and sales', 'Processing losses, %']) await click(panel(name))
   }
   // В jsdom рисовать нельзя, поэтому графики показаны таблицами с теми же числами.
-  const [flows, losses] = ['DateProductionSalesMar 1 – 72510Mar 8 – 1050', 'DateFlexibleMar 1 – 725Mar 8 – 10'].map((part) => main().replace(/\s–\s/g, ' – ').indexOf(part))
+  const [flows, losses] = ['DateProductionSalesMar 1 – 7, 2026 (7 days)2510Mar 8 – 10, 2026 (3 days)*50', 'DateFlexibleMar 1 – 7, 2026 (7 days)25Mar 8 – 10, 2026 (3 days)*'].map((part) => main().replace(/\s–\s/g, ' – ').indexOf(part))
   expect(flows).toBeGreaterThan(0)
   expect(losses).toBeGreaterThan(flows!)
   expect(document.querySelectorAll('main .v-table thead')).toHaveLength(2)
   await click(button('Mesin Lem'))
-  expect(main()).toContain('71,500.520')
+  expect(main()).toContain('(7 days)1,500.520')
+  expect(main()).toContain('* Incomplete week or month.')
   expect(main()).toContain('BIJI107 kg89 days')
   // Подробные таблицы — на своей вкладке.
   for (const part of ['Purchases', 'Balance corrections', 'Balances by size code']) expect(main()).not.toContain(part)
@@ -84,6 +86,83 @@ it('сырьё: три самых срочных, минус и «меньше �
   expect(main()).not.toContain('BAGS')
 })
 
+const link = (name: string) => [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].filter((item) => (item.getAttribute('aria-label') ?? item.textContent!).replace(/[\s\u2009]+/g, ' ').trim().startsWith(name))
+const details = (metric: string, group: string, items: object[], kg: string) => ({
+  [`GET /v1/reports/details?${MARCH}&metric=${metric}&group=${group}`]: () => json({ from: '2026-03-01', to: TODAY, metric, group, items, kg }),
+})
+it('каждое главное число ведёт к своим позициям, позиция — к таблице по дням нужного месяца', async () => {
+  const site = await open({
+    api: {
+      [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }),
+      ...details('produced', 'finished', [{ ...pack, last_date: '2026-03-02', qty: '12', kg: '30' }], '30'), ...details('closing', 'lem', [], '0'),
+    },
+  })
+  await click(link('Produced, Finished goods: 30 kg')[0]!)
+  expect(site.path()).toBe(`${TABLES}&detail=produced`)
+  expect(main()).toContain('NameQuantityKgBUNGKUS12 packs30Total30')
+  const [item] = link('BUNGKUS')
+  expect(item!.getAttribute('href')).toBe(`${TABLES}&mode=days&section=jenis&product=${pack.id}&month=2026-03`)
+  await click(button('Remove the filter'))
+  expect(site.path()).toBe(TABLES)
+  await click(button('Overview'))
+  await click(link('Closing balance, Mesin Lem: 46 kg')[0]!)
+  expect(site.path()).toBe(`${TABLES}&detail=closing&group=lem`)
+  expect(main()).toContain('Without L and PP sizes')
+  await click(button('Overview'))
+  expect(link('Sold, Finished goods')[0]!.getAttribute('href')).toBe(`${TABLES}&section=sales`)
+  for (const part of ['Percentage: 25%', 'Loss: 10 kg']) expect(link(`Processing losses, ${part}`)[0]!.getAttribute('href')).toBe(`${TABLES}&section=processing`)
+})
+
+it('расшифровка не загрузилась: таблицы на месте, повтор свой', async () => {
+  const path = `GET /v1/reports/details?${MARCH}&metric=closing&group=finished`
+  const site = await open({ path: `${TABLES}&detail=closing`, api: { [path]: () => failure('INTERNAL_ERROR', 500) } })
+  expect(panel('Sales')).toBeTruthy()
+  site.handlers[path] = () => json({ from: '2026-03-01', to: TODAY, metric: 'closing', group: 'finished', items: [{ ...pack, qty: '4', kg: '10' }], kg: '10' })
+  await click(button('Try again'))
+  expect(main()).toContain('BUNGKUS4 packs10Total10')
+})
+
+it('отрезок графика открывает свой период, а отрезок во весь период — подробности', async () => {
+  await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }) } })
+  expect(link('Mar 1 – 7, 2026')[0]!.getAttribute('href')).toBe('/reports?period=range&from=2026-03-01&to=2026-03-07')
+  const day = { ...charts, step: 'day' as const, parts: [{ ...charts.parts[0]!, from: '2026-03-05', to: '2026-03-05' }] }
+  await open({
+    path: '/reports?period=range&from=2026-03-05&to=2026-03-05',
+    api: { 'GET /v1/reports/totals?from=2026-03-05&to=2026-03-05': () => json({ ...report, from: '2026-03-05', to: '2026-03-05', charts: day }) },
+  })
+  const same = link('Mar 5, 2026').map((item) => item.getAttribute('href'))
+  expect(same.slice(-2)).toEqual(['detail=produced', 'section=processing'].map((part) => `/reports?period=range&from=2026-03-05&to=2026-03-05&view=tables&${part}`))
+})
+
+it('месяц по дням: на телефоне его можно смотреть неделями без нового запроса', async () => {
+  const daily = { ...charts, step: 'day' as const, parts: [{ ...charts.parts[0]!, to: '2026-03-01' }], weekly: charts.parts }
+  const api = { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts: daily }) }
+  await open({ api })
+  expect([...document.querySelectorAll('main button')].some((item) => item.textContent!.trim() === 'Weeks')).toBe(false)
+  const phone = await open({ api, width: 390 })
+  const root = phone.page.element as HTMLElement
+  await click([...root.querySelectorAll<HTMLElement>('.v-expansion-panel-title')][0]!)
+  expect(root.textContent).toContain('Mar 1, 2026')
+  await click(button('Weeks', root))
+  expect(phone.path()).toBe('/reports?period=month&step=week')
+  expect(root.textContent!.replace(/[\s\u2009]+/g, ' ')).toContain('Mar 1 – 7, 2026 (7 days)')
+  expect(phone.calls.filter((call) => call.path.includes('reports/totals'))).toHaveLength(1)
+})
+
+it('таблица по дням из ссылки: одна позиция, устаревшую можно сбросить', async () => {
+  const site = await open({ path: `${TABLES}&mode=days&product=${biji.id}` })
+  expect(main()).toContain('Item: BIJI')
+  expect(cells('BUNGKUS')).toBeUndefined()
+  expect(link('Open Mar 2, 2026')[0]!.getAttribute('href')).toBe(`/reports?date=2026-03-02&view=tables&mode=days&product=${biji.id}`)
+  await click(button('Remove the filter'))
+  expect(cells('BUNGKUS')).toBeDefined()
+  await site.router.push(`${TABLES}&mode=days&product=00000000-0000-4000-8000-999999999999`)
+  await flushPromises()
+  expect(main()).toContain('This item has no data in this period')
+  await click(button('Remove the filter'))
+  expect(cells('BIJI')).toBeDefined()
+})
+
 it('под главными числами сказано, как считались упаковки и Mesin Lem', async () => {
   await open()
   expect(main()).toContain('Packs are counted in kg. Mesin Lem: without L and PP sizes.')
@@ -98,7 +177,6 @@ it.each([
   expect(names.filter((name) => (order as readonly string[]).includes(name))).toEqual(order)
 })
 
-const TABLES = '/reports?period=month&view=tables'
 it('таблицы итогов раскрываются и остаются открытыми при смене месяца', async () => {
   const site = await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json({ ...report, from: '2026-02-01', to: '2026-02-28' }) } })
   await click(button('Tables'))

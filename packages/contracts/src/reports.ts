@@ -38,16 +38,32 @@ export const dayReportSchema = z.object({
   processing: z.array(processingSchema),
 })
 
+/** last_date — последний день периода с движением или пересчётом. */
+const datedProduct = { ...productFields, last_date: z.iso.date().nullable() }
+export const flowMetricSchema = z.enum(['produced', 'sold', 'closing'])
+export const flowGroupSchema = z.enum(['finished', 'lem'])
+export const reportDetailsQuerySchema = z
+  .object({ from: requestedDate, to: requestedDate, metric: flowMetricSchema, group: flowGroupSchema })
+  .refine(fits(MAX_TOTALS_DAYS), { path: ['from'] })
+/** Из каких позиций сложилось главное число. Количество — в единице позиции, kg — её вклад в итог. */
+export const reportDetailsSchema = z.object({
+  from: z.iso.date(), to: z.iso.date(), metric: flowMetricSchema, group: flowGroupSchema,
+  items: z.array(z.object({ ...datedProduct, qty: z.string(), kg: z.string() })), kg: z.string(),
+})
+
 export const totalKeySchema = z.enum(['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'])
 const totalTableSchema = z.object({ items: z.array(z.object({ product_id: z.uuid(), qty: z.string(), kg: z.string() })), kg: z.string() })
 const flow = { produced: z.string(), sold: z.string() }
 const closingFlowSchema = z.object({ ...flow, closing: z.string() })
+const chartPartsSchema = z.array(z.object({
+  from: z.iso.date(), to: z.iso.date(), finished: z.object(flow), lem: z.object(flow),
+  losses: z.array(z.object({ line: productLineSchema, percent: z.string().nullable() })),
+}))
 export const reportChartsSchema = z.object({
   step: z.enum(['day', 'week', 'month']),
-  parts: z.array(z.object({
-    from: z.iso.date(), to: z.iso.date(), finished: z.object(flow), lem: z.object(flow),
-    losses: z.array(z.object({ line: productLineSchema, percent: z.string().nullable() })),
-  })),
+  parts: chartPartsSchema,
+  /** Те же ряды неделями, если период по дням длиннее недели. */
+  weekly: chartPartsSchema.nullable(),
   /** Кг. finished — готовая продукция, lem — размеры без L и PP. */
   summary: z.object({ finished: closingFlowSchema, lem: closingFlowSchema, loss: z.object({ kg: z.string(), percent: z.string().nullable() }) }),
   /** Сырьё, которое расходовали в последние 30 дней периода: на сколько дней хватит остатка. */
@@ -57,7 +73,7 @@ const sizeCodeSchema = z.object({ code: z.string(), closing: z.string() })
 export const totalsReportSchema = z.object({
   from: z.iso.date(), to: z.iso.date(), today: z.iso.date(),
   /** Позиции, которые встречаются ниже, в порядке формы дня. */
-  products: z.array(reportProductSchema),
+  products: z.array(z.object(datedProduct)),
   tables: z.record(totalKeySchema, totalTableSchema),
   reasons: z.array(z.object({ reason: outReasonSchema, kg: z.string() })),
   processing: z.array(processingSchema),
@@ -90,4 +106,7 @@ export type DayReport = z.infer<typeof dayReportSchema>
 export type TotalKey = z.infer<typeof totalKeySchema>
 export type ReportCharts = z.infer<typeof reportChartsSchema>
 export type TotalsReport = z.infer<typeof totalsReportSchema>
+export type FlowMetric = z.infer<typeof flowMetricSchema>
+export type FlowGroup = z.infer<typeof flowGroupSchema>
+export type ReportDetails = z.infer<typeof reportDetailsSchema>
 export type ReportDays = z.infer<typeof reportDaysSchema>

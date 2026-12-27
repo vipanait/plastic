@@ -103,6 +103,7 @@ describe('итоги', () => {
     expect(report.lem).toEqual({ produced: '50.5', sold: '20', to_pp_pack: '25', longsong_pp: '0', out_other: '10', closing: '45.5' })
     expect(report.size_codes).toEqual([{ code: '103', closing: '45.5' }])
     expect(report.all_size_codes).toEqual([{ code: '93', closing: '0' }, { code: '103', closing: '45.5' }])
+    expect(report.products.find((row: any) => row.id === ids.biji).last_date).toBe('2026-03-04')
     expect(report.products.map((row: any) => row.name)).toEqual(['9X20 L', '10X20', 'BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
     expect(report.counts).toEqual([{ product_id: ids.biji, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' }])
   })
@@ -113,6 +114,7 @@ describe('итоги', () => {
     })
     expect(charts.step).toBe('day')
     expect(charts.parts).toHaveLength(10)
+    expect(charts.weekly.map((part: any) => [part.from, part.to, part.finished.produced])).toEqual([['2026-03-01', '2026-03-07', '30'], ['2026-03-08', '2026-03-10', '0']])
     expect(charts.parts[1]).toEqual({
       from: '2026-03-02', to: '2026-03-02', finished: { produced: '30', sold: '10' }, lem: { produced: '25.5', sold: '20' }, losses: [{ line: 'flexible', percent: '25' }],
     })
@@ -137,6 +139,28 @@ describe('итоги', () => {
     expect((await read('/v1/reports/day?date=2026-03-09')).products[0]).toMatchObject({ name: 'IDLE', expected: null, count: '50' })
     const second = await read('/v1/reports/totals?from=2026-02-01&to=2026-02-01')
     expect(second.counts).toEqual([{ product_id: ids.size, date: '2026-02-01', expected: '50', qty: '45', difference: '-5', note: null }])
+  })
+})
+
+describe('расшифровка главного числа', () => {
+  const details = (metric: string, group: string, period = 'from=2026-03-01&to=2026-03-10') => read(`/v1/reports/details?${period}&metric=${metric}&group=${group}`)
+  it('позиции со своей единицей, вкладом в кг и последней датой', async () => {
+    expect(await details('sold', 'finished')).toEqual({
+      from: '2026-03-01', to: '2026-03-10', metric: 'sold', group: 'finished', kg: '10',
+      items: [{ id: ids.bungkus, kind: 'finished', line: 'flexible', name: 'BUNGKUS', unit: 'pack', kg_per_pack: '2.5', size_code: null, status: 'active', last_date: '2026-03-02', qty: '4', kg: '10' }],
+    })
+  })
+  it('в выпуск не попадают заготовки, отходы и PP PACK, у Mesin Lem — размеры L', async () => {
+    const names = async (metric: string, group: string) => (await details(metric, group)).items.map((row: any) => row.name)
+    expect(await names('produced', 'finished')).toEqual(['BUNGKUS'])
+    expect(await names('produced', 'lem')).toEqual(['10X20'])
+  })
+  it.each(['from=2026-03-01&to=2026-03-10', 'from=2026-02-10&to=2026-02-12'])('итог равен главному числу: %s', async (period) => {
+    const { summary } = (await read(`/v1/reports/totals?${period}`)).charts
+    for (const group of ['finished', 'lem']) for (const metric of ['produced', 'sold', 'closing']) expect((await details(metric, group, period)).kg).toBe(summary[group][metric])
+  })
+  it('остаток без движения в периоде есть, последней даты у него нет', async () => {
+    expect((await details('closing', 'lem', 'from=2026-02-10&to=2026-02-12')).items).toMatchObject([{ name: '10X20', qty: '50', last_date: null }])
   })
 })
 
@@ -168,6 +192,10 @@ it.each([
   ['/v1/reports/totals?from=2026-03-02&to=2026-03-01', 'VALIDATION_FAILED'],
   ['/v1/reports/totals?from=2025-03-09&to=2026-03-10', 'VALIDATION_FAILED'],
   ['/v1/reports/totals', 'VALIDATION_FAILED'],
+  ['/v1/reports/details?from=2026-03-01&to=2026-03-11&metric=sold&group=lem', 'DATE_IN_FUTURE'],
+  ['/v1/reports/details?from=2026-03-01&to=2026-03-10&metric=loss&group=lem', 'VALIDATION_FAILED'],
+  ['/v1/reports/details?from=2026-03-01&to=2026-03-10&metric=sold&group=raw', 'VALIDATION_FAILED'],
+  ['/v1/reports/details?from=2025-03-09&to=2026-03-10&metric=sold&group=lem', 'VALIDATION_FAILED'],
   ['/v1/reports/days?from=2026-02-01&to=2026-03-04&section=lem', 'VALIDATION_FAILED'],
   ['/v1/reports/days?from=2026-03-01&to=2026-03-04&section=raw', 'VALIDATION_FAILED'],
 ])('нельзя: %s', async (path, code) => {

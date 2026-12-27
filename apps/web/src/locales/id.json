@@ -347,7 +347,11 @@
     "nonZero": "Bukan nol",
     "zero": "Nol",
     "openedFrom": "Tabel: {name}",
-    "closeFilter": "Hapus filter"
+    "closeFilter": "Hapus filter",
+    "openDetails": "Buka rincian",
+    "lemOnly": "Tanpa ukuran L dan PP: ukuran itu tetap di dalam pabrik.",
+    "item": "Barang: {name}",
+    "itemMissing": "Barang ini tidak punya data dalam periode ini"
   },
   "total": {
     "production": "Produksi",
@@ -398,7 +402,15 @@
     "lemNote": "Kemasan dihitung dalam kg. Mesin Lem: tanpa ukuran L dan PP.",
     "flow": "Produksi dan penjualan",
     "showTable": "tampilkan tabel",
-    "showChart": "tampilkan grafik"
+    "showChart": "tampilkan grafik",
+    "days": "{n} hari",
+    "partial": "* Minggu atau bulan yang belum lengkap.",
+    "openDay": "Buka {date}",
+    "openPeriod": "Buka {date}",
+    "pickHint": "Tekan titik di grafik untuk membuka hari atau periode itu.",
+    "step": "Skala grafik",
+    "byDay": "Hari",
+    "byWeek": "Minggu"
   },
   "stock": {
     "title": "Stok bahan baku",

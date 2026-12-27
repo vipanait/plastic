@@ -32,3 +32,4 @@ if (!('inert' in HTMLElement.prototype)) {
 // Прокрутки и анимаций в jsdom нет: место сразу готово.
 Element.prototype.scrollIntoView ??= () => {}
 Element.prototype.getAnimations ??= () => []
+window.scrollTo = () => {}

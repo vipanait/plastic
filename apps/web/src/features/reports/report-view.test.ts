@@ -16,6 +16,12 @@ it('неизвестные значения отбрасываются, оста
   expect(viewParams(viewQuery({ view: 'tables', section: 'sales', top: '10', codes: 'zero' }))).toEqual({ view: 'tables', section: 'sales', top: '10', codes: 'zero' })
 })
 
+it('расшифровка числа и масштаб графика', () => {
+  const query = { view: 'tables', detail: 'sold', group: 'lem', step: 'week' }
+  expect(viewParams(viewQuery(query))).toEqual(query)
+  expect(viewParams(viewQuery({ detail: 'loss', step: 'month' }))).toEqual({})
+})
+
 it('в режиме по дням section — часть таблицы, в итогах — раскрытая таблица', () => {
   expect(viewQuery({ view: 'tables', mode: 'days', section: 'sales' }).section).toBeUndefined()
   expect(viewQuery({ view: 'tables', section: 'jenis' }).section).toBeUndefined()

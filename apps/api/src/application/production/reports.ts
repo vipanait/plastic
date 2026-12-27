@@ -1,5 +1,5 @@
 import {
-  addDays, checkPeriod, compareProducts, COVER_DAYS, daysOfStock, type ItemPeriod, type PeriodCharts, periodCharts, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
+  addDays, checkPeriod, compareProducts, COVER_DAYS, daysOfStock, type FlowGroup, type FlowMetric, type ItemPeriod, type PeriodCharts, periodCharts, periodDetails, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
   sumEntries,
 } from '@plastic/domain'
 import type { WorkDayInfo } from './day-ports.ts'
@@ -7,6 +7,9 @@ import type { ProductionUnitOfWork, ProductRepository } from './ports.ts'
 import type { ReportCount, ReportEntry, ReportRepository } from './report-ports.ts'
 
 export type ReportProductDto = Pick<ProductState, 'id' | 'kind' | 'line' | 'name' | 'unit' | 'kgPerPack' | 'status'> & { sizeCode: string | null }
+
+/** lastDate — последний день периода с движением или пересчётом. */
+export type DatedProductDto = ReportProductDto & { lastDate: string | null }
 
 export interface DayReportDto {
   date: string
@@ -19,11 +22,12 @@ export interface TotalsReportDto {
   from: string
   to: string
   today: string
-  products: ReportProductDto[]
+  products: DatedProductDto[]
   totals: PeriodTotals
   charts: PeriodCharts & { stock: { productId: string; name: string; unit: ProductState['unit']; closing: string; days: number }[] }
   counts: { productId: string; date: string; expected: string | null; qty: string; difference: string | null; note: string | null }[]
 }
+export interface ReportDetailsDto { from: string; to: string; metric: FlowMetric; group: FlowGroup; items: (DatedProductDto & { qty: string; kg: string })[]; kg: string }
 export interface ReportDaysDto { from: string; to: string; rows: { product: ReportProductDto; opening: string; days: StockDay[] }[] }
 
 /** Позиция за период. */
@@ -58,10 +62,23 @@ export const getTotals =
         return { productId, date, qty, note, ...(isInitial ? { expected: null, difference: null } : { expected, difference }) }
       }))
       return {
-        from, to, today: now, charts: { ...periodCharts(rows, from, to), stock: await readStock(reports, rows, to) }, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map((row) => toProduct(row.product)),
+        from, to, today: now, charts: { ...periodCharts(rows, from, to), stock: await readStock(reports, rows, to) }, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map(toDated),
         // Сортировка устойчивая: внутри дня остаётся порядок формы.
         counts: counts.sort((a, b) => a.date.localeCompare(b.date)),
       }
+    })
+  }
+
+/** Расшифровка главного числа: те же строки и формулы, что в getTotals. */
+export const getReportDetails =
+  (uow: ProductionUnitOfWork, today: () => string) =>
+  async (from: string, to: string, metric: FlowMetric, group: FlowGroup): Promise<ReportDetailsDto> => {
+    checkPeriod(from, to, today())
+    return uow.read(async ({ products, reports }) => {
+      const rows = await readPeriod(products, reports, from, to)
+      const found = new Map(rows.map((row) => [row.product.id, row]))
+      const { items, kg } = periodDetails(rows.map(toItem), metric, group)
+      return { from, to, metric, group, kg, items: items.map(({ productId, ...item }) => ({ ...toDated(found.get(productId)!), ...item })) }
     })
   }
 
@@ -78,6 +95,8 @@ export const getReportDays =
 
 const toProduct = ({ id, kind, line, name, unit, kgPerPack, status, size }: ProductState): ReportProductDto =>
   ({ id, kind, line, name, unit, kgPerPack, status, sizeCode: size && sizeCode(size) })
+
+const toDated = ({ product, days }: PeriodRow): DatedProductDto => ({ ...toProduct(product), lastDate: days.at(-1)?.date ?? null })
 
 /** Все позиции за период в порядке формы дня. Из этого чтения строятся все отчёты, поэтому их числа совпадают. */
 async function readPeriod(products: ProductRepository, reports: ReportRepository, from: string, to: string): Promise<PeriodRow[]> {

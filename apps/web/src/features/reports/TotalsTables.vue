@@ -4,6 +4,7 @@ import { totalKeys } from '@plastic/domain'
 import { computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuantity } from '../../shared/numbers.ts'
+import ProductLink from './ProductLink.vue'
 import ProcessingTable from './ProcessingTable.vue'
 import { useReportView } from './report-view.ts'
 import SalesTable from './SalesTable.vue'
@@ -20,6 +21,7 @@ const quantity = (product: ReportProduct, qty: string) => (product.unit === 'pac
 const tables = computed(() => totalKeys.map((key: TotalKey) => ({
   key, kg: props.report.tables[key].kg, items: props.report.tables[key].items.map((item) => ({ ...item, product: products.value.get(item.product_id)! })),
 })))
+const incoming = new Set<TotalKey>(['production', 'purchase', 'returned'])
 const lemKeys = ['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', 'closing'] as const
 
 const titles = computed((): Record<string, string> => ({
@@ -78,7 +80,7 @@ function closeSection() {
             </thead>
             <tbody>
               <tr v-for="item in table.items" :key="item.product_id">
-                <td class="text-break">{{ item.product.name }}</td>
+                <td class="text-break"><ProductLink :product="item.product" :measure="incoming.has(table.key) ? 'in' : 'out'" /></td>
                 <td class="text-end">{{ quantity(item.product, item.qty) }}</td>
                 <td class="text-end">{{ format(item.kg) }}</td>
               </tr>
