@@ -1,6 +1,7 @@
 import type { Day, DayProduct } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { day, entry, item, size, TODAY, type } from '../../../test/days.ts'
 import { budi, button, click, dewi, json, openSite, text } from '../../../test/site.ts'
 
@@ -31,6 +32,7 @@ const sent = (site: Site) => site.calls.filter((call) => call.method === 'PATCH'
 const HEIGHT = window.innerHeight
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: HEIGHT })
 })
 
@@ -622,6 +624,7 @@ it('пусто из-за фильтра: предложено снять его,
   await type(field('Search'), 'BI')
   expect(text()).toContain('No matching items with data')
   await click(button('Show all items'))
+  expect(focused()).toBe(field('Only with data'))
   expect(field('Search').value).toBe('BI')
   expect(row('BIJI')).toBeTruthy()
   expect(row('ROLL')).toBeUndefined()
@@ -633,6 +636,7 @@ it('запрос ничего не нашёл: можно очистить ег�
   expect(text()).toContain('Nothing found')
   expect(text()).toContain('ask an administrator')
   await click(button('Clear search'))
+  expect(focused()).toBe(field('Search'))
   expect(row('BIJI')).toBeTruthy()
 })
 
@@ -673,7 +677,90 @@ it('искать начали из середины списка: результ
   await type(field('Search'), 'B')
   expect(scroll).not.toHaveBeenCalled()
   top.mockReturnValue({ top: -2000 } as DOMRect)
+  await type(field('Search'), 'B ')
+  expect(scroll).not.toHaveBeenCalled()
   await type(field('Search'), 'BI')
   expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'start' })
   expect((scroll.mock.contexts[0] as HTMLElement).textContent).toContain('BIJI')
+})
+
+const later = () => new Promise((resolve) => setTimeout(resolve, 150))
+/** Ошибка в закрытом разделе и нажатие «Сохранить»: переход ждёт, пока раздел раскроется. */
+async function jumping() {
+  const site = await open([item('BIJI'), item('SISA', { kind: 'waste' })], { transitions: true })
+  await type(field('SISA: In'), 'x')
+  await click(panels()[1]!)
+  button('Save').click()
+  await nextTick()
+  return site
+}
+
+it('человек сразу взялся за другое поле: переход отменён, фокус остаётся у него', async () => {
+  await jumping()
+  field('BIJI: In').focus()
+  await later()
+  expect(focused()).toBe(field('BIJI: In'))
+})
+
+it.each(['keydown', 'pointerdown'])('во время перехода нажали клавишу или коснулись экрана: переход отменён (%s)', async (type) => {
+  await jumping()
+  document.body.dispatchEvent(new Event(type, { bubbles: true }))
+  await later()
+  expect(focused()).not.toBe(field('SISA: In'))
+})
+
+it('во время перехода уходят со страницы: вопрос об уходе ничем не закрыт', async () => {
+  const site = await open([item('BIJI')], { transitions: true })
+  await type(field('BIJI: Out'), '5')
+  await click(button('BIJI: Details'))
+  await type(field('Other out'), '2')
+  await click(button('Done'))
+  button('Save').click()
+  await nextTick()
+  void site.router.push('/days')
+  await later()
+  expect(dialog()!.textContent).toContain('Leave')
+  expect(field('Other out')).toBeNull()
+})
+
+it('фокус ждёт, пока раздел раскроется, а поле стоит посередине экрана', async () => {
+  let open = () => {}
+  class Moving { finished = new Promise<void>((resolve) => { open = resolve }) }
+  vi.stubGlobal('CSSTransition', Moving)
+  vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(() => [new Moving() as unknown as Animation])
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  await jumping()
+  await later()
+  expect(focused()).not.toBe(field('SISA: In'))
+  open()
+  await until(() => expect(focused()).toBe(field('SISA: In')))
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: 'center' })
+  expect((scroll.mock.contexts[0] as HTMLElement).contains(field('SISA: In'))).toBe(true)
+})
+
+it('место под панелями и закреплённым поиском занято: браузер не прокрутит туда поле; после ухода страницы запаса нет', async () => {
+  const site = await open([item('BIJI')], { width: 390 })
+  expect(document.documentElement.style.scrollPaddingBlock).toMatch(/^[1-9]\d*px [1-9]\d*px$/)
+  expect(field('BIJI: In').closest('.under-search')).toBeTruthy()
+  expect(field('Search').closest('.under-search')).toBeNull()
+  await site.router.push('/days')
+  await flushPromises()
+  expect(document.documentElement.style.scrollPaddingBlock).toBe('')
+})
+
+it('клавиатура уменьшила экран во время поиска: поиск остаётся закреплён, пока в нём набирают', async () => {
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 })
+  await open([item('BIJI')], { width: 360 })
+  const pinned = () => field('Search').closest('.position-sticky') !== null
+  const resize = async (height: number) => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
+    window.dispatchEvent(new Event('resize'))
+    await later()
+  }
+  field('Search').focus()
+  await resize(360)
+  expect(pinned()).toBe(true)
+  field('Search').blur()
+  await nextTick()
+  expect(pinned()).toBe(false)
 })

@@ -226,7 +226,7 @@
     "showMore": "Tampilkan lagi",
     "nothing": "Tidak ditemukan",
     "nothingFilled": "Belum ada barang yang terisi",
-    "nothingFilledFound": "Tidak ada yang cocok di antara barang terisi",
+    "nothingFilledFound": "Tidak ada barang terisi yang cocok",
     "showEverything": "Tampilkan semua barang",
     "clearSearch": "Hapus pencarian",
     "toCheck": "Kolom yang perlu diperiksa: {n}",

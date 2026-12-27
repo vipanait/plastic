@@ -48,20 +48,20 @@ whenShown(async () => {
 const filtered = computed(() => query.value.trim() !== '' || onlyFilled.value)
 const shownPanels = computed(() => (filtered.value ? sections.value.map((section) => section.key) : opened.value))
 /** На телефоне поиск остаётся на виду. Если экран низкий, например повёрнут, место нужнее самой форме. */
-const stickySearch = computed(() => mobile.value && height.value >= 480)
-/** Высота закреплённого поиска вместе с отступами, px. */
-const SEARCH = 64
+const stickySearch = ref(false)
+const searching = ref(false)
+/** Клавиатура телефона тоже делает экран ниже, но поиск, в котором набирают, должен оставаться на месте. */
+watchEffect(() => { if (!searching.value) stickySearch.value = mobile.value && height.value >= 480 })
 const { mainRect } = useLayout()
 const page = document.documentElement
 /** Края экрана закрыты панелями: браузер не оставит под ними поле, на которое перешли с клавиатуры. */
-const covered = computed(() => mainRect.value.top + (stickySearch.value ? SEARCH : 0))
-watchEffect(() => { page.style.scrollPaddingBlock = `${covered.value}px ${mainRect.value.bottom}px` })
+watchEffect(() => { page.style.scrollPaddingBlock = `${mainRect.value.top}px ${mainRect.value.bottom}px` })
 onBeforeUnmount(() => { page.style.scrollPaddingBlock = '' })
 /** Закреплённый поиск доступен и в середине списка, а результаты начинаются с его начала. */
 const list = ref<ComponentPublicInstance | null>(null)
-watch(query, () => {
+watch(() => query.value.trim(), () => {
   const start = list.value?.$el as HTMLElement | undefined
-  if (start && start.getBoundingClientRect().top < covered.value) start.scrollIntoView({ block: 'start' })
+  if (start && start.getBoundingClientRect().top < mainRect.value.top + (stickySearch.value ? 64 : 0)) start.scrollIntoView({ block: 'start' })
 }, { flush: 'post' })
 
 const details = ref<Target | null>(null)
@@ -78,14 +78,23 @@ async function settled() {
   const moving = (panels.value?.$el as HTMLElement | undefined)?.getAnimations({ subtree: true }) ?? []
   await Promise.allSettled(moving.filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished))
 }
+/** Новое действие человека важнее перехода: он мог уже набирать в другом поле. */
+let jump: AbortController | undefined
+const stopJump = () => jump?.abort()
+onBeforeUnmount(stopJump)
 /** Приводит к строке и один раз ставит фокус в нужное поле. */
 async function goTo({ id, field }: Target) {
+  stopJump()
+  const { signal } = jump = new AbortController()
+  for (const type of ['pointerdown', 'keydown', 'focusin']) window.addEventListener(type, stopJump, { capture: true, signal })
   const key = form.reveal(id)
   if (!key) return
   if (!filtered.value && !opened.value.includes(key)) opened.value = [...opened.value, key]
   await nextTick()
   for (const section of lists.value) section.reveal(id)
   await settled()
+  if (signal.aborted) return
+  stopJump()
   const inList = field === 'in' || field === 'out'
   const place = document.getElementById(placeId(id, inList ? field : 'details'))
   if (!place) return
@@ -114,6 +123,19 @@ async function save(send: () => Promise<SaveResult>) {
       notice.show('dayForm.hiddenItem', { names: rows.value.filter((row) => hidden.has(row.product.id)).map((row) => row.product.name).join(', ') })
     } else notice.fail(cause)
   }
+}
+
+const searchField = ref<ComponentPublicInstance | null>(null)
+const filterSwitch = ref<ComponentPublicInstance | null>(null)
+/** Кнопка пустого состояния исчезает вместе с ним, поэтому фокус переходит к тому, что она изменила. */
+const focusIn = (part: ComponentPublicInstance | null) => (part?.$el as HTMLElement | undefined)?.querySelector('input')?.focus()
+function showEverything() {
+  onlyFilled.value = false
+  focusIn(filterSwitch.value)
+}
+function clearSearch() {
+  query.value = ''
+  focusIn(searchField.value)
 }
 
 const saveButton = ref<ComponentPublicInstance | null>(null)
@@ -156,6 +178,7 @@ function answer(go: boolean) {
   leaving.value = null
 }
 function mayLeave(reason?: LeaveReason): Promise<boolean> {
+  stopJump()
   answer(false)
   if (!dirty.value) return Promise.resolve(true)
   return new Promise((resolve) => { leaving.value = { expired: reason === 'expired', answer: resolve } })
@@ -187,19 +210,19 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
       </p>
       <v-row density="comfortable" class="mb-2">
         <!-- Список стоит в этой же сетке: закреплённый поиск держится, пока на экране его сетка. -->
-        <v-col cols="12" md="8" :class="{ 'position-sticky bg-background py-2': stickySearch }" :style="stickySearch ? { top: 'var(--v-layout-top)', zIndex: 2 } : {}">
+        <v-col cols="12" :md="mobile ? 12 : 8" :class="{ 'py-2': mobile, 'position-sticky bg-background': stickySearch }" :style="stickySearch ? { top: 'var(--v-layout-top)', zIndex: 2 } : {}">
           <v-text-field
-            v-model="query" type="text" :placeholder="$t('dayForm.searchPlaceholder')" :aria-label="$t('products.search')" :prepend-inner-icon="mdiMagnify"
-            variant="outlined" density="comfortable" hide-details clearable @click:clear="query = ''"
+            ref="searchField" v-model="query" type="text" :placeholder="$t('dayForm.searchPlaceholder')" :aria-label="$t('products.search')" :prepend-inner-icon="mdiMagnify"
+            variant="outlined" density="comfortable" hide-details clearable @click:clear="query = ''" @focus="searching = true" @blur="searching = false"
           />
         </v-col>
-        <v-col cols="12" md="4"><v-switch v-model="onlyFilled" :label="$t('dayForm.onlyFilled')" color="primary" :density="mobile ? 'compact' : 'default'" hide-details /></v-col>
-        <v-col ref="list" cols="12">
+        <v-col cols="12" :md="mobile ? 12 : 4" :class="{ 'under-search': stickySearch }"><v-switch ref="filterSwitch" v-model="onlyFilled" :label="$t('dayForm.onlyFilled')" color="primary" :density="mobile ? 'compact' : 'default'" hide-details /></v-col>
+        <v-col ref="list" cols="12" :class="{ 'under-search': stickySearch }">
           <v-empty-state v-if="hiddenByFilter" :icon="mdiMagnify" :title="$t(query.trim() ? 'dayForm.nothingFilledFound' : 'dayForm.nothingFilled')">
-            <template #actions><v-btn variant="tonal" color="primary" @click="onlyFilled = false">{{ $t('dayForm.showEverything') }}</v-btn></template>
+            <template #actions><v-btn variant="tonal" color="primary" @click="showEverything">{{ $t('dayForm.showEverything') }}</v-btn></template>
           </v-empty-state>
           <v-empty-state v-else-if="sections.length === 0" :icon="mdiMagnify" :title="$t('dayForm.nothing')" :text="$t('dayForm.askAdmin')">
-            <template v-if="query.trim()" #actions><v-btn variant="tonal" color="primary" @click="query = ''">{{ $t('dayForm.clearSearch') }}</v-btn></template>
+            <template v-if="query.trim()" #actions><v-btn variant="tonal" color="primary" @click="clearSearch">{{ $t('dayForm.clearSearch') }}</v-btn></template>
           </v-empty-state>
           <v-expansion-panels v-else ref="panels" :model-value="shownPanels" :readonly="filtered" multiple variant="accordion" @update:model-value="opened = $event as SectionKey[]">
             <v-expansion-panel v-for="section in sections" :key="section.key" :value="section.key">
@@ -243,3 +266,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     @update:model-value="answer(false)" @confirm="answer(true)"
   />
 </template>
+
+<style scoped>
+/* Закреплённый поиск вместе с отступами занимает 64px. С этим запасом браузер не оставит под ним поле, на которое перешли с клавиатуры. */
+.under-search,
+.under-search :deep(:is(input, button)) {
+  scroll-margin-top: 64px;
+}
+</style>
