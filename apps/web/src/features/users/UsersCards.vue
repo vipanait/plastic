@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { Member } from '@plastic/contracts'
 import { mdiPencilOutline } from '@mdi/js'
+import { useDisplay } from 'vuetify'
 import PersonAvatar from '../../shared/PersonAvatar.vue'
 import StatusChip from './StatusChip.vue'
 import { displayStatus } from './use-users.ts'
 
 defineProps<{ members: Member[]; selfId: string }>()
 defineEmits<{ edit: [member: Member] }>()
+const { mobile } = useDisplay()
 </script>
 
 <template>
@@ -19,7 +21,7 @@ defineEmits<{ edit: [member: Member] }>()
     >
       <template #prepend><PersonAvatar :name="member.full_name" /></template>
       <v-list-item-title class="text-title-medium text-wrap text-break">{{ member.full_name }}</v-list-item-title>
-      <v-list-item-subtitle>{{ $t(`role.${member.role}`) }}</v-list-item-subtitle>
+      <v-list-item-subtitle>{{ $t(`role.${member.role}`) }}<template v-if="!mobile"> · {{ member.email }}</template></v-list-item-subtitle>
       <template #append>
         <span v-if="member.id === selfId" class="text-body-medium text-medium-emphasis">{{ $t('users.you') }}</span>
         <template v-else>

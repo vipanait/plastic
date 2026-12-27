@@ -39,6 +39,6 @@ export const createUi = (locale: Locale) =>
       VTextField: { bgColor: 'surface' },
       VSelect: { bgColor: 'surface' },
       // Разделы на странице: белая поверхность с тонкой границей, как у карточек.
-      VExpansionPanels: { elevation: 0, rounded: 'lg', class: 'border' },
+      VExpansionPanels: { variant: 'accordion', elevation: 0, rounded: 'lg', class: 'border' },
     },
   })

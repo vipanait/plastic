@@ -73,7 +73,7 @@ const openDay = (date: string) => router.push(`/days/${date}`)
       </div>
       <v-list lines="two" prepend-gap="12" border rounded="lg" class="py-0">
         <v-list-item v-for="(item, n) in recent.slice(1)" :key="item.date" :to="`/days/${item.date}`" :border="n > 0 ? 't' : false">
-          <v-list-item-title class="text-title-medium">{{ pastDay(item.date) }}</v-list-item-title>
+          <v-list-item-title class="text-title-medium text-wrap">{{ pastDay(item.date) }}</v-list-item-title>
           <!-- Не VListItemSubtitle: он обрезает длинное имя вместе со временем. -->
           <div v-if="item.filled" class="text-body-medium text-medium-emphasis">{{ $t('days.filled', item.filled) }}</div>
           <div v-if="change(item)" class="text-body-medium text-medium-emphasis text-break">{{ change(item)!.name }}, {{ change(item)!.time }}</div>

@@ -58,7 +58,7 @@ function corrected() {
       <p v-if="changedBy" class="mb-4">{{ changedBy }}</p>
 
       <v-empty-state v-if="sections.length === 0" :icon="mdiFileChartOutline" :title="$t('report.empty')" />
-      <v-card v-if="report.processing.length > 0" variant="outlined" class="mb-4" :title="`${$t('report.processing')}, kg`"><ProcessingTable :rows="report.processing" /></v-card>
+      <v-card v-if="report.processing.length > 0" flat border rounded="lg" class="mb-4" :title="`${$t('report.processing')}, kg`"><ProcessingTable :rows="report.processing" /></v-card>
       <v-card v-for="section in sections" :key="section.key" flat border rounded="lg" class="mb-4" :title="$t(sectionTitle(section.key))">
         <v-card-text :class="{ 'pa-0': !mobile }"><DayReportRows :rows="section.rows" @correct="correct(report, $event)" /></v-card-text>
       </v-card>

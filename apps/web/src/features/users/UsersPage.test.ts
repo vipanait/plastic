@@ -1,6 +1,6 @@
 import type { Member } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { button, click, dewi, failure, found, json, openSite, press, text } from '../../../test/site.ts'
 
 const person = (n: number, full_name: string, extra: Partial<Member> = {}): Member => ({
@@ -196,6 +196,29 @@ it('фокус возвращается и после вопроса, котор
   button('Cancel', shownDialog()).focus()
   await click(button('Cancel', shownDialog()))
   expect(document.activeElement).toBe(row('Budi'))
+})
+
+it('роль выбрана из списка в таблице: после отмены фокус на том же поле', async () => {
+  // jsdom ничего не раскладывает, и без этого Vuetify считает все элементы невидимыми.
+  const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+  await open()
+  const role = row('Budi').querySelector<HTMLInputElement>('input:not([type=hidden])')!
+  role.focus()
+  await press(role, 'Enter')
+  const option = [...document.querySelectorAll<HTMLElement>('.v-select__content .v-list-item')].find((item) => item.textContent?.includes('Administrator'))!
+  option.focus()
+  await click(option)
+  expect(shownDialog().textContent).toContain('Change role?')
+  button('Cancel', shownDialog()).focus()
+  await click(button('Cancel', shownDialog()))
+  expect(document.activeElement).toBe(role)
+  rects.mockRestore()
+})
+
+it.each([[390, false], [960, true], [1144, true]])('email в строке списка (ширина %i): %s', async (width, shown) => {
+  await open({}, width)
+  expect(row('Budi').textContent!.includes('budi@example.com')).toBe(shown)
+  expect(row('Dewi').textContent!.includes('dewi@example.com')).toBe(shown)
 })
 
 it('на телефоне свою строку не открыть ни нажатием, ни клавишей', async () => {

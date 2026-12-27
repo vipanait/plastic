@@ -224,7 +224,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
           <v-empty-state v-else-if="sections.length === 0" :icon="mdiMagnify" :title="$t('dayForm.nothing')" :text="$t('dayForm.askAdmin')">
             <template v-if="query.trim()" #actions><v-btn variant="tonal" color="primary" @click="clearSearch">{{ $t('dayForm.clearSearch') }}</v-btn></template>
           </v-empty-state>
-          <v-expansion-panels v-else ref="panels" :model-value="shownPanels" :readonly="filtered" multiple variant="accordion" @update:model-value="opened = $event as SectionKey[]">
+          <v-expansion-panels v-else ref="panels" :model-value="shownPanels" :readonly="filtered" multiple @update:model-value="opened = $event as SectionKey[]">
             <v-expansion-panel v-for="section in sections" :key="section.key" :value="section.key">
               <v-expansion-panel-title>
                 <span class="text-title-medium">{{ $t(sectionTitle(section.key)) }}</span>
