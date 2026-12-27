@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatShortDay } from '../../shared/dates.ts'
 import { useAmount, useCover } from './cover.ts'
+import ProductLink from './ProductLink.vue'
 
 /** Сырьё, которое кончится раньше остального. Порядок задаёт сервер. */
 const props = defineProps<{ stock: ReportCharts['stock']; /** На какой день остаток. */ date: string }>()
@@ -28,7 +29,7 @@ const rows = computed(() => (all.value ? props.stock : props.stock.slice(0, SHOR
       <v-table v-if="rows.length > 0">
         <tbody>
           <tr v-for="row in rows" :key="row.product_id">
-            <td class="text-break px-0 py-2">{{ row.name }}<div v-if="Number(row.closing) > 0" class="text-body-small text-medium-emphasis">{{ amount(row.closing, row.unit) }}</div></td>
+            <td class="text-break px-0 py-2"><ProductLink :product="{ id: row.product_id, name: row.name, kind: 'raw' }" measure="closing" /><div v-if="Number(row.closing) > 0" class="text-body-small text-medium-emphasis">{{ amount(row.closing, row.unit) }}</div></td>
             <td class="text-end px-0 py-2 font-weight-medium">{{ cover(row) }}</td>
           </tr>
         </tbody>

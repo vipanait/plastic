@@ -4,9 +4,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatShortDay } from '../../shared/dates.ts'
 import { useDifference, useQuantity, useUnit } from '../../shared/numbers.ts'
+import ProductLink from './ProductLink.vue'
+import { useReportView } from './report-view.ts'
 
 const props = defineProps<{ report: TotalsReport }>()
 const { locale } = useI18n()
+const { periodLink } = useReportView()
 const format = useQuantity()
 const signed = useDifference()
 const unitOf = useUnit()
@@ -33,8 +36,10 @@ const initial = computed(() => props.report.counts.length - corrections.value.le
       </thead>
       <tbody>
         <tr v-for="count in corrections" :key="`${count.product_id} ${count.date}`">
-          <td class="text-no-wrap">{{ formatShortDay(count.date, locale as Locale) }}</td>
-          <td>{{ products.get(count.product_id)!.name }}</td>
+          <td class="text-no-wrap">
+            <RouterLink :to="periodLink({ from: count.date, to: count.date }, { product: count.product_id })" class="text-primary">{{ formatShortDay(count.date, locale as Locale) }}</RouterLink>
+          </td>
+          <td><ProductLink :product="products.get(count.product_id)!" measure="closing" /></td>
           <td>{{ unitOf(products.get(count.product_id)!) }}</td>
           <td class="text-end">{{ format(count.expected!) }}</td>
           <td class="text-end">{{ format(count.qty) }}</td>

@@ -20,3 +20,12 @@ it('ноль потерь — данные, а ноль производства
   expect(isEmpty(lossData(charts, 'en', t))).toBe(false)
   expect(isEmpty(flowData(charts, 'finished', 'en', t))).toBe(true)
 })
+
+it.each([
+  ['week', '2026-03-01', '2026-03-07', false], ['week', '2026-03-29', '2026-04-01', true], ['month', '2026-02-01', '2026-02-28', false],
+  ['month', '2025-12-31', '2025-12-31', true], ['month', '2026-04-01', '2026-04-02', true], ['day', '2026-03-01', '2026-03-01', false],
+] as const)('неполный отрезок отмечен: %s с %s по %s — %s', (step, from, to, partial) => {
+  const flow = { produced: '1', sold: '0' }
+  const data = flowData({ step, parts: [{ from, to, finished: flow, lem: flow, losses: [] }] }, 'lem', 'en', (key, named) => `${key} ${named?.n ?? ''}`)
+  expect([data.partial, data.labels[0]!.endsWith('*'), data.titles[0]!.endsWith('*')]).toEqual([partial, partial, partial])
+})

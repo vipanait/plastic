@@ -12,7 +12,7 @@ const openedCharts = defineModel<string[]>('openedCharts', { required: true })
 <template>
   <div class="d-flex flex-column ga-4">
     <MainNumbers :summary="report.charts.summary" />
-    <PeriodCharts v-model:opened="openedCharts" :charts="report.charts" />
+    <PeriodCharts v-model:opened="openedCharts" :charts="report.charts" :from="report.from" :to="report.to" />
     <StockShortList :stock="report.charts.stock" :date="report.to" />
   </div>
 </template>

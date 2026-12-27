@@ -1,4 +1,4 @@
-import { totalKeySchema } from '@plastic/contracts'
+import { type FlowMetric, flowMetricSchema, totalKeySchema } from '@plastic/contracts'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -21,12 +21,16 @@ export interface ReportView {
   mode: TablesMode
   /** Раскрытая таблица итогов, а в режиме по дням — часть: jenis или lem. */
   section?: TotalSection | 'jenis' | undefined
-  /** Группа на графике. */
+  /** Главное число, у которого открыта расшифровка по позициям. */
+  detail?: FlowMetric | undefined
+  /** Группа на графике и в расшифровке. */
   group: (typeof groups)[number]
   product?: string | undefined
   /** Месяц таблицы по дням, ГГГГ-ММ. */
   month?: string | undefined
   measure: (typeof measures)[number]
+  /** На телефоне график месяца можно смотреть неделями. */
+  step?: 'week' | undefined
   q: string
   top?: '10' | undefined
   codes: CodeFilter
@@ -41,7 +45,7 @@ export function viewQuery(query: Record<string, unknown>): ReportView {
   const mode = one('mode', modes) ?? 'total'
   return {
     view: one('view', views) ?? 'overview', mode, section: mode === 'days' ? one('section', daySections) : one('section', totalSections),
-    group: one('group', groups) ?? 'finished', product: like('product', uuid), month: like('month', month), measure: one('measure', measures) ?? 'in',
+    detail: mode === 'days' ? undefined : one('detail', flowMetricSchema.options), group: one('group', groups) ?? 'finished', step: one('step', ['week']), product: like('product', uuid), month: like('month', month), measure: one('measure', measures) ?? 'in',
     q: like('q', /^.{1,80}$/) ?? '', top: one('top', ['10']), codes: one('codes', codeFilters) ?? 'nonzero',
   }
 }
@@ -62,8 +66,11 @@ export function useReportView() {
     path: '/reports',
     query: { ...Object.fromEntries(periodNames.flatMap((name) => (route.query[name] ? [[name, route.query[name]]] : []))), ...viewParams({ ...view.value, ...change }) },
   })
+  /** Другой период с тем же видом: один день открывается отчётом за день. */
+  const periodLink = ({ from, to }: { from: string; to: string }, change: Partial<ReportView> = {}) =>
+    ({ path: '/reports', query: { ...(from === to ? { date: from } : { period: 'range', from, to }), ...viewParams({ ...view.value, ...change }) } })
   return {
-    view, linkTo,
+    view, linkTo, periodLink,
     open: (change: Partial<ReportView>) => router.push(linkTo(change)),
     /** Мелкие настройки вида не становятся отдельным шагом кнопки «Назад». */
     adjust: (change: Partial<ReportView>) => router.replace(linkTo(change)),

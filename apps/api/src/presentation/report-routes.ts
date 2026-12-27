@@ -1,8 +1,9 @@
 import {
-  type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type ReportDays, reportDaysQuerySchema, reportDaysSchema, type ReportProduct,
+  type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
+  type ReportDetails, reportDetailsQuerySchema, reportDetailsSchema, type ReportProduct,
   type TotalKey, type TotalsReport, totalsQuerySchema, totalsReportSchema,
 } from '@plastic/contracts'
-import type { DayReportDto, ReportDaysDto, ReportProductDto, TotalsReportDto } from '../application/production/reports.ts'
+import type { DatedProductDto, DayReportDto, ReportDaysDto, ReportDetailsDto, ReportProductDto, TotalsReportDto } from '../application/production/reports.ts'
 import { json } from './openapi.ts'
 import type { createRouter } from './route.ts'
 
@@ -10,6 +11,7 @@ export interface ReportDeps {
   getDayReport(date?: string): Promise<DayReportDto>
   getTotals(from: string, to: string): Promise<TotalsReportDto>
   getReportDays(from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto>
+  getReportDetails(from: string, to: string, metric: FlowMetric, group: FlowGroup): Promise<ReportDetailsDto>
 }
 
 const admins = ['admin'] as const
@@ -17,6 +19,8 @@ const failed = { default: json(errorSchema, 'Ошибка') }
 
 const toProduct = ({ id, kind, line, name, unit, kgPerPack, sizeCode, status }: ReportProductDto): ReportProduct =>
   ({ id, kind, line, name, unit, kg_per_pack: kgPerPack, size_code: sizeCode, status })
+
+const toDated = ({ lastDate, ...product }: DatedProductDto) => ({ ...toProduct(product), last_date: lastDate })
 
 const toDay = ({ date, today, info, rows, processing }: DayReportDto): DayReport => ({
   date, today, updated_at: info?.updatedAt.toISOString() ?? null, updated_by: info?.updatedBy ?? null, processing,
@@ -27,7 +31,7 @@ const toDay = ({ date, today, info, rows, processing }: DayReportDto): DayReport
 })
 
 const toTotals = ({ from, to, today, products, totals, charts, counts }: TotalsReportDto): TotalsReport => ({
-  from, to, today, products: products.map(toProduct), reasons: totals.reasons, processing: totals.processing, size_codes: totals.sizeCodes, all_size_codes: totals.allSizeCodes,
+  from, to, today, products: products.map(toDated), reasons: totals.reasons, processing: totals.processing, size_codes: totals.sizeCodes, all_size_codes: totals.allSizeCodes,
   tables: Object.fromEntries(Object.entries(totals.tables).map(([key, { items, kg }]) =>
     [key, { items: items.map((item) => ({ product_id: item.productId, qty: item.qty, kg: item.kg })), kg }])) as Record<TotalKey, TotalsReport['tables'][TotalKey]>,
   lem: { produced: totals.lem.produced, sold: totals.lem.sold, to_pp_pack: totals.lem.toPpPack, longsong_pp: totals.lem.longsongPp, out_other: totals.lem.outOther, closing: totals.lem.closing },
@@ -40,6 +44,8 @@ const toDays = ({ from, to, rows }: ReportDaysDto): ReportDays => ({
     ...toProduct(product), opening, days: days.map(({ date, in: income, out, closing }) => ({ date, in: income, out, closing })),
   })),
 })
+
+const toDetails = ({ items, ...report }: ReportDetailsDto): ReportDetails => ({ ...report, items: items.map(({ qty, kg, ...product }) => ({ ...toDated(product), qty, kg })) })
 
 export function reportRoutes(route: ReturnType<typeof createRouter>, deps: ReportDeps): void {
   route(
@@ -70,6 +76,17 @@ export function reportRoutes(route: ReturnType<typeof createRouter>, deps: Repor
     async (c) => {
       const { from, to, section } = c.req.valid('query')
       return c.json(toDays(await deps.getReportDays(from, to, section)), 200)
+    },
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/details', summary: 'Из каких позиций сложилось главное число', request: { query: reportDetailsQuerySchema },
+      responses: { 200: json(reportDetailsSchema, 'Позиции и их вклад в кг'), ...failed },
+    },
+    async (c) => {
+      const { from, to, metric, group } = c.req.valid('query')
+      return c.json(toDetails(await deps.getReportDetails(from, to, metric, group)), 200)
     },
   )
 }

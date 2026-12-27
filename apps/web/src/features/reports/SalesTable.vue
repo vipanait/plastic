@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import type { ReportProduct, TotalsReport } from '@plastic/contracts'
+import type { TotalsReport } from '@plastic/contracts'
 import { shareOf } from '@plastic/domain'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
 import { useQuantity } from '../../shared/numbers.ts'
 import { useAmount } from './cover.ts'
+import ProductLink from './ProductLink.vue'
 import { useReportView } from './report-view.ts'
 
-const props = defineProps<{ table: TotalsReport['tables']['sales']; products: Map<string, ReportProduct> }>()
+const props = defineProps<{ table: TotalsReport['tables']['sales']; products: Map<string, TotalsReport['products'][number]> }>()
 const { n, t } = useI18n()
 const { xs } = useDisplay()
 const format = useQuantity()
@@ -21,13 +22,14 @@ const sortBy = ref([{ key: 'kg', order: 'desc' as const }])
 const percent = (share: string | null) => (share === null ? '–' : `${n(Number(share), { maximumFractionDigits: 1 })}%`)
 /** Доля всегда от всех продаж, даже когда видна только часть. Равные остаются в порядке формы дня. */
 const all = computed(() => props.table.items.map((item) => {
-  const { name, unit } = props.products.get(item.product_id)!
-  return { id: item.product_id, name, packs: unit === 'pack' ? amount(item.qty, unit) : '', qty: unit === 'pack' ? amount(item.qty, unit) : format(item.qty), kg: item.kg, share: percent(shareOf(item.kg, props.table.kg)) }
+  const product = props.products.get(item.product_id)!
+  const { unit } = product
+  return { id: item.product_id, product, packs: unit === 'pack' ? amount(item.qty, unit) : '', qty: unit === 'pack' ? amount(item.qty, unit) : format(item.qty), kg: item.kg, share: percent(shareOf(item.kg, props.table.kg)) }
 }))
 const top = computed(() => view.value.top !== undefined && all.value.length > TOP)
 const rows = computed(() => (top.value ? [...all.value].sort((a, b) => byKg(b.kg, a.kg)).slice(0, TOP) : all.value))
 const headers = computed(() => [
-  { key: 'name', title: t('productForm.name'), sortable: false },
+  { key: 'product', title: t('productForm.name'), sortable: false },
   // На узком экране упаковки стоят под названием.
   ...(xs.value ? [] : [{ key: 'qty', title: t('report.quantity'), align: 'end' as const, sortable: false }]),
   { key: 'kg', title: t('report.kg'), align: 'end' as const, sort: byKg },
@@ -48,8 +50,8 @@ const headers = computed(() => [
       <span v-if="top" role="status">{{ $t('report.shown', { n: rows.length, total: all.length }) }}</span>
     </div>
     <v-data-table v-model:sort-by="sortBy" :headers="headers" :items="rows" item-value="id" :items-per-page="-1" :mobile="false" must-sort hide-default-footer>
-      <template #[`item.name`]="{ item }">
-        <span class="text-break">{{ item.name }}</span>
+      <template #[`item.product`]="{ item }">
+        <span class="text-break"><ProductLink :product="item.product" measure="out" /></span>
         <div v-if="xs && item.packs" class="text-body-small text-medium-emphasis">{{ item.packs }}</div>
       </template>
       <template #[`item.kg`]="{ item }">{{ format(item.kg) }}</template>

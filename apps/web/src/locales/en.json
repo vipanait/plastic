@@ -347,7 +347,11 @@
     "nonZero": "Not zero",
     "zero": "Zero",
     "openedFrom": "Table: {name}",
-    "closeFilter": "Remove the filter"
+    "closeFilter": "Remove the filter",
+    "openDetails": "Open details",
+    "lemOnly": "Without L and PP sizes: they stay inside the factory.",
+    "item": "Item: {name}",
+    "itemMissing": "This item has no data in this period"
   },
   "total": {
     "production": "Production",
@@ -398,7 +402,15 @@
     "lemNote": "Packs are counted in kg. Mesin Lem: without L and PP sizes.",
     "flow": "Production and sales",
     "showTable": "show table",
-    "showChart": "show chart"
+    "showChart": "show chart",
+    "days": "{n} day | {n} days",
+    "partial": "* Incomplete week or month.",
+    "openDay": "Open {date}",
+    "openPeriod": "Open {date}",
+    "pickHint": "Press a point on the chart to open that day or period.",
+    "step": "Chart scale",
+    "byDay": "Days",
+    "byWeek": "Weeks"
   },
   "stock": {
     "title": "Raw materials in stock",

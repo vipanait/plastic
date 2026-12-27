@@ -66,6 +66,9 @@ watch([from, to], () => {
 /** Пока даты введены неверно, прежний отчёт под ними не показываем. */
 const ready = computed(() => period.value?.kind !== 'range' || isPeriod(from.value, to.value, today.value!))
 
+const openedTables = ref<string[]>([])
+const openedCharts = ref<string[]>([])
+
 const picking = ref(false)
 function pick(date: string) {
   picking.value = false
@@ -108,7 +111,7 @@ returnFocus(exporting)
 
       <template v-if="ready">
         <DayReport v-if="period.kind === 'day'" :date="period.date" />
-        <PeriodReport v-else :from="period.from" :to="period.to" />
+        <PeriodReport v-else v-model:opened-tables="openedTables" v-model:opened-charts="openedCharts" :from="period.from" :to="period.to" />
       </template>
 
       <DayPickerDialog v-if="picking" v-model="picking" :today="today" :first-open="null" @pick="pick" />

@@ -40,6 +40,18 @@ it.each([1280, 390])('отчёт за сегодня (ширина %i)', async (
   expect(page.lastIndexOf('Raw material')).toBeLessThan(page.lastIndexOf('Semi-finished'))
 })
 
+it('день одной позиции: только она и её история, фильтр можно снять', async () => {
+  const site = await open({ path: `/reports?date=2026-03-10&product=${biji.id}`, api: { [`GET /v1/days/2026-03-10/history?product_id=${biji.id}`]: () => json({ changes: [], counts: [], imported: false }) } })
+  expect(text()).toContain('Item: BIJI')
+  expect(text()).not.toContain('ROLL')
+  await click(button('History'))
+  expect(text()).toContain('No changes yet')
+  await click(button('Done'))
+  await click(button('Remove the filter'))
+  expect(site.path()).toBe('/reports?date=2026-03-10')
+  expect(text()).toContain('ROLL')
+})
+
 it('работник на отчёт не попадает', async () => {
   const site = await openSite({ path: '/reports', api: { 'GET /v1/me': () => json(budi) } })
   expect(site.path()).toBe('/days')
