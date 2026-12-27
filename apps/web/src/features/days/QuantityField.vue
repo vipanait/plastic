@@ -60,8 +60,8 @@ function focused(event: FocusEvent) {
     />
     <!-- Нажатие не забирает фокус: клавиатура телефона не прыгает. -->
     <div v-if="steps" class="d-flex ga-2 mt-2" @mousedown.prevent>
-      <v-btn variant="tonal" min-width="0" class="flex-grow-1 px-0" :disabled="busy" :aria-label="t('dayForm.minus', { column: label })" @click="step(-STEP)">−{{ STEP }}</v-btn>
-      <v-btn variant="tonal" min-width="0" class="flex-grow-1 px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>
+      <v-btn variant="tonal" min-width="0" min-height="48" class="flex-grow-1 px-0" :disabled="busy" :aria-label="t('dayForm.minus', { column: label })" @click="step(-STEP)">−{{ STEP }}</v-btn>
+      <v-btn variant="tonal" min-width="0" min-height="48" class="flex-grow-1 px-0" :disabled="busy" :aria-label="t('dayForm.plus', { column: label })" @click="step(STEP)">+{{ STEP }}</v-btn>
     </div>
   </div>
 </template>

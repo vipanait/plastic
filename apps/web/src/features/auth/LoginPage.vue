@@ -13,7 +13,7 @@ const { signInFailed } = useSession()
   </v-app-bar>
   <v-main>
     <v-container max-width="480">
-      <v-card>
+      <v-card flat border rounded="lg">
         <v-sheet color="soft" class="pa-8"><ConveyorImage /></v-sheet>
         <v-card-item>
           <v-card-title tag="h1">{{ $t('app.name') }}</v-card-title>

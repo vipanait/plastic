@@ -15,8 +15,11 @@ export const createUi = (locale: Locale) =>
       themes: {
         light: {
           colors: {
-            background: '#FFFFFF',
+            // Серая страница, на ней белые карточки.
+            background: '#F6F8F7',
             surface: '#FFFFFF',
+            'on-background': '#191C1B',
+            'on-surface': '#191C1B',
             primary: '#00695C',
             soft: '#DDF0EC',
             'on-soft': '#004D43',
@@ -24,9 +27,18 @@ export const createUi = (locale: Locale) =>
             success: '#1B5E20',
             warning: '#7A5200',
           },
+          // Итог на белом: основной текст #191C1B, второстепенный #424544, линии #C0C9C5.
+          variables: { 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.82, 'border-color': '#163728', 'border-opacity': 0.27 },
         },
       },
     },
     // На фабрике сайтом пользуются с телефона: кнопки не ниже 44 px.
-    defaults: { VBtn: { minHeight: 44 } },
+    defaults: {
+      VBtn: { minHeight: 44 },
+      // Поля белые и на серой странице.
+      VTextField: { bgColor: 'surface' },
+      VSelect: { bgColor: 'surface' },
+      // Разделы на странице: белая поверхность с тонкой границей, как у карточек.
+      VExpansionPanels: { elevation: 0, rounded: 'lg', class: 'border' },
+    },
   })

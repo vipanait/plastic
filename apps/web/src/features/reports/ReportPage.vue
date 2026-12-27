@@ -67,7 +67,7 @@ const exporting = ref(false)
 
 <template>
   <v-container>
-    <h1 v-if="!mobile" class="text-headline-medium mb-4">{{ $t('nav.report') }}</h1>
+    <h1 v-if="!mobile" class="text-headline-small mb-4">{{ $t('nav.report') }}</h1>
     <LoadError v-if="startError && !today" :text="startError" :busy="starting" @retry="start" />
     <LoadingState v-else-if="!today || !period" />
     <template v-else>

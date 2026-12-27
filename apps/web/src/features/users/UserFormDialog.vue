@@ -19,7 +19,7 @@ const props = defineProps<{
 const open = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ saved: [toast: string]; block: [member: Member] }>()
 
-const { mobile } = useDisplay()
+const { mobile, lgAndUp } = useDisplay()
 const form = reactive({ full_name: '', email: '', role: 'worker' as Role })
 const errors = reactive<{ full_name: string | null; email: string | null }>({ full_name: null, email: null })
 const failure = ref<string | null>(null)
@@ -101,10 +101,13 @@ async function submit() {
             </v-radio>
           </v-radio-group>
           <v-alert variant="tonal" density="compact" :text="$t(member ? 'userForm.emailLocked' : 'userForm.noInvite')" />
-          <v-btn
-            v-if="member && mobile" block variant="outlined" class="mt-2" :color="member.status === 'blocked' ? 'primary' : 'error'"
-            :disabled="busy" @click="emit('block', member)"
-          >{{ $t(member.status === 'blocked' ? 'users.unblock' : 'users.block') }}</v-btn>
+          <!-- В таблице для этого своя кнопка. Блокировка не относится к полям формы: сохраняется сразу после своего вопроса. -->
+          <template v-if="member && !lgAndUp">
+            <v-divider class="my-4" />
+            <v-btn
+              block variant="outlined" min-height="48" :color="member.status === 'blocked' ? 'primary' : 'error'" :disabled="busy" @click="emit('block', member)"
+            >{{ $t(member.status === 'blocked' ? 'users.unblock' : 'users.block') }}</v-btn>
+          </template>
         </v-form>
       </v-card-text>
       <template #actions>

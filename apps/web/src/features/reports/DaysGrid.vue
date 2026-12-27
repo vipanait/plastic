@@ -52,7 +52,7 @@ const rows = computed(() => props.report.products.filter((product) => foldName(p
         </v-btn-toggle>
       </v-col>
     </v-row>
-    <v-card variant="outlined">
+    <v-card flat border rounded="lg">
       <v-data-table-virtual :headers="headers" :items="rows" item-value="id" density="compact" fixed-header height="65vh" :mobile="false" :no-data-text="$t('report.nothing')" />
     </v-card>
   </div>

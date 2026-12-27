@@ -14,3 +14,14 @@
     margin: 0;
   }
 }
+
+/* У Vuetify рамка и подсказка поля бледнее нормы контраста: 3:1 для границ и 4,5:1 для текста.
+   Наведение, фокус и ошибка заданы точнее, поэтому остаются прежними. */
+@layer vuetify-components {
+  .v-field .v-field__outline {
+    --v-field-border-opacity: 0.55;
+  }
+  :where(.v-field) input::placeholder {
+    opacity: 0.65;
+  }
+}

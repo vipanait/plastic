@@ -16,6 +16,13 @@ const open = (options: { me?: object; width?: number; list?: object; api?: Api }
     },
   })
 const rows = () => [...document.querySelectorAll<HTMLElement>('main .v-list-item')].map((row) => row.textContent!.replace(/\s+/g, ' ').trim())
+/** Подписи и числа стоят в разных элементах, поэтому между ними пробел. */
+const today = () => {
+  const texts = document.createTreeWalker(document.querySelector('main .v-card')!, NodeFilter.SHOW_TEXT)
+  const parts: string[] = []
+  while (texts.nextNode()) parts.push(texts.currentNode.textContent!.trim())
+  return parts.filter(Boolean).join(' ')
+}
 /** У закрытого дня этого атрибута нет. */
 const calendarDay = (date: string) => document.querySelector<HTMLElement>(`[data-v-date="${date}"]`)
 
@@ -24,10 +31,35 @@ it.each([1280, 390])('сегодня отдельно, ниже шесть пр�
   expect(text()).toContain('Tuesday, March 10, 2026')
   expect(button('Fill in')).toBeTruthy()
   expect(rows()).toHaveLength(6)
-  expect(rows()[0]).toMatch(/Monday, March 9, 2026.*Mesin Lem: 3 · Jenis Barang: 0.*Budi Santoso.*Partly filled/)
-  expect(rows()[1]).toMatch(/Sunday, March 8, 2026.*Empty/)
-  expect(rows()[2]).toMatch(/Saturday, March 7, 2026.*Filled/)
-  expect(rows()[5]).toContain('Wednesday, March 4, 2026')
+  // На телефоне дата короче: рядом стоит статус.
+  const dates = width === 390 ? ['Mon, Mar 9', 'Sun, Mar 8', 'Sat, Mar 7', 'Wed, Mar 4'] : ['Monday, March 9, 2026', 'Sunday, March 8, 2026', 'Saturday, March 7, 2026', 'Wednesday, March 4, 2026']
+  expect(rows()[0]).toMatch(new RegExp(`${dates[0]}.*Mesin Lem: 3 · Jenis Barang: 0.*Budi Santoso.*Partly filled`))
+  expect(rows()[1]).toMatch(new RegExp(`${dates[1]}.*Empty`))
+  expect(rows()[2]).toMatch(new RegExp(`${dates[2]}.*Filled`))
+  expect(rows()[5]).toContain(dates[3])
+})
+
+it.each([
+  ['full', 'Filled', '3 items', '2 items', 'Continue'],
+  ['partial', 'Partly filled', '3 items', '0 items', 'Continue'],
+  ['empty', 'Empty', '0 items', '0 items', 'Fill in'],
+] as const)('блок «Сегодня»: статус %s, число позиций отдельно по частям, день можно открыть', async (status, title, lem, jenis, action) => {
+  const site = await open({ list: { days: [listed(TODAY, status)] }, api: { [`GET /v1/days/${TODAY}`]: () => json(day([])) } })
+  expect(today()).toMatch(new RegExp(`Today.*${title}.*Tuesday, March 10, 2026.*Mesin Lem ${lem}.*Jenis Barang ${jenis}`))
+  await click(button(action))
+  expect(site.path()).toBe(`/days/${TODAY}`)
+})
+
+it('за сегодня записей нет: в обеих частях ноль, об изменении ничего', async () => {
+  await open()
+  expect(today()).toMatch(/Empty.*Mesin Lem 0 items.*Jenis Barang 0 items/)
+  expect(today()).not.toContain('Last changed')
+})
+
+it.each([['Budi Santoso', true], [null, false]] as const)('кто менял сегодняшний день: %s', async (name, shown) => {
+  await open({ list: { days: [listed(TODAY, 'partial', name)] } })
+  expect(today()!.includes('Last changed by Budi Santoso, Mar 10')).toBe(shown)
+  expect(today()!.includes('Last changed')).toBe(shown)
 })
 
 it('за сегодня уже есть записи: кнопка «Продолжить»', async () => {
@@ -89,6 +121,19 @@ it('не загрузилось: причина и повтор', async () => {
   site.handlers[LIST] = () => json({ today: TODAY, first_open: null, days })
   await click(button('Try again'))
   expect(rows()).toHaveLength(6)
+})
+
+it('обновление не удалось: причина видна, прежний список остаётся', async () => {
+  const site = await open()
+  site.handlers[LIST] = () => failure('INTERNAL_ERROR', 500)
+  document.dispatchEvent(new Event('visibilitychange'))
+  await flushPromises()
+  expect(text()).toContain('Server error. Try again.')
+  expect(rows()).toHaveLength(6)
+  expect(button('Fill in')).toBeTruthy()
+  site.handlers[LIST] = () => json({ today: TODAY, first_open: null, days })
+  await click(button('Try again'))
+  expect(text()).not.toContain('Server error. Try again.')
 })
 
 it('вернулись к открытой вкладке на следующий день: «Сегодня» обновляется', async () => {

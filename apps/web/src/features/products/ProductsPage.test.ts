@@ -1,7 +1,7 @@
 import type { Product } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
 import { expect, it } from 'vitest'
-import { button, click, dewi, failure, json, openSite, text } from '../../../test/site.ts'
+import { button, click, dewi, failure, found, json, openSite, press, text } from '../../../test/site.ts'
 
 let nextId = 1
 const product = (name: string, extra: Partial<Product> = {}): Product => ({
@@ -31,6 +31,7 @@ const sent = (site: Site) => site.calls.filter((call) => call.method !== 'GET')
 const rows = () => [...document.querySelectorAll<HTMLElement>('main tbody tr, main .v-list-item')]
 const row = (name: string) => rows().find((item) => item.textContent?.includes(name))!
 const names = () => rows().map((item) => ['10X20', 'BIJI PPY', 'FLEXIBLE BUNGKUS 3.0', 'WARNA MEDIUM 3.1'].find((name) => item.textContent?.includes(name)))
+const buttons = () => [...document.querySelectorAll('main button')].map((item) => item.textContent!.trim())
 const dialog = () => [...document.querySelectorAll<HTMLElement>('.v-dialog')].filter((item) => getComputedStyle(item).display !== 'none').at(-1)!
 const input = (label: string) =>
   [...dialog().querySelectorAll('input')].find((item) => dialog().querySelector(`label[for="${item.id}"]`)?.textContent?.trim() === label)
@@ -93,9 +94,72 @@ it('длинный список разбит на страницы, поиск �
   site.page.findComponent({ name: 'VPagination' }).vm.$emit('update:modelValue', 3)
   await flushPromises()
   expect(rows()).toHaveLength(20)
+  // Число — все найденные, а не только эта страница.
+  expect(found()).toBe('120 items')
   await site.page.find('main input[type="text"]').setValue('X500')
   expect(rows()).toHaveLength(50)
   expect(rows()[0]!.textContent).toContain('1X500')
+})
+
+it.each([1280, 390])('число найденных учитывает поиск, раздел и скрытые (ширина %i)', async (width) => {
+  const site = await open({ width })
+  expect(found()).toBe('3 items')
+  await site.page.find('main input[type="checkbox"]').setValue(true)
+  expect(found()).toBe('4 items')
+  await choose(site, 'Filter by section', 'finished')
+  expect(found()).toBe('2 items')
+  await site.page.find('main input[type="text"]').setValue('medium')
+  expect(found()).toBe('1 item')
+})
+
+it('сброс с дальней страницы показывает первую', async () => {
+  const many = Array.from({ length: 120 }, (_, n) => size(`${n + 1}X500`, `${n + 1}3`))
+  const site = await open({ products: many })
+  site.page.findComponent({ name: 'VPagination' }).vm.$emit('update:modelValue', 3)
+  await flushPromises()
+  await site.page.find('main input[type="text"]').setValue('нет такого')
+  await click(button('Reset'))
+  expect(rows()).toHaveLength(50)
+  expect(rows()[0]!.textContent).toContain('1X500')
+  expect(found()).toBe('120 items')
+})
+
+it('нашлись только скрытые: их можно показать, запрос остаётся', async () => {
+  const site = await open()
+  await site.page.find('main input[type="text"]').setValue('medium')
+  expect(text()).toContain('Nothing found')
+  await click(button('Show hidden'))
+  expect(names()).toEqual(['WARNA MEDIUM 3.1'])
+  expect(site.page.find<HTMLInputElement>('main input[type="text"]').element.value).toBe('medium')
+})
+
+it('все позиции скрыты и поиска нет: предложен показ скрытых, а не сброс', async () => {
+  await open({ products: [old] })
+  expect(buttons()).not.toContain('Reset')
+  await click(button('Show hidden'))
+  expect(names()).toEqual(['WARNA MEDIUM 3.1'])
+})
+
+it.each(['Enter', ' '])('на телефоне вся строка — одна кнопка, клавиша «%s» открывает одну форму', async (key) => {
+  await open({ width: 390 })
+  expect(row('BIJI').getAttribute('role')).toBe('button')
+  expect(row('BIJI').tabIndex).toBe(0)
+  expect(row('BIJI').querySelectorAll('button, a, input, [role=button]')).toHaveLength(0)
+  await press(row('BIJI'), key)
+  await press(row('BIJI'), key)
+  expect(document.querySelectorAll('.v-dialog.v-overlay--active')).toHaveLength(1)
+  expect(input('Name')!.value).toBe('BIJI PPY')
+})
+
+it.each([1280, 390])('после закрытия формы фокус возвращается туда, откуда её открыли (ширина %i)', async (width) => {
+  await open({ width })
+  const from = width === 390 ? row('BIJI') : button('Edit', row('BIJI'))
+  from.focus()
+  await click(from)
+  // jsdom не переводит фокус в окно сам, в отличие от браузера.
+  input('Name')!.focus()
+  await click(button('Cancel', dialog()))
+  expect(document.activeElement).toBe(from)
 })
 
 it('новый размер: код виден до отправки, уходят только раздел и название', async () => {
@@ -289,6 +353,16 @@ it('чужое изменение и пропала сеть: форма не о
   expect(dialog().textContent).toContain('Cannot reach the server.')
 })
 
+it('чужое изменение и пропала сеть: прежний список остаётся под причиной', async () => {
+  const site = await open({ api: { [patch(biji)]: () => failure('VERSION_CONFLICT', 409) } })
+  await click(button('Edit', row('BIJI')))
+  await fill('Name', 'BIJI 2')
+  site.handlers[LIST] = () => Promise.reject(new TypeError('Failed to fetch'))
+  await click(button('Save', dialog()))
+  expect(document.querySelector('main')!.textContent).toContain('Cannot reach the server.')
+  expect(names()).toEqual(['10X20', 'BIJI PPY', 'FLEXIBLE BUNGKUS 3.0'])
+})
+
 it('два быстрых нажатия отправляют один запрос', async () => {
   const site = await open({ api: { [POST]: () => json(product('BS 2', { kind: 'waste' }), 201) } })
   await click(button('Add'))
@@ -311,9 +385,12 @@ it('позиции больше нет: форма закрыта и не пре
   expect(text()).toContain('Item not found')
 })
 
-it('продукции ещё нет: сказано, откуда она появится, без сброса фильтров', async () => {
-  await open({ products: [] })
+it.each([1280, 390])('продукции ещё нет: сказано, откуда она появится, можно добавить, фильтров нет (ширина %i)', async (width) => {
+  await open({ products: [], width })
   expect(text()).toContain('No items yet')
   expect(text()).toContain('Excel')
-  expect([...document.querySelectorAll('main button')].some((item) => item.textContent?.includes('Reset'))).toBe(false)
+  expect(buttons()).not.toContain('Reset')
+  expect(document.querySelector('main input')).toBeNull()
+  await click(button('Add item'))
+  expect(dialog().textContent).toContain('New item')
 })
