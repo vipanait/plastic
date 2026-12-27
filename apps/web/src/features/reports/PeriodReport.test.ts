@@ -131,15 +131,18 @@ it.each(['2026-13-01', '2027-01-01', 'x'])('неверная дата %s в ад
 
 const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, charts: { ...charts, summary: { ...charts.summary, loss: { kg: '77', percent: null } } } })) })
 
-it('переключение периода: день, 7 дней, месяц и любые даты', async () => {
+it.each([1280, 390])('переключение периода: день, 7 дней, месяц и любые даты (ширина %i)', async (width) => {
   const site = await open({
+    width,
     path: '/reports?date=2026-03-08',
     api: {
       'GET /v1/reports/day?date=2026-03-08': () => json(dayReport([], { date: '2026-03-08' })),
       ...empty('2026-03-02', '2026-03-08'), ...empty('2026-02-23', '2026-03-01'), ...empty('2026-02-20', '2026-03-01'),
     },
   })
+  expect(button('Download Excel').disabled).toBe(false)
   await click(button('7 days'))
+  expect(button('Download Excel').disabled).toBe(false)
   expect(site.path()).toBe('/reports?period=week&date=2026-03-08')
   expect(main()).toMatch(/Mar 2\s–\s8, 2026/)
   expect(main()).toContain('77')
@@ -156,9 +159,15 @@ it('переключение периода: день, 7 дней, месяц и
   expect(main()).not.toContain('77')
   expect(button('Download Excel').disabled).toBe(true)
   await type(to!, '2026-03-01')
+  expect(button('Download Excel').disabled).toBe(false)
   await click(button('Month'))
   expect(site.path()).toBe('/reports?period=month&date=2026-03-01')
-  expect(main()).toContain('BUNGKUS')
+  expect(main()).toContain('Gudang')
+  expect(button('Download Excel').disabled).toBe(false)
+  site.router.back()
+  await flushPromises()
+  expect(site.path()).toBe('/reports?period=range&from=2026-02-20&to=2026-03-01')
+  expect(main()).toContain('77')
 })
 
 it('длинный период по дням открывается по месяцам, начиная с последнего', async () => {
@@ -232,6 +241,15 @@ it('скачивается файл за выбранный период', async
   expect(book.worksheets).toHaveLength(6)
   expect(document.querySelector('#export-form')).toBeNull()
   clicked.mockRestore()
+})
+
+it.each([1280, 390])('после отмены выгрузки фокус возвращается на её кнопку (ширина %i)', async (width) => {
+  await open({ width })
+  button('Download Excel').focus()
+  await click(button('Download Excel'))
+  dateField(0).focus()
+  await click(button('Cancel'))
+  expect(document.activeElement).toBe(button('Download Excel'))
 })
 
 it('нет сети при выгрузке: диалог остаётся с причиной', async () => {

@@ -8,6 +8,7 @@ import { useDisplay } from 'vuetify'
 import { formatDay, formatPeriod, formatShortDay } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
+import { returnFocus } from '../../shared/return-focus.ts'
 import { useLoad } from '../../shared/use-load.ts'
 import { whenShown } from '../../shared/when-shown.ts'
 import { useSession } from '../auth/session.ts'
@@ -63,6 +64,7 @@ function pick(date: string) {
   void open(period.value!.kind, date)
 }
 const exporting = ref(false)
+returnFocus(exporting)
 </script>
 
 <template>
@@ -74,21 +76,22 @@ const exporting = ref(false)
     <LoadError v-if="startError && !today" :text="startError" :busy="starting" @retry="start" />
     <LoadingState v-else-if="!today || !period" />
     <template v-else>
-      <div class="d-flex flex-wrap align-center ga-4 mb-4">
+      <div class="d-flex flex-wrap align-start ga-4 mb-4">
         <v-btn-toggle
           :model-value="period.kind" mandatory variant="outlined" color="primary" divided :class="{ 'w-100': xs }" :aria-label="$t('report.kind')" @update:model-value="choose"
         >
           <v-btn v-for="kind in periodKinds" :key="kind" :value="kind" class="flex-grow-1">{{ $t(`report.${kind}`) }}</v-btn>
         </v-btn-toggle>
-        <PeriodFields v-if="period.kind === 'range'" v-model:from="from" v-model:to="to" :today="today" class="flex-grow-1" style="max-width: 560px" />
+        <PeriodFields v-if="period.kind === 'range'" v-model:from="from" v-model:to="to" :today="today" class="w-100" style="max-width: 560px" />
         <div v-else class="d-flex align-center" :class="{ 'w-100': xs }">
           <v-btn :icon="mdiChevronLeft" variant="text" :aria-label="$t('report.previous')" @click="go(-1)" />
           <v-select
             v-if="period.kind === 'month'" :model-value="monthOf(period.date)" :items="months" :label="$t('report.month')" variant="outlined" density="comfortable"
-            hide-details :max-width="xs ? undefined : 280" class="flex-grow-1" style="min-width: 0" @update:model-value="open('month', monthPeriod($event, today).to)"
+            hide-details :width="xs ? undefined : 280" class="flex-grow-1" style="min-width: 0" @update:model-value="open('month', monthPeriod($event, today).to)"
           />
-          <v-btn v-else variant="text" size="large" class="px-2" :class="{ 'flex-grow-1': xs }" :prepend-icon="mdiCalendar" @click="picking = true">
-            {{ period.kind === 'day' ? (mobile ? formatShortDay : formatDay)(period.date, locale as Locale) : formatPeriod(period.from, period.to, locale as Locale) }}
+          <!-- Неделя на стыке годов не помещается в строку узкого телефона, поэтому подпись переносится. -->
+          <v-btn v-else variant="text" size="large" height="auto" min-height="48" class="px-2 flex-shrink-1" :class="{ 'flex-grow-1': xs }" :prepend-icon="mdiCalendar" @click="picking = true">
+            <span class="text-wrap">{{ period.kind === 'day' ? (mobile ? formatShortDay : formatDay)(period.date, locale as Locale) : formatPeriod(period.from, period.to, locale as Locale) }}</span>
           </v-btn>
           <v-btn :icon="mdiChevronRight" variant="text" :disabled="period.to >= today" :aria-label="$t('report.next')" @click="go(1)" />
         </div>
