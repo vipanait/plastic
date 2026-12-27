@@ -44,6 +44,7 @@ async function download() {
         <v-form id="export-form" class="d-flex flex-column ga-4" @submit.prevent="download">
           <v-alert v-if="failure" type="error" variant="tonal">{{ $t(failure) }}</v-alert>
           <p>{{ $t('export.text') }}</p>
+          <p>{{ $t('export.whole') }}</p>
           <PeriodFields v-model:from="from" v-model:to="to" :today="today" :disabled="busy" />
           <v-progress-linear v-if="busy" :model-value="progress" color="primary" :aria-label="$t('common.loading')" />
         </v-form>

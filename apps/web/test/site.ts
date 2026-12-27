@@ -31,6 +31,7 @@ export async function openSite(options: {
   /** Ответы API по ключу «GET /v1/me». */
   api?: Record<string, Handler>
 }) {
+  window.history.replaceState(null, '')
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: options.width ?? 1280 })
   const calls: Call[] = []
   let token = options.token === undefined ? 'old' : options.token
@@ -66,7 +67,8 @@ export async function openSite(options: {
       body: init.body ? JSON.parse(String(init.body)) : undefined,
     }
     calls.push(call)
-    const handler = handlers[`${call.method} ${call.path}`]
+    const quiet = call.path.startsWith('/v1/reports/review?') ? () => json({ from: '', to: '', low: 0, days: [], changes: 0 }) : undefined
+    const handler = handlers[`${call.method} ${call.path}`] ?? quiet
     if (!handler) throw new Error(`Нет ответа для ${call.method} ${call.path}`)
     return handler(call)
   })

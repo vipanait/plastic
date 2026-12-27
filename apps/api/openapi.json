@@ -4249,6 +4249,27 @@
                               "active",
                               "hidden"
                             ]
+                          },
+                          "last_in": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "last_out": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "last_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
                           }
                         },
                         "required": [
@@ -4259,7 +4280,10 @@
                           "unit",
                           "kg_per_pack",
                           "size_code",
-                          "status"
+                          "status",
+                          "last_in",
+                          "last_out",
+                          "last_date"
                         ]
                       }
                     },
@@ -4624,6 +4648,24 @@
                         ]
                       }
                     },
+                    "all_size_codes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "closing": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "closing"
+                        ]
+                      }
+                    },
                     "charts": {
                       "type": "object",
                       "properties": {
@@ -4637,6 +4679,88 @@
                         },
                         "parts": {
                           "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "to": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "finished": {
+                                "type": "object",
+                                "properties": {
+                                  "produced": {
+                                    "type": "string"
+                                  },
+                                  "sold": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "produced",
+                                  "sold"
+                                ]
+                              },
+                              "lem": {
+                                "type": "object",
+                                "properties": {
+                                  "produced": {
+                                    "type": "string"
+                                  },
+                                  "sold": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "produced",
+                                  "sold"
+                                ]
+                              },
+                              "losses": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "line": {
+                                      "type": "string",
+                                      "enum": [
+                                        "flexible",
+                                        "warna",
+                                        "pop_ice"
+                                      ]
+                                    },
+                                    "percent": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "line",
+                                    "percent"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "to",
+                              "finished",
+                              "lem",
+                              "losses"
+                            ]
+                          }
+                        },
+                        "weekly": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
                           "items": {
                             "type": "object",
                             "properties": {
@@ -4792,6 +4916,13 @@
                               "name": {
                                 "type": "string"
                               },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "kg",
+                                  "pack"
+                                ]
+                              },
                               "closing": {
                                 "type": "string"
                               },
@@ -4802,6 +4933,7 @@
                             "required": [
                               "product_id",
                               "name",
+                              "unit",
                               "closing",
                               "days"
                             ]
@@ -4811,6 +4943,7 @@
                       "required": [
                         "step",
                         "parts",
+                        "weekly",
                         "summary",
                         "stock"
                       ]
@@ -4871,6 +5004,7 @@
                     "processing",
                     "lem",
                     "size_codes",
+                    "all_size_codes",
                     "charts",
                     "counts"
                   ]
@@ -5151,6 +5285,1708 @@
                     "from",
                     "to",
                     "products"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "PRODUCT_HIDDEN",
+                            "COUNT_NOT_FOUND",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/details": {
+      "get": {
+        "summary": "Из каких позиций сложилось главное число",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "produced",
+                "sold",
+                "closing"
+              ]
+            },
+            "required": true,
+            "name": "metric",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "finished",
+                "lem"
+              ]
+            },
+            "required": true,
+            "name": "group",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Позиции и их вклад в кг",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "metric": {
+                      "type": "string",
+                      "enum": [
+                        "produced",
+                        "sold",
+                        "closing"
+                      ]
+                    },
+                    "group": {
+                      "type": "string",
+                      "enum": [
+                        "finished",
+                        "lem"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "lem",
+                              "raw",
+                              "semi",
+                              "finished",
+                              "waste"
+                            ]
+                          },
+                          "line": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flexible",
+                              "warna",
+                              "pop_ice",
+                              null
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "kg",
+                              "pack"
+                            ]
+                          },
+                          "kg_per_pack": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "last_in": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "last_out": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "last_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "qty": {
+                            "type": "string"
+                          },
+                          "kg": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "line",
+                          "name",
+                          "unit",
+                          "kg_per_pack",
+                          "size_code",
+                          "status",
+                          "last_in",
+                          "last_out",
+                          "last_date",
+                          "qty",
+                          "kg"
+                        ]
+                      }
+                    },
+                    "kg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "metric",
+                    "group",
+                    "items",
+                    "kg"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "PRODUCT_HIDDEN",
+                            "COUNT_NOT_FOUND",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/comparison": {
+      "get": {
+        "summary": "Главные числа против прошлого периода или прошлого года",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "previous",
+                "year"
+              ]
+            },
+            "required": true,
+            "name": "compare",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "month",
+                "days"
+              ]
+            },
+            "required": true,
+            "name": "period",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Изменения или причина, почему сравнить нельзя",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "base": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "to": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ]
+                    },
+                    "reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "too_early",
+                        "overlap",
+                        null
+                      ]
+                    },
+                    "changes": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "finished": {
+                          "type": "object",
+                          "properties": {
+                            "produced": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "type": "string"
+                                },
+                                "difference": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "base",
+                                "difference",
+                                "percent"
+                              ]
+                            },
+                            "sold": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "type": "string"
+                                },
+                                "difference": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "base",
+                                "difference",
+                                "percent"
+                              ]
+                            },
+                            "closing": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "type": "string"
+                                },
+                                "difference": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "base",
+                                "difference",
+                                "percent"
+                              ]
+                            },
+                            "since": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            }
+                          },
+                          "required": [
+                            "produced",
+                            "sold",
+                            "closing",
+                            "since"
+                          ]
+                        },
+                        "lem": {
+                          "type": "object",
+                          "properties": {
+                            "produced": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "type": "string"
+                                },
+                                "difference": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "base",
+                                "difference",
+                                "percent"
+                              ]
+                            },
+                            "sold": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "type": "string"
+                                },
+                                "difference": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "base",
+                                "difference",
+                                "percent"
+                              ]
+                            },
+                            "closing": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "base": {
+                                  "type": "string"
+                                },
+                                "difference": {
+                                  "type": "string"
+                                },
+                                "percent": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "base",
+                                "difference",
+                                "percent"
+                              ]
+                            },
+                            "since": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date"
+                            }
+                          },
+                          "required": [
+                            "produced",
+                            "sold",
+                            "closing",
+                            "since"
+                          ]
+                        },
+                        "loss": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "base": {
+                              "type": "string"
+                            },
+                            "difference": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "base",
+                            "difference"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "finished",
+                        "lem",
+                        "loss"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "base",
+                    "reason",
+                    "changes"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "PRODUCT_HIDDEN",
+                            "COUNT_NOT_FOUND",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/review": {
+      "get": {
+        "summary": "На что посмотреть за период: запас сырья, дни без записей, необычные операции",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Независимые счётчики",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "low": {
+                      "type": "integer"
+                    },
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "empty",
+                              "lem_only",
+                              "jenis_only"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "date",
+                          "status"
+                        ]
+                      }
+                    },
+                    "changes": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "low",
+                    "days",
+                    "changes"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "PRODUCT_HIDDEN",
+                            "COUNT_NOT_FOUND",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/changes": {
+      "get": {
+        "summary": "Необычные операции за рабочие даты периода",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UNUSUALLY_LARGE",
+                "UNUSUAL_COLUMN",
+                "NOT_ENOUGH_STOCK",
+                "PP_PACK_EDITED"
+              ]
+            },
+            "required": false,
+            "name": "reason",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "product_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}-\\d{1,6}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница операций",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "by": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "worker",
+                                  "admin"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "role"
+                            ]
+                          },
+                          "product": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "unit": {
+                                "type": "string",
+                                "enum": [
+                                  "kg",
+                                  "pack"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "lem",
+                                  "raw",
+                                  "semi",
+                                  "finished",
+                                  "waste"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "unit",
+                              "kind"
+                            ]
+                          },
+                          "reasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "code": {
+                                  "type": "string",
+                                  "enum": [
+                                    "UNUSUALLY_LARGE",
+                                    "UNUSUAL_COLUMN",
+                                    "NOT_ENOUGH_STOCK",
+                                    "PP_PACK_EDITED"
+                                  ]
+                                },
+                                "column": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "in",
+                                    "out",
+                                    null
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "column"
+                              ]
+                            }
+                          },
+                          "before": {
+                            "type": "object",
+                            "properties": {
+                              "in": {
+                                "type": "string"
+                              },
+                              "returned": {
+                                "type": "string"
+                              },
+                              "out": {
+                                "type": "string"
+                              },
+                              "out_other": {
+                                "type": "string"
+                              },
+                              "out_reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "longsong",
+                                  "remelt",
+                                  "defect",
+                                  "other",
+                                  null
+                                ]
+                              },
+                              "in_is_auto": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "in",
+                              "returned",
+                              "out",
+                              "out_other",
+                              "out_reason",
+                              "in_is_auto"
+                            ]
+                          },
+                          "after": {
+                            "type": "object",
+                            "properties": {
+                              "in": {
+                                "type": "string"
+                              },
+                              "returned": {
+                                "type": "string"
+                              },
+                              "out": {
+                                "type": "string"
+                              },
+                              "out_other": {
+                                "type": "string"
+                              },
+                              "out_reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "longsong",
+                                  "remelt",
+                                  "defect",
+                                  "other",
+                                  null
+                                ]
+                              },
+                              "in_is_auto": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "in",
+                              "returned",
+                              "out",
+                              "out_other",
+                              "out_reason",
+                              "in_is_auto"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "at",
+                          "by",
+                          "product",
+                          "reasons",
+                          "before",
+                          "after"
+                        ]
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "next_cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "products",
+                    "next_cursor"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "PRODUCT_HIDDEN",
+                            "COUNT_NOT_FOUND",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/stock": {
+      "get": {
+        "summary": "Остатки по справочнику на конец дня",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "low",
+                "zero",
+                "idle"
+              ]
+            },
+            "required": false,
+            "name": "show",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lem",
+                "lem_sale",
+                "raw",
+                "semi",
+                "finished",
+                "pop_ice",
+                "waste"
+              ]
+            },
+            "required": false,
+            "name": "part",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "form",
+                "name",
+                "cover",
+                "balance",
+                "last_move"
+              ]
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница позиций",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "lem",
+                              "raw",
+                              "semi",
+                              "finished",
+                              "waste"
+                            ]
+                          },
+                          "line": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flexible",
+                              "warna",
+                              "pop_ice",
+                              null
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "kg",
+                              "pack"
+                            ]
+                          },
+                          "kg_per_pack": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "closing": {
+                            "type": "string"
+                          },
+                          "kg": {
+                            "type": "string"
+                          },
+                          "per_day": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cover_days": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "history_from": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "last_move": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "last_count": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "line",
+                          "name",
+                          "unit",
+                          "kg_per_pack",
+                          "size_code",
+                          "status",
+                          "closing",
+                          "kg",
+                          "per_day",
+                          "cover_days",
+                          "history_from",
+                          "last_move",
+                          "last_count"
+                        ]
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "kg": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pages": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "items",
+                    "total",
+                    "kg",
+                    "page",
+                    "pages"
                   ]
                 }
               }

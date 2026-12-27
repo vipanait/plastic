@@ -1,27 +1,32 @@
-import type { Locale, ReportCharts, TotalsReport } from '@plastic/contracts'
-import { productLines } from '@plastic/domain'
+import type { Locale, ReportCharts } from '@plastic/contracts'
+import { addDays, productLines } from '@plastic/domain'
+import type { RouteLocationRaw } from 'vue-router'
+import { formatPeriod } from '../../shared/dates.ts'
+import { datesBetween } from './periods.ts'
 
 export interface ChartSeries { label: string; color: string; values: (number | null)[] }
 export interface ChartData {
+  /** Подписи оси. Неполный отрезок отмечен звёздочкой. */
   labels: string[]
-  /** Подписи на графике, если они подробнее, чем в таблице. */
-  captions?: string[]
+  /** Точные даты для подсказки и таблицы. */
+  titles: string[]
+  /** Есть неполные недели или месяцы. */
+  partial: boolean
   series: ChartSeries[]
 }
 
 export interface ChartView {
   data: ChartData
   kind: 'line' | 'bar'
-  /** Столбцы лежат, названия слева. */
-  horizontal?: boolean
   unit: string
   /** Заголовок первой колонки в таблице. */
   axis: string
-  /** Что именно посчитано. */
-  hint?: string
-  /** Конец оси. Значения больше видны в подписи, подсказке и таблице. */
-  max?: number | undefined
+  /** Куда ведёт каждый отрезок. */
+  links: { text: string; to: RouteLocationRaw }[]
 }
+/** Ряды по дням, неделям или месяцам. */
+export type ChartRows = Pick<ReportCharts, 'step' | 'parts'>
+type Translate = (key: string, named?: Record<string, unknown>, plural?: number) => string
 
 // Цвета различимы при дальтонизме и на белом фоне. Цвет закреплён за линией, а не за её местом.
 export const chartColors = { first: '#00897B', second: '#D9730D', third: '#5B5BD6' } as const
@@ -33,55 +38,43 @@ export function partLabel({ from, to }: { from: string; to: string }, step: Repo
   return step === 'month' ? format.format(new Date(from)) : format.formatRange(new Date(from), new Date(to))
 }
 
-const labels = (charts: ReportCharts, locale: Locale) => charts.parts.map((part) => partLabel(part, charts.step, locale))
+const isFirst = (date: string) => date.endsWith('-01')
+/** Неделя короче семи дней или не весь календарный месяц. */
+export const isPartial = ({ from, to }: { from: string; to: string }, step: ReportCharts['step']): boolean =>
+  (step === 'week' ? addDays(from, 6) > to : step === 'month' && !(isFirst(from) && isFirst(addDays(to, 1))))
+
+function axis({ step, parts }: ChartRows, locale: Locale, t: Translate): Omit<ChartData, 'series'> {
+  const partial = parts.map((part) => isPartial(part, step))
+  return {
+    labels: parts.map((part, index) => `${partLabel(part, step, locale)}${partial[index] ? '*' : ''}`),
+    titles: parts.map(({ from, to }, index) => {
+      const days = datesBetween(from, to).length
+      return step === 'day' ? formatPeriod(from, to, locale) : `${formatPeriod(from, to, locale)} (${t('charts.days', { n: days }, days)})${partial[index] ? '*' : ''}`
+    }),
+    partial: partial.includes(true),
+  }
+}
+const empty: ChartData = { labels: [], titles: [], partial: false, series: [] }
 
 /** Потери по линиям, %. Линий без переработки за весь период нет, дни без неё — разрыв. */
-export function lossData(charts: ReportCharts, locale: Locale, t: (key: string) => string): ChartData {
-  const percent = (part: ReportCharts['parts'][number], line: string) => part.losses.find((row) => row.line === line)?.percent ?? null
+export function lossData(rows: ChartRows, locale: Locale, t: Translate): ChartData {
+  const percent = (part: ChartRows['parts'][number], line: string) => part.losses.find((row) => row.line === line)?.percent ?? null
   return {
-    labels: labels(charts, locale),
+    ...axis(rows, locale, t),
     series: productLines
-      .map((line) => ({ label: t(`line.${line}`), color: lineColors[line], values: charts.parts.map((part) => { const value = percent(part, line); return value === null ? null : Number(value) }) }))
+      .map((line) => ({ label: t(`line.${line}`), color: lineColors[line], values: rows.parts.map((part) => { const value = percent(part, line); return value === null ? null : Number(value) }) }))
       .filter(({ values }) => values.some((value) => value !== null)),
   }
 }
 
 /** Дни без движения приходят нулями, поэтому одни нули значат, что данных нет. */
-export function flowData(charts: ReportCharts, group: 'finished' | 'lem', locale: Locale, t: (key: string) => string): ChartData {
+export function flowData(rows: ChartRows, group: 'finished' | 'lem', locale: Locale, t: Translate): ChartData {
   const series = [
-    { label: t('total.production'), color: chartColors.first, values: charts.parts.map((part) => Number(part[group].produced)) },
-    { label: t('total.sales'), color: chartColors.second, values: charts.parts.map((part) => Number(part[group].sold)) },
+    { label: t('total.production'), color: chartColors.first, values: rows.parts.map((part) => Number(part[group].produced)) },
+    { label: t('total.sales'), color: chartColors.second, values: rows.parts.map((part) => Number(part[group].sold)) },
   ]
-  return series.every(({ values }) => values.every((value) => value === 0)) ? { labels: [], series: [] } : { labels: labels(charts, locale), series }
+  return series.every(({ values }) => values.every((value) => value === 0)) ? empty : { ...axis(rows, locale, t), series }
 }
 
-const one = (rows: { label: string; value: string | number }[], label: string): ChartData =>
-  ({ labels: rows.map((row) => row.label), series: [{ label, color: chartColors.first, values: rows.map((row) => Number(row.value)) }] })
-
-/** Число дней стоит у названия: столбец длиннее оси обрывается. */
-export const stockData = (charts: ReportCharts, label: string, caption: (name: string, days: number) => string): ChartData =>
-  ({ ...one(charts.stock.map(({ name, days }) => ({ label: name, value: days })), label), captions: charts.stock.map(({ name, days }) => caption(name, days)) })
-
-const TOP = 10
-export function topSalesData({ tables, products }: TotalsReport, label: string): ChartData {
-  const names = new Map(products.map((product) => [product.id, product.name]))
-  const rows = [...tables.sales.items].sort((a, b) => Number(b.kg) - Number(a.kg)).slice(0, TOP)
-  return one(rows.map((row) => ({ label: names.get(row.product_id)!, value: row.kg })), label)
-}
-
-export const sizeCodeData = ({ size_codes }: TotalsReport, label: string): ChartData => one(size_codes.map(({ code, closing }) => ({ label: code, value: closing })), label)
-
-const LINE = 18
-/** Длинное название в несколько строк: на телефоне Chart.js обрезал бы его начало. */
-export function wrapLabel(label: string): string[] {
-  const lines: string[] = []
-  for (const word of label.split(' ')) {
-    const last = lines.at(-1)
-    if (last !== undefined && last.length + word.length < LINE) lines[lines.length - 1] = `${last} ${word}`
-    else lines.push(word)
-  }
-  return lines
-}
-
-/** Пустой график не рисуем: вместо него слова «нет данных». Ноль — это ответ: сырья не хватит и на день. */
+/** Пустой график не рисуем: вместо него слова «нет данных». Ноль потерь — это ответ. */
 export const isEmpty = ({ series }: ChartData): boolean => series.every(({ values }) => values.every((value) => value === null))

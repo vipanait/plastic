@@ -10,6 +10,7 @@ import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { returnFocus } from '../../shared/return-focus.ts'
 import { useLoad } from '../../shared/use-load.ts'
+import { useKept } from '../../shared/use-kept.ts'
 import { whenShown } from '../../shared/when-shown.ts'
 import { useSession } from '../auth/session.ts'
 import DayPickerDialog from '../days/DayPickerDialog.vue'
@@ -17,7 +18,8 @@ import DayReport from './DayReport.vue'
 import ExportDialog from './ExportDialog.vue'
 import PeriodFields from './PeriodFields.vue'
 import PeriodReport from './PeriodReport.vue'
-import { isPeriod, monthOf, monthPeriod, neighbour, periodKinds, periodOf, shiftMonth, type PeriodKind, type PeriodQuery } from './periods.ts'
+import { inPeriod, isPeriod, monthOf, monthPeriod, neighbour, periodKinds, periodOf, shiftMonth, type PeriodKind, type PeriodQuery, periodQuery } from './periods.ts'
+import { forPeriod, useReportView, viewParams } from './report-view.ts'
 
 const props = defineProps<{ query: PeriodQuery }>()
 const { d, locale } = useI18n()
@@ -31,8 +33,15 @@ onMounted(start)
 whenShown(start)
 const period = computed(() => (today.value ? periodOf(props.query, today.value) : null))
 
-const open = (kind: PeriodKind, date: string) => router.push({ path: '/reports', query: kind === 'day' ? { date } : { period: kind, date } })
-const openRange = (from: string, to: string) => ({ path: '/reports', query: { period: 'range', from, to } })
+const { view } = useReportView()
+/** Вкладка и её настройки остаются при смене периода. Месяц таблицы — только если он есть в новом периоде. */
+function linkTo(query: Record<string, string>) {
+  const next = periodOf(periodQuery(query), today.value!)
+  const { month, ...rest } = view.value
+  return { path: '/reports', query: { ...query, ...viewParams(forPeriod({ ...rest, month: month && inPeriod(month, next) ? month : undefined }, next.kind === 'day')) } }
+}
+const open = (kind: PeriodKind, date: string) => router.push(linkTo(kind === 'day' ? { date } : { period: kind, date }))
+const openRange = (from: string, to: string) => linkTo({ period: 'range', from, to })
 function choose(kind: PeriodKind) {
   const { date, from, to } = period.value!
   void (kind === 'range' ? router.push(openRange(from, to)) : open(kind, date))
@@ -57,6 +66,12 @@ watch([from, to], () => {
 })
 /** Пока даты введены неверно, прежний отчёт под ними не показываем. */
 const ready = computed(() => period.value?.kind !== 'range' || isPeriod(from.value, to.value, today.value!))
+
+const openedTables = useKept<string[]>('tables', [])
+const openedCharts = useKept<string[]>('charts', [])
+const shownTable = useKept<string | null>('shownTable', null)
+// Без ссылки на таблицу следующая такая ссылка снова прокрутит к ней.
+watch(() => view.value.section, (section) => { if (!section) shownTable.value = null })
 
 const picking = ref(false)
 function pick(date: string) {
@@ -100,7 +115,7 @@ returnFocus(exporting)
 
       <template v-if="ready">
         <DayReport v-if="period.kind === 'day'" :date="period.date" />
-        <PeriodReport v-else :from="period.from" :to="period.to" />
+        <PeriodReport v-else v-model:opened-tables="openedTables" v-model:shown-table="shownTable" v-model:opened-charts="openedCharts" :from="period.from" :to="period.to" :month="period.kind === 'month'" />
       </template>
 
       <DayPickerDialog v-if="picking" v-model="picking" :today="today" :first-open="null" @pick="pick" />

@@ -8,6 +8,9 @@ export { balanceAt, type Movement, type StockCount } from './production/balance.
 export {
   checkAmounts, type DayAmounts, type DayStatus, dayStatus, emptyAmounts, type OutReason, outReasons, sameAmounts, sumOfSizesL,
 } from './production/day-entry.ts'
+export {
+  type Change, type ComparedKind, comparedKinds, comparePeriods, type Comparison, comparisonPeriod, comparisons, type FirstDates, type GroupChanges, historyOf, type NoComparison, noComparisons, type PeriodChanges,
+} from './production/comparison.ts'
 export { closingBalance, firstShortage, keepsBalance, type StockLine } from './production/day-stock.ts'
 export { type Column, findWarnings, type Usual, type Warning } from './production/day-warnings.ts'
 export { type ProductField, ProductionError, type ProductionErrorCode } from './production/errors.ts'
@@ -17,8 +20,14 @@ export {
 } from './production/product.ts'
 export { parseQuantity, toQuantity } from './production/quantity.ts'
 export {
-  checkPeriod, countDifference, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, type StockDay, stockDays, sumEntries, type TotalKey, totalKeys, type TotalTable,
+  checkPeriod, countDifference, type ItemPeriod, type PeriodTotals, periodTotals, type Processing, shareOf, type StockDay, stockDays, sumEntries, type TotalKey, totalKeys, type TotalTable,
 } from './production/report.ts'
-export { type ChartPart, type ChartStep, COVER_DAYS, daysOfStock, type Flow, type PeriodCharts, periodCharts } from './production/report-charts.ts'
+export {
+  type ChartPart, type ChartStep, COVER_DAYS, type Flow, type FlowGroup, type FlowMetric, fullDays, type PeriodCharts, periodCharts, periodDetails, stockCover,
+} from './production/report-charts.ts'
+export { type DayGap, daysToReview, type GapStatus, isLow, LOW_DAYS } from './production/review.ts'
+export {
+  defaultSort, foldName, IDLE_DAYS, type StockFilter, stockItem, type StockItem, stockList, type StockPart, stockParts, type StockShow, stockShows, type StockSort, stockSorts, stockWeight,
+} from './production/stock-list.ts'
 export { compareSizes, parseSize, type Size, sizeCode, type SizeMark, sizeMarks } from './production/size.ts'
 export { addDays, checkDayOpen, factoryToday, firstOpenDay, isWorkDate, WORKER_DAYS } from './production/work-date.ts'

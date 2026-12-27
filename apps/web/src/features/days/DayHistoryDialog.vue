@@ -8,12 +8,14 @@ import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
 import { useQuantity } from '../../shared/numbers.ts'
 import { useSession } from '../auth/session.ts'
+import { useChangeLines } from './change-lines.ts'
 
 const props = defineProps<{ date: string; productId?: string | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { api } = useSession()
 const { t, locale } = useI18n()
 const format = useQuantity()
+const changed = useChangeLines()
 const history = ref<DayHistory | null>(null)
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -35,20 +37,9 @@ onMounted(load)
 const events = computed(() => {
   if (!history.value) return []
   const { changes, counts } = history.value
-  return [...changes.map((change) => ({ ...change, blocks: change.items.map((item) => ({ name: item.name, lines: lines(item) })) })),
+  return [...changes.map((change) => ({ ...change, blocks: change.items.map((item) => ({ name: item.name, lines: [...changed(item), ...item.confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))] })) })),
     ...counts.map((count) => ({ ...count, blocks: [{ name: count.name, lines: countLines(count) }] }))].sort((a, b) => b.at.localeCompare(a.at))
 })
-
-type Item = DayHistory['changes'][number]['items'][number]
-const fields = [['in', 'dayForm.in'], ['returned', 'dayForm.returned'], ['out', 'dayForm.out'], ['out_other', 'dayForm.outOther']] as const
-/** Только то, что изменилось. */
-function lines({ before, after, confirmed }: Item): string[] {
-  const numbers = fields.filter(([field]) => before[field] !== after[field]).map(([field, label]) => `${t(label)}: ${format(before[field])} → ${format(after[field])}`)
-  const reason = after.out_reason && after.out_reason !== before.out_reason ? [`${t('dayForm.reason')}: ${t(`outReason.${after.out_reason}`)}`] : []
-  const auto = after.in_is_auto && (before.in !== after.in || !before.in_is_auto) ? [`${t('dayForm.in')}: ${t('history.auto')}`] : []
-  const manual = before.in_is_auto && !after.in_is_auto ? [`${t('dayForm.in')}: ${t('history.manual')}`] : []
-  return [...numbers, ...reason, ...auto, ...manual, ...confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))]
-}
 
 function countLines({ cancelled, before, after, previous_note, note }: DayHistory['counts'][number]): string[] {
   if (cancelled) return [t('history.countCancelled', { qty: format(after) })]

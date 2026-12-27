@@ -2,6 +2,7 @@ import {
   type Day, type DayHistory, dayHistoryQuerySchema, dayHistorySchema, type DayList, dayListSchema, dayParamsSchema, dayPeriodSchema, type DayProduct, daySchema, errorSchema, type Role, saveDaySchema,
 } from '@plastic/contracts'
 import type { DayHistoryDto } from '../application/production/day-history.ts'
+import type { AuditedAmounts } from '../application/production/day-ports.ts'
 import type { DayDto } from '../application/production/get-day.ts'
 import type { DayListDto } from '../application/production/list-days.ts'
 import type { SaveDayInput } from '../application/production/save-day.ts'
@@ -43,7 +44,8 @@ const toDay = ({ date, today, info, products }: DayDto): Day => ({
   date, today, updated_at: info?.updatedAt.toISOString() ?? null, updated_by: info?.updatedBy ?? null, products: products.map(toProduct),
 })
 
-const toAmounts = ({ in: income, returned, out, out_other, out_reason, in_is_auto }: DayHistoryDto['changes'][number]['items'][number]['after']) =>
+/** Количества из журнала, без лишних полей. */
+export const toAmounts = ({ in: income, returned, out, out_other, out_reason, in_is_auto }: AuditedAmounts) =>
   ({ in: income, returned, out, out_other, out_reason, in_is_auto })
 const toHistory = ({ changes, counts, imported }: DayHistoryDto): DayHistory => ({
   imported,

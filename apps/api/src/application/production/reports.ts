@@ -1,12 +1,16 @@
 import {
-  addDays, checkPeriod, compareProducts, COVER_DAYS, daysOfStock, type ItemPeriod, type PeriodCharts, periodCharts, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
-  sumEntries,
+  addDays, checkPeriod, compareProducts, COVER_DAYS, type FlowGroup, type FlowMetric, fullDays, type ItemPeriod, type PeriodCharts, periodCharts, periodDetails, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
+  stockCover, sumEntries,
 } from '@plastic/domain'
+import { byProduct } from './by-product.ts'
 import type { WorkDayInfo } from './day-ports.ts'
 import type { ProductionUnitOfWork, ProductRepository } from './ports.ts'
 import type { ReportCount, ReportEntry, ReportRepository } from './report-ports.ts'
 
 export type ReportProductDto = Pick<ProductState, 'id' | 'kind' | 'line' | 'name' | 'unit' | 'kgPerPack' | 'status'> & { sizeCode: string | null }
+
+/** Последний день периода с приходом, с расходом, с любым движением или пересчётом. */
+export type DatedProductDto = ReportProductDto & { lastIn: string | null; lastOut: string | null; lastDate: string | null }
 
 export interface DayReportDto {
   date: string
@@ -19,15 +23,16 @@ export interface TotalsReportDto {
   from: string
   to: string
   today: string
-  products: ReportProductDto[]
+  products: DatedProductDto[]
   totals: PeriodTotals
-  charts: PeriodCharts & { stock: { productId: string; name: string; closing: string; days: number }[] }
+  charts: PeriodCharts & { stock: { productId: string; name: string; unit: ProductState['unit']; closing: string; days: number }[] }
   counts: { productId: string; date: string; expected: string | null; qty: string; difference: string | null; note: string | null }[]
 }
+export interface ReportDetailsDto { from: string; to: string; metric: FlowMetric; group: FlowGroup; items: (DatedProductDto & { qty: string; kg: string })[]; kg: string }
 export interface ReportDaysDto { from: string; to: string; rows: { product: ReportProductDto; opening: string; days: StockDay[] }[] }
 
 /** Позиция за период. */
-interface PeriodRow { product: ProductState; opening: string; closing: string; days: StockDay[]; entries: ReportEntry[]; counts: ReportCount[] }
+export interface PeriodRow { product: ProductState; opening: string; closing: string; days: StockDay[]; entries: ReportEntry[]; counts: ReportCount[] }
 
 export const getDayReport =
   (uow: ProductionUnitOfWork, today: () => string) =>
@@ -58,10 +63,23 @@ export const getTotals =
         return { productId, date, qty, note, ...(isInitial ? { expected: null, difference: null } : { expected, difference }) }
       }))
       return {
-        from, to, today: now, charts: { ...periodCharts(rows, from, to), stock: await readStock(reports, rows, to) }, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map((row) => toProduct(row.product)),
+        from, to, today: now, charts: { ...periodCharts(rows, from, to), stock: await readStock(reports, rows, to) }, totals: periodTotals(rows.map(toItem)), products: rows.filter((row) => row.days.length > 0).map(toDated),
         // Сортировка устойчивая: внутри дня остаётся порядок формы.
         counts: counts.sort((a, b) => a.date.localeCompare(b.date)),
       }
+    })
+  }
+
+/** Расшифровка главного числа: те же строки и формулы, что в getTotals. */
+export const getReportDetails =
+  (uow: ProductionUnitOfWork, today: () => string) =>
+  async (from: string, to: string, metric: FlowMetric, group: FlowGroup): Promise<ReportDetailsDto> => {
+    checkPeriod(from, to, today())
+    return uow.read(async ({ products, reports }) => {
+      const rows = await readPeriod(products, reports, from, to)
+      const found = new Map(rows.map((row) => [row.product.id, row]))
+      const { items, kg } = periodDetails(rows.map(toItem), metric, group)
+      return { from, to, metric, group, kg, items: items.map(({ productId, ...item }) => ({ ...toDated(found.get(productId)!), ...item })) }
     })
   }
 
@@ -79,8 +97,12 @@ export const getReportDays =
 const toProduct = ({ id, kind, line, name, unit, kgPerPack, status, size }: ProductState): ReportProductDto =>
   ({ id, kind, line, name, unit, kgPerPack, status, sizeCode: size && sizeCode(size) })
 
+const toDated = ({ product, days }: PeriodRow): DatedProductDto => ({
+  ...toProduct(product), lastIn: days.findLast((day) => day.in !== '0')?.date ?? null, lastOut: days.findLast((day) => day.out !== '0')?.date ?? null, lastDate: days.at(-1)?.date ?? null,
+})
+
 /** Все позиции за период в порядке формы дня. Из этого чтения строятся все отчёты, поэтому их числа совпадают. */
-async function readPeriod(products: ProductRepository, reports: ReportRepository, from: string, to: string): Promise<PeriodRow[]> {
+export async function readPeriod(products: ProductRepository, reports: ReportRepository, from: string, to: string): Promise<PeriodRow[]> {
   const catalogue = (await products.list()).map(({ product }) => product.state).sort(compareProducts)
   const openings = await reports.openings(from)
   const entries = byProduct(await reports.entries(from, to))
@@ -97,16 +119,11 @@ async function readStock(reports: ReportRepository, rows: PeriodRow[], to: strin
   const recent = byProduct(await reports.entries(addDays(to, 1 - COVER_DAYS), to))
   return rows.filter(({ product }) => product.kind === 'raw' && product.status === 'active')
     .flatMap(({ product, closing }) => {
-      const days = daysOfStock(closing, recent.get(product.id) ?? [])
-      return days === null ? [] : [{ productId: product.id, name: product.name, closing, days }]
+      const cover = stockCover(closing, recent.get(product.id) ?? [])
+      return cover === null ? [] : [{ cover, row: { productId: product.id, name: product.name, unit: product.unit, closing, days: fullDays(cover) } }]
     })
-    .sort((a, b) => a.days - b.days)
+    // По точному запасу: «закончилось» важнее, чем «меньше дня».
+    .sort((a, b) => a.cover.comparedTo(b.cover)).map(({ row }) => row)
 }
 
-const toItem = ({ product, entries, closing }: PeriodRow): ItemPeriod => ({ product, closing, ...sumEntries(entries) })
-
-function byProduct<T extends { productId: string }>(items: T[]): Map<string, T[]> {
-  const groups = new Map<string, T[]>()
-  for (const item of items) groups.set(item.productId, [...(groups.get(item.productId) ?? []), item])
-  return groups
-}
+export const toItem = ({ product, entries, closing }: PeriodRow): ItemPeriod => ({ product, closing, ...sumEntries(entries) })

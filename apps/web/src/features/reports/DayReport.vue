@@ -14,6 +14,7 @@ import { useSession } from '../auth/session.ts'
 import DayHistoryDialog from '../days/DayHistoryDialog.vue'
 import DayReportRows from './DayReportRows.vue'
 import ProcessingTable from './ProcessingTable.vue'
+import { useReportView, viewParams } from './report-view.ts'
 import StockCountDialog from './StockCountDialog.vue'
 
 const props = defineProps<{ date: string }>()
@@ -26,8 +27,11 @@ watch(() => props.date, reload)
 // Пока отчёт открыт, работники вносят данные.
 whenShown(load)
 
+const { view, adjust } = useReportView()
+/** Если пришли от одной позиции, видна только она. */
+const rows = computed(() => (report.value?.products ?? []).filter((product) => !view.value.product || product.id === view.value.product))
 const sections = computed(() => sectionKeys
-  .map((key) => ({ key, rows: (report.value?.products ?? []).filter((product) => sectionOf(product) === key) }))
+  .map((key) => ({ key, rows: rows.value.filter((product) => sectionOf(product) === key) }))
   .filter((section) => section.rows.length > 0))
 const changedBy = computed(() => {
   const { updated_at, updated_by } = report.value ?? {}
@@ -51,20 +55,23 @@ function corrected() {
     <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
     <template v-if="report">
       <div class="d-flex flex-wrap ga-2 mb-4">
-        <v-btn variant="outlined" :prepend-icon="mdiCalendarEdit" :to="`/days/${report.date}?from=report`">{{ $t('report.openForm') }}</v-btn>
+        <v-btn variant="outlined" :prepend-icon="mdiCalendarEdit" :to="{ path: `/days/${report.date}`, query: { from: 'report', ...viewParams(view) } }">{{ $t('report.openForm') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiScaleBalance" @click="correct(report)">{{ $t('count.open') }}</v-btn>
         <v-btn variant="outlined" :prepend-icon="mdiHistory" @click="showHistory = true">{{ $t('history.open') }}</v-btn>
       </div>
       <p v-if="changedBy" class="mb-4">{{ changedBy }}</p>
 
-      <v-empty-state v-if="sections.length === 0" :icon="mdiFileChartOutline" :title="$t('report.empty')" />
-      <v-card v-if="report.processing.length > 0" flat border rounded="lg" class="mb-4" :title="`${$t('report.processing')}, kg`"><ProcessingTable :rows="report.processing" /></v-card>
+      <v-chip v-if="view.product" closable color="primary" variant="tonal" class="mb-4" :close-label="$t('report.closeFilter')" @click:close="adjust({ product: undefined })">
+        {{ rows[0] ? $t('report.item', { name: rows[0].name }) : $t('report.itemMissing') }}
+      </v-chip>
+      <v-empty-state v-if="sections.length === 0" :icon="mdiFileChartOutline" :title="$t(view.product ? 'report.itemMissing' : 'report.empty')" />
+      <v-card v-if="report.processing.length > 0 && !view.product" flat border rounded="lg" class="mb-4" :title="`${$t('report.processing')}, kg`"><ProcessingTable :rows="report.processing" /></v-card>
       <v-card v-for="section in sections" :key="section.key" flat border rounded="lg" class="mb-4" :title="$t(sectionTitle(section.key))">
         <v-card-text :class="{ 'pa-0': !mobile }"><DayReportRows :rows="section.rows" @correct="correct(report, $event)" /></v-card-text>
       </v-card>
     </template>
 
-    <DayHistoryDialog v-if="showHistory" v-model="showHistory" :date="date" />
+    <DayHistoryDialog v-if="showHistory" v-model="showHistory" :date="date" :product-id="view.product" />
     <StockCountDialog v-if="correcting" :date="correcting.date" :today="correcting.today" :product-id="correcting.productId" @close="corrected" />
   </div>
 </template>
