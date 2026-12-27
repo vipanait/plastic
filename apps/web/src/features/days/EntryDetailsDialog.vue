@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCountedIn } from '../../shared/numbers.ts'
 import QuantityField from './QuantityField.vue'
 import type { Draft, Row } from './use-day.ts'
 
@@ -8,6 +9,8 @@ const props = defineProps<{ row: Row; busy: boolean }>()
 const open = defineModel<boolean>({ required: true })
 defineEmits<{ edit: [change: Partial<Draft>]; history: [] }>()
 const { t } = useI18n()
+const countedIn = useCountedIn()
+const unitId = useId()
 // Брак вносят приходом BS (PRD-12), поэтому для новых записей такой причины расхода нет. У старой записи его можно вернуть.
 const hadDefect = computed(() => [props.row.draft.outReason, props.row.product.entry?.out_reason].includes('defect'))
 const reasons = computed(() => (['longsong', 'remelt', 'other', ...(hadDefect.value ? ['defect' as const] : [])] as const)
@@ -16,14 +19,16 @@ const reasons = computed(() => (['longsong', 'remelt', 'other', ...(hadDefect.va
 
 <template>
   <v-dialog v-model="open" max-width="440">
-    <v-card :title="row.product.name">
+    <v-card>
+      <template #title><span class="text-wrap text-break">{{ row.product.name }}</span></template>
+      <template #subtitle><span :id="unitId">{{ countedIn(row.product) }}</span></template>
       <v-card-text class="d-flex flex-column ga-4">
         <QuantityField
-          :model-value="row.draft.returned" :title="$t('dayForm.returned')" :label="$t('dayForm.returned')" :hint="$t('dayForm.returnedHint')"
+          :model-value="row.draft.returned" :describedby="unitId" :title="$t('dayForm.returned')" :label="$t('dayForm.returned')" :hint="$t('dayForm.returnedHint')"
           :wrong="row.wrong.returned" :busy="busy" @update:model-value="$emit('edit', { returned: $event })"
         />
         <QuantityField
-          :model-value="row.draft.outOther" :title="$t('dayForm.outOther')" :label="$t('dayForm.outOther')" :hint="$t('dayForm.outOtherHint')"
+          :model-value="row.draft.outOther" :describedby="unitId" :title="$t('dayForm.outOther')" :label="$t('dayForm.outOther')" :hint="$t('dayForm.outOtherHint')"
           :wrong="row.wrong.outOther" :busy="busy" @update:model-value="$emit('edit', { outOther: $event })"
         />
         <v-select

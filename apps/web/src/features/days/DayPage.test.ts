@@ -1,6 +1,6 @@
 import type { Day, DayProduct } from '@plastic/contracts'
 import { flushPromises } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { day, entry, item, size, TODAY, type } from '../../../test/days.ts'
 import { budi, button, click, dewi, json, openSite, text } from '../../../test/site.ts'
 
@@ -15,10 +15,20 @@ const open = (products: DayProduct[], options: { me?: object; width?: number; ap
   })
 const field = (label: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
 const row = (name: string) => [...document.querySelectorAll<HTMLElement>('main tbody tr, main .v-list-item')].find((found) => found.textContent!.includes(name))!
+/** Остаток: на компьютере — своя колонка, на телефоне — после слова Saldo или Balance. */
+const closing = (name: string) => row(name).querySelector('td:nth-child(5)')?.textContent!.trim() ?? /(?:Saldo|Balance)\s+([\d—]\S*)/.exec(row(name).textContent!)?.[1]
 const dialog = () => [...document.querySelectorAll<HTMLElement>('.v-dialog')].filter((found) => getComputedStyle(found).display !== 'none').at(-1)
 const blur = async (input: HTMLInputElement) => { input.dispatchEvent(new Event('blur')); await flushPromises() }
+/** Что читалка экрана скажет о поле после его названия. */
+const described = (input: HTMLInputElement) => (input.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => {
+  const found = document.querySelectorAll(`[id="${id}"]`)
+  if (found.length !== 1) throw new Error(`Элементов с id ${id}: ${found.length}`)
+  return found[0]!.textContent!.trim()
+}).join(' | ')
 type Site = Awaited<ReturnType<typeof open>>
 const sent = (site: Site) => site.calls.filter((call) => call.method === 'PATCH').map((call) => call.body as any)
+
+afterEach(() => { vi.restoreAllMocks() })
 
 it.each([1280, 390])('вносим приход и расход, остаток меняется, день сохраняется (ширина %i)', async (width) => {
   const biji = item('BIJI', { opening: '10' })
@@ -72,6 +82,35 @@ it('на телефоне у размеров кнопки −25 и +25 под �
   expect(field('10X20: In').value).toBe('55')
   for (let i = 0; i < 3; i++) await click(button('10X20: In −25'))
   expect(field('10X20: In').value).toBe('')
+})
+
+it.each([0, 500])('на телефоне поле остаётся под пальцем, когда кнопки ±25 уходят из строки выше (страница прокручена на %i)', async (scrolled) => {
+  await open([size('10X20', { entry: entry({ in: '30' }) }), size('12X25', { entry: entry({ in: '30' }) })], { width: 390 })
+  // jsdom не считает размеры: над вторым полем только кнопки первой строки и свободное место списка.
+  let scroll = scrolled
+  vi.spyOn(window, 'scrollBy').mockImplementation(((_: number, y: number) => { scroll = Math.max(0, scroll + y) }) as typeof window.scrollBy)
+  const second = field('12X25: In')
+  const top = () => 1000 - scroll + (document.querySelector('[aria-label="10X20: In +25"]') ? 52 : 0)
+    + [...document.querySelectorAll<HTMLElement>('main .v-list > div')].reduce((sum, found) => sum + (Number.parseFloat(found.style.height) || 0), 0)
+  second.getBoundingClientRect = () => ({ top: top() }) as DOMRect
+  const touch = async (input: HTMLInputElement) => {
+    input.dispatchEvent(new Event('focus'))
+    await new Promise(requestAnimationFrame)
+    await flushPromises()
+  }
+  await touch(field('10X20: In'))
+  const before = top()
+  await touch(second)
+  expect(button('12X25: In +25')).toBeTruthy()
+  expect(top()).toBe(before)
+  // Список стал другим: место над ним больше не нужно.
+  await type(field('Search'), '12X25')
+  expect(top()).toBe(1000 - scroll)
+})
+
+it.each([[1000, 'карточки'], [1280, 'таблица']])('на ширине %i — %s: в узкой таблице не видно чисел в полях', async (width, view) => {
+  await open([item('BIJI')], { width })
+  expect(document.querySelector('main tbody') ? 'таблица' : 'карточки').toBe(view)
 })
 
 it('возврат и другой расход — в «Подробнее»', async () => {
@@ -332,4 +371,100 @@ it('в истории видно, что автоматический прихо
   ] }] }) } })
   await click(button('History'))
   expect(dialog()!.textContent).toContain('In: entered by hand')
+})
+
+const LONG = 'Produk contoh dengan nama yang sangat panjang ukuran 25X35 warna campuran'
+it.each([
+  { width: 390, locale: 'id', kg: '5', unit: 'Kemasan · 5 kg/kemasan', words: ['Masuk', 'Keluar', 'Simpan'] },
+  { width: 1280, locale: 'id', kg: '12.5', unit: 'Kemasan · 12,5 kg/kemasan', words: ['Masuk', 'Keluar', 'Simpan'] },
+  { width: 390, locale: 'en', kg: '12.5', unit: 'Packs · 12.5 kg/pack', words: ['In', 'Out', 'Save'] },
+  { width: 1280, locale: 'en', kg: null, unit: 'Packs', words: ['In', 'Out', 'Save'] },
+])('единица видна в строке и связана с полем, упаковки не умножаются на вес ($width, $locale, $kg)', async ({ width, locale, kg, unit, words }) => {
+  const packs = item(LONG, { unit: 'pack', kg_per_pack: kg, opening: '3' })
+  const kilos = item('BIJI', { opening: '3' })
+  const site = await open([packs, kilos], { width, me: { ...budi, locale }, api: { [PATCH]: () => json(day([packs, kilos])) } })
+  const [into, out, save] = words as [string, string, string]
+  for (const [name, text] of [[LONG, unit], ['BIJI', locale === 'id' ? 'Kilogram' : 'Kilograms']] as const) {
+    expect(row(name).textContent).toContain(text)
+    await type(field(`${name}: ${into}`), '10')
+    await type(field(`${name}: ${out}`), '4')
+    expect(described(field(`${name}: ${into}`))).toBe(text)
+    expect(described(field(`${name}: ${out}`))).toBe(text)
+    expect(closing(name)).toBe('9')
+  }
+  await click(button(save))
+  expect(sent(site)[0].entries).toEqual([packs, kilos].map(({ id }) => expect.objectContaining({ product_id: id, in: '10', out: '4' })))
+})
+
+it.each([1280, 390])('ошибка и предупреждение читаются вместе с единицей, в том числе после повторного раскрытия раздела (ширина %i)', async (width) => {
+  await open([item('BIJI', { unit: 'pack', kg_per_pack: '5' })], { width })
+  await type(field('BIJI: In'), 'abc')
+  await type(field('BIJI: Out'), '9000')
+  const check = () => {
+    expect(described(field('BIJI: In'))).toMatch(/^Packs · 5 kg\/pack \| Enter a number/)
+    expect(described(field('BIJI: Out'))).toBe('Packs · 5 kg/pack')
+  }
+  check()
+  await type(field('BIJI: In'), '9000')
+  expect(described(field('BIJI: In'))).toMatch(/^Packs · 5 kg\/pack \| Unusually large number/)
+  await type(field('BIJI: In'), 'abc')
+  const title = document.querySelector<HTMLElement>('.v-expansion-panel-title')!
+  await click(title)
+  await click(title)
+  check()
+})
+
+it.each([1280, 390])('поле названо позицией и направлением: подпись «In» их не заменяет (ширина %i)', async (width) => {
+  await open([item('BIJI')], { width })
+  // aria-labelledby сильнее aria-label, а Vuetify ставит его сам.
+  for (const label of ['BIJI: In', 'BIJI: Out']) expect(field(label).getAttribute('aria-labelledby')).toBeNull()
+})
+
+it('в «Подробнее» видны полное название и единица, у полей прочитаны единица и подсказка', async () => {
+  await open([item(LONG, { unit: 'pack', kg_per_pack: '5' })])
+  await click(button(`${LONG}: Details`))
+  expect(dialog()!.textContent).toMatch(new RegExp(`${LONG}.*Packs · 5 kg/pack`, 's'))
+  expect(described(field('Returned by buyers'))).toBe('Packs · 5 kg/pack | Part of In')
+})
+
+it.each([1280, 390])('изменённые строки отмечены; скрытая поиском тоже сохраняется, при ошибке сети отметки остаются (ширина %i)', async (width) => {
+  const [a, b, c] = [item('BIJI', { entry: entry({ in: '5' }) }), item('ROLL'), item('SISA', { entry: entry({ in: '7' }) })]
+  const site = await open([a, b, c], { width, api: { [PATCH]: () => { throw new TypeError('offline') } } })
+  const marked = () => ['BIJI', 'ROLL', 'SISA'].filter((name) => row(name)?.textContent!.includes('Changed'))
+  // Заполнено — ещё не значит изменено.
+  expect(marked()).toEqual([])
+  await type(field('BIJI: In'), '6')
+  await type(field('ROLL: Out'), '0')
+  expect(marked()).toEqual(['BIJI'])
+  await type(field('ROLL: In'), '8')
+  expect(marked()).toEqual(['BIJI', 'ROLL'])
+  await type(field('BIJI: In'), '5')
+  expect(marked()).toEqual(['ROLL'])
+  await type(field('BIJI: In'), '6')
+
+  await type(field('Search'), 'ROLL')
+  expect(row('BIJI')).toBeUndefined()
+  expect(text()).toContain('Items changed: 2')
+  await click(button('Save'))
+  expect(text()).toContain('Cannot reach the server')
+  await type(field('Search'), '')
+  expect(marked()).toEqual(['BIJI', 'ROLL'])
+
+  await type(field('Search'), 'ROLL')
+  site.handlers[PATCH] = () => json(day([{ ...a, entry: entry({ in: '6', version: 2 }) }, { ...b, entry: entry({ in: '8' }) }, c]))
+  await click(button('Save'))
+  expect(sent(site)).toHaveLength(2)
+  expect(sent(site)[1].entries).toEqual([expect.objectContaining({ product_id: a.id, in: '6' }), expect.objectContaining({ product_id: b.id, in: '8' })])
+  await type(field('Search'), '')
+  expect(marked()).toEqual([])
+})
+
+it('автоматический приход PP PACK не отмечен как изменённый', async () => {
+  await open([size('10X20 L', { entry: entry({ in: '10' }) }), item('PP PACK', { is_pp_pack: true, entry: entry({ in: '10', in_is_auto: true }) })])
+  await type(field('10X20 L: In'), '12')
+  expect(field('PP PACK: In').value).toBe('12')
+  expect(row('10X20 L').textContent).toContain('Changed')
+  expect(row('PP PACK').textContent).not.toContain('Changed')
+  await type(field('PP PACK: Out'), '1')
+  expect(row('PP PACK').textContent).toContain('Changed')
 })
