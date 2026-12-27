@@ -11,7 +11,7 @@ const biji = product('BIJI')
 const pack = product('BUNGKUS', { kind: 'finished', line: 'flexible', unit: 'pack', kg_per_pack: '2.5' })
 const MARCH = 'from=2026-03-01&to=2026-03-10'
 const report = totals({
-  products: [biji, pack], reasons: [{ reason: 'remelt', kg: '2' }], size_codes: [{ code: '103', closing: '45.5' }],
+  products: [biji, pack], reasons: [{ reason: 'remelt', kg: '2' }], size_codes: [{ code: '103', closing: '45.5' }], all_size_codes: [{ code: '93', closing: '0' }, { code: '103', closing: '45.5' }],
   processing: [{ line: 'flexible', taken: '40', produced: '30', loss: '10', percent: '25' }],
   lem: { produced: '1500.5', sold: '20', to_pp_pack: '25', longsong_pp: '6', out_other: '10', closing: '45.5' },
   tables: {
@@ -30,7 +30,7 @@ const charts: TotalsReport['charts'] = {
     { from: '2026-03-08', to: '2026-03-10', finished: flow('5', '0'), lem: flow('0', '0'), losses: [{ line: 'flexible', percent: null }] },
   ],
   summary: { finished: { ...flow('30', '10'), closing: '2000' }, lem: { ...flow('1500.5', '20'), closing: '45.5' }, loss: { kg: '10', percent: '25' } },
-  stock: [{ product_id: biji.id, name: 'BIJI', closing: '107', days: 89 }],
+  stock: [{ product_id: biji.id, name: 'BIJI', unit: 'kg', closing: '107', days: 89 }],
 }
 const jenis = {
   from: '2026-03-01', to: TODAY,
@@ -51,22 +51,37 @@ const cells = (name: string) => [...document.querySelectorAll('.v-data-table tbo
 const panel = (name: string) => [...document.querySelectorAll<HTMLElement>('.v-expansion-panel-title')].find((item) => item.textContent!.trim().startsWith(name))!
 const dateField = (index: number) => document.querySelectorAll<HTMLInputElement>('.v-dialog input[type="date"]')[index]!
 
-it.each([1280, 390])('главная администратора — текущий месяц: числа, графики, свёрнутые таблицы (ширина %i)', async (width) => {
+it.each([1280, 390])('главная администратора — обзор текущего месяца: числа, два графика, сырьё (ширина %i)', async (width) => {
   const site = await open({ width, path: '/', api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }) } })
   expect(site.path()).toBe('/reports')
   for (const part of ['Produced30 kgFinished goodsMesin Lem1,501 kg', 'Sold10 kgFinished goodsMesin Lem20 kg', 'Processing losses25%PercentageLoss10 kg', 'Closing balance2,000 kgFinished goodsMesin Lem46 kg']) expect(main()).toContain(part)
   if (width === 390) {
-    expect(main()).not.toContain('BIJI89')
-    for (const name of ['Processing losses, %', 'Production and sales', 'Days of raw', 'Top 10', 'Balances by size code']) await click(panel(name))
+    expect(main()).not.toContain('DateProductionSales')
+    for (const name of ['Production and sales', 'Processing losses, %']) await click(panel(name))
   }
   // В jsdom рисовать нельзя, поэтому графики показаны таблицами с теми же числами.
-  for (const part of ['DateFlexibleMar 1 – 725Mar 8 – 10', 'DateProductionSalesMar 1 – 72510Mar 8 – 1050', 'NamedaysBIJI89', 'NameSalesBUNGKUS10', 'Size codeBalance10345.5']) {
-    expect(main().replace(/\s–\s/g, ' – ')).toContain(part)
-  }
+  const [flows, losses] = ['DateProductionSalesMar 1 – 72510Mar 8 – 1050', 'DateFlexibleMar 1 – 725Mar 8 – 10'].map((part) => main().replace(/\s–\s/g, ' – ').indexOf(part))
+  expect(flows).toBeGreaterThan(0)
+  expect(losses).toBeGreaterThan(flows!)
+  expect(document.querySelectorAll('main .v-table thead')).toHaveLength(2)
   await click(button('Mesin Lem'))
   expect(main()).toContain('71,500.520')
-  expect(main()).toContain('Other out2 kg')
-  expect(main()).not.toContain('Reason: Remelted')
+  expect(main()).toContain('BIJI107 kg89 days')
+  // Подробные таблицы — на своей вкладке.
+  for (const part of ['Purchases', 'Balance corrections', 'Balances by size code']) expect(main()).not.toContain(part)
+})
+
+const stockRow = (name: string, closing: string, days: number, unit: 'kg' | 'pack' = 'kg') => ({ product_id: product(name).id, name, unit, closing, days })
+it('сырьё: три самых срочных, минус и «меньше дня» словами, остальное по кнопке', async () => {
+  const stock = [stockRow('MINUS', '-5', -2), stockRow('ZERO', '0', 0), stockRow('CRUMBS', '3', 0), stockRow('BAGS', '7', 12, 'pack'), stockRow('PLENTY', '9000', 1500)]
+  await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts: { ...charts, stock } }) } })
+  for (const part of ['MINUSShort by 5 kg', 'ZEROOut of stock', 'CRUMBS3 kg< 1 day']) expect(main()).toContain(part)
+  expect(main()).not.toContain('BAGS')
+  expect(main()).not.toContain('-2')
+  await click(button('View all'))
+  for (const part of ['BAGS7 packs12 days', 'PLENTY9,000 kg1,500 days']) expect(main()).toContain(part)
+  await click(button('Show less'))
+  expect(main()).not.toContain('BAGS')
 })
 
 it('под главными числами сказано, как считались упаковки и Mesin Lem', async () => {
@@ -75,32 +90,113 @@ it('под главными числами сказано, как считали
 })
 
 it.each([
-  [1280, ['Download Excel', 'Day', 'Previous period', 'Totals']],
-  [390, ['Day', 'Previous period', 'Download Excel', 'Totals']],
+  [1280, ['Download Excel', 'Day', 'Previous period', 'Overview']],
+  [390, ['Day', 'Previous period', 'Download Excel', 'Overview']],
 ] as const)('выгрузка: на компьютере в строке заголовка, на телефоне после выбора даты (ширина %i)', async (width, order) => {
   await open({ width })
   const names = [...document.querySelectorAll('main button')].map((item) => (item.getAttribute('aria-label') ?? item.textContent ?? '').trim())
   expect(names.filter((name) => (order as readonly string[]).includes(name))).toEqual(order)
 })
 
+const TABLES = '/reports?period=month&view=tables'
 it('таблицы итогов раскрываются и остаются открытыми при смене месяца', async () => {
-  await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json({ ...report, from: '2026-02-01', to: '2026-02-28' }) } })
+  const site = await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json({ ...report, from: '2026-02-01', to: '2026-02-28' }) } })
+  await click(button('Tables'))
+  expect(site.path()).toBe(TABLES)
   for (const name of ['Mesin Lem, kg', 'Processing losses, kg', 'Sales', 'Other out', 'Balances by size code, kg']) await click(panel(name))
-  const parts = ['1,500.5', 'BUNGKUS4 packs10', 'Reason: Remelted2', '10 (25%)', '10345.5']
+  const parts = ['1,500.5', 'BUNGKUS4 packs10100%', 'Reason: Remelted2', '10 (25%)', '10345.5']
   for (const part of [...parts, 'Starting balances entered: 1', 'Mar 3, 2026BIJIKilograms120115-5Gudang']) expect(main()).toContain(part)
   await click(button('Previous period'))
+  expect(site.path()).toBe('/reports?period=month&date=2026-02-28&view=tables')
   for (const part of parts) expect(main()).toContain(part)
 })
 
-it('без движения вместо графиков — слова', async () => {
+it('переключение вкладок не читает отчёт заново, «Назад» возвращает вкладку', async () => {
+  const site = await open()
+  await click(button('Tables'))
+  await click(button('Overview'))
+  await click(button('Tables'))
+  expect(site.calls.filter((call) => call.path.includes('reports/totals'))).toHaveLength(1)
+  site.router.back()
+  await flushPromises()
+  expect(main()).toContain('Raw materials in stock')
+})
+
+it('ссылка на таблицу раскрывает её, фильтр можно снять', async () => {
+  const site = await open({ path: `${TABLES}&section=sales` })
+  expect(main()).toContain('BUNGKUS4 packs10100%')
+  expect(panel('Sales').getAttribute('aria-expanded')).toBe('true')
+  await click(button('Remove the filter'))
+  expect(site.path()).toBe(TABLES)
+  expect(panel('Sales').getAttribute('aria-expanded')).toBe('false')
+})
+
+it('неизвестная вкладка в адресе открывает обзор за тот же период', async () => {
+  await open({ path: '/reports?period=week&date=2026-03-08&view=nope', api: empty('2026-03-02', '2026-03-08') })
+  expect(main()).toContain('Raw materials in stock')
+  expect(main()).toMatch(/Mar 2\s–\s8, 2026/)
+})
+
+it('без движения вместо графиков и запаса — слова', async () => {
   await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => json(totals()) } })
   expect(main()).toContain('Processing losses–PercentageLoss0 kg')
-  expect(main().match(/No data/g)).toHaveLength(5)
+  expect(main().match(/No data/g)).toHaveLength(2)
+  expect(main()).toContain('No raw material was used in production')
+  await click(button('Tables'))
+  await click(panel('Sales'))
+  expect(main()).toContain('No movement in this period')
+})
+
+const goods = (count: number, kg: (index: number) => number) => {
+  const products = Array.from({ length: count }, (_, index) => product(`GOODS ${index + 1}`, { kind: 'finished' }))
+  const items = products.map(({ id }, index) => ({ product_id: id, qty: String(kg(index)), kg: String(kg(index)) }))
+  return { ...report, products, counts: [], tables: { ...totals().tables, sales: { items, kg: String(items.reduce((sum, item) => sum + Number(item.kg), 0)) } } }
+}
+const salesNames = () => [...document.querySelectorAll('main .v-data-table tbody tr')].map((row) => row.querySelector('td')!.textContent!.trim())
+const sales = (count: number, kg: (index: number) => number, query = '') =>
+  open({ path: `${TABLES}&section=sales${query}`, api: { [`GET /v1/reports/totals?${MARCH}`]: () => json(goods(count, kg)) } })
+
+it('продажи: от больших к меньшим, доля от всех продаж, равные — в порядке формы', async () => {
+  await sales(3, (index) => [20, 60, 20][index]!)
+  expect(salesNames()).toEqual(['GOODS 2', 'GOODS 1', 'GOODS 3', 'Total'])
+  expect(main()).toContain('GOODS 2606060%')
+  expect(main()).not.toContain('Top 10')
+  await click([...document.querySelectorAll<HTMLElement>('main th')].find((cell) => cell.textContent!.includes('Kg'))!)
+  expect(salesNames()).toEqual(['GOODS 1', 'GOODS 3', 'GOODS 2', 'Total'])
+})
+
+it('десять самых больших: доля и итог прежние, подписано, что показана часть', async () => {
+  const site = await sales(12, (index) => (index < 2 ? 1 : 10))
+  expect(salesNames()).toHaveLength(13)
+  await click(button('Top 10'))
+  expect(site.path()).toBe(`${TABLES}&section=sales&top=10`)
+  expect(salesNames()).toEqual([...Array.from({ length: 10 }, (_, index) => `GOODS ${index + 3}`), 'Total for the whole period'])
+  expect(main()).toContain('GOODS 310109.8%')
+  expect(main()).toContain('Shown: 10 of 12')
+  expect(main()).toContain('102')
+  await click(button('All'))
+  expect(salesNames()).toHaveLength(13)
+})
+
+it('коды размеров: сначала ненулевые, нулевые по фильтру, поиск по строке', async () => {
+  await open({ path: `${TABLES}&section=size_codes` })
+  expect(salesNames()).toEqual(['103'])
+  await click(button('All'))
+  expect(salesNames()).toEqual(['93', '103'])
+  await click(button('Zero'))
+  expect(salesNames()).toEqual(['93'])
+  await click(button('All'))
+  await type(document.querySelector<HTMLInputElement>('input[aria-label="Search by code"]')!, '10')
+  expect(salesNames()).toEqual(['103'])
+  await type(document.querySelector<HTMLInputElement>('input[aria-label="Search by code"]')!, '7')
+  expect(main()).toContain('Nothing matches')
 })
 
 it('по дням: приход, расход, остаток и другая таблица', async () => {
-  await open()
+  const site = await open({ path: TABLES })
   await click(button('By day'))
+  expect(site.path()).toBe(`${TABLES}&mode=days`)
+  expect(main().match(/Balance corrections/g)).toHaveLength(1)
   expect(cells('BIJI')).toEqual(['BIJI', '', '20', ...Array(8).fill('')])
   expect(main()).toContain('Balance corrections')
   await click(button('Out'))
@@ -115,18 +211,18 @@ it('по дням: приход, расход, остаток и другая т
 })
 
 it('прошлый месяц целиком, вперёд дальше текущего нельзя', async () => {
-  const site = await open({ api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json(totals({ from: '2026-02-01', to: '2026-02-28' })) } })
+  const site = await open({ path: TABLES, api: { 'GET /v1/reports/totals?from=2026-02-01&to=2026-02-28': () => json(totals({ from: '2026-02-01', to: '2026-02-28' })) } })
   expect(button('Next period').disabled).toBe(true)
   await click(button('Previous period'))
-  expect(site.path()).toBe('/reports?period=month&date=2026-02-28')
-  expect(main()).not.toContain('BUNGKUS')
+  expect(site.path()).toBe('/reports?period=month&date=2026-02-28&view=tables')
+  expect(main()).not.toContain('Gudang')
   await click(button('Next period'))
-  expect(main()).toContain('BUNGKUS')
+  expect(main()).toContain('Gudang')
 })
 
 it.each(['2026-13-01', '2027-01-01', 'x'])('неверная дата %s в адресе открывает текущий месяц', async (date) => {
-  await open({ path: `/reports?period=month&date=${date}` })
-  expect(main()).toContain('BUNGKUS')
+  await open({ path: `/reports?period=month&date=${date}&view=tables` })
+  expect(main()).toContain('Gudang')
 })
 
 const empty = (from: string, to: string) => ({ [`GET /v1/reports/totals?from=${from}&to=${to}`]: () => json(totals({ from, to, charts: { ...charts, summary: { ...charts.summary, loss: { kg: '77', percent: null } } } })) })
@@ -162,7 +258,7 @@ it.each([1280, 390])('переключение периода: день, 7 дн�
   expect(button('Download Excel').disabled).toBe(false)
   await click(button('Month'))
   expect(site.path()).toBe('/reports?period=month&date=2026-03-01')
-  expect(main()).toContain('Gudang')
+  expect(main()).toContain('Raw materials in stock')
   expect(button('Download Excel').disabled).toBe(false)
   site.router.back()
   await flushPromises()
@@ -175,7 +271,7 @@ it('длинный период по дням открывается по мес
     [`GET /v1/reports/days?from=${from}&to=${to}&section=jenis`]: () => json({ from, to, products: [{ ...biji, opening: '1', days: [{ date: to, in: value, out: '0', closing: value }] }] }),
   })
   const site = await open({
-    path: '/reports?period=range&from=2026-01-20&to=2026-03-10',
+    path: '/reports?period=range&from=2026-01-20&to=2026-03-10&view=tables',
     api: { ...empty('2026-01-20', '2026-03-10'), ...part('2026-03-01', '2026-03-10', '301'), ...part('2026-01-20', '2026-01-31', '101') },
   })
   await click(button('By day'))
@@ -189,7 +285,7 @@ it('длинный период по дням открывается по мес
 
 it('таблица за 7 дней на стыке месяцев называет месяц', async () => {
   await open({
-    path: '/reports?period=week&date=2026-03-03',
+    path: '/reports?period=week&date=2026-03-03&view=tables',
     api: { ...empty('2026-02-25', '2026-03-03'), 'GET /v1/reports/days?from=2026-02-25&to=2026-03-03&section=jenis': () => json({ from: '2026-02-25', to: '2026-03-03', products: [] }) },
   })
   await click(button('By day'))
@@ -197,10 +293,11 @@ it('таблица за 7 дней на стыке месяцев называе
 })
 
 it('ошибка загрузки и повтор', async () => {
-  const site = await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => failure('INTERNAL_ERROR', 500) } })
+  const site = await open({ path: TABLES, api: { [`GET /v1/reports/totals?${MARCH}`]: () => failure('INTERNAL_ERROR', 500) } })
+  expect(main()).not.toContain('No movement')
   site.handlers[`GET /v1/reports/totals?${MARCH}`] = () => json(report)
   await click(button('Try again'))
-  expect(main()).toContain('BUNGKUS')
+  expect(main()).toContain('Gudang')
 })
 
 it('работник отчёт не видит', async () => {
@@ -222,6 +319,7 @@ it('скачивается файл за выбранный период', async
     },
   })
   await click(button('Download Excel'))
+  expect(text()).toContain('The file always has the full report')
   expect([dateField(0).value, dateField(1).value]).toEqual(['2026-03-01', TODAY])
   await type(dateField(1), '2026-03-11')
   expect(button('Download').disabled).toBe(true)

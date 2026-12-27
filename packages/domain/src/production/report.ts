@@ -59,9 +59,15 @@ export interface PeriodTotals {
   /** Размеры L и PP — longsong. Их расход остаётся внутри фабрики: L идёт в PP PACK. */
   lem: { produced: string; sold: string; toPpPack: string; longsongPp: string; outOther: string; closing: string }
   sizeCodes: { code: string; closing: string }[]
+  /** Все коды справочника, в том числе с нулевой суммой. */
+  allSizeCodes: { code: string; closing: string }[]
 }
 
 const sum = (values: readonly Decimal.Value[]) => values.reduce<Decimal>((total, value) => total.plus(value), new Decimal(0))
+
+/** Доля в процентах, один знак. Пусто, если делить не на что. */
+export const shareOf = (part: string, total: string): string | null =>
+  (new Decimal(total).isZero() ? null : new Decimal(part).div(total).times(100).toDecimalPlaces(1).toFixed())
 
 export function sumEntries(entries: readonly Omit<DayAmounts, 'inIsAuto'>[]): Pick<ItemPeriod, 'in' | 'returned' | 'out' | 'outOther'> {
   const total = (values: readonly string[]) => sum(values).toFixed()
@@ -117,13 +123,13 @@ export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
     const code = sizeCode(product.size!)
     codes.set(code, { width: Number(product.size!.width), closing: (codes.get(code)?.closing ?? new Decimal(0)).plus(closing) })
   }
+  const allSizeCodes = [...codes].sort(([a, left], [b, right]) => left.width - right.width || a.localeCompare(b)).map(([code, { closing }]) => ({ code, closing: closing.toFixed() }))
   return {
-    tables, reasons, processing,
+    tables, reasons, processing, allSizeCodes,
     lem: {
       produced: sum(lem.map((row) => row.made)).toFixed(), sold: used(null), toPpPack: used('L'), longsongPp: used('PP'),
       outOther: sum(lem.map((row) => row.outOther)).toFixed(), closing: sum(lem.map((row) => row.closing)).toFixed(),
     },
-    sizeCodes: [...codes].filter(([, { closing }]) => !closing.isZero())
-      .sort(([a, left], [b, right]) => left.width - right.width || a.localeCompare(b)).map(([code, { closing }]) => ({ code, closing: closing.toFixed() })),
+    sizeCodes: allSizeCodes.filter(({ closing }) => closing !== '0'),
   }
 }

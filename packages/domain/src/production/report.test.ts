@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseSize } from './size.ts'
-import { checkPeriod, type ItemPeriod, periodTotals, stockDays, sumEntries } from './report.ts'
+import { checkPeriod, type ItemPeriod, periodTotals, shareOf, stockDays, sumEntries } from './report.ts'
 
 describe('остаток по дням', () => {
   it('остаток каждого дня продолжает предыдущий, дней без событий нет', () => {
@@ -86,4 +86,21 @@ describe('итоги периода', () => {
 it('период не заходит в будущее', () => {
   expect(() => checkPeriod('2026-03-01', '2026-03-10', '2026-03-10')).not.toThrow()
   expect(() => checkPeriod('2026-03-01', '2026-03-11', '2026-03-10')).toThrow('DATE_IN_FUTURE')
+})
+
+describe('остатки по всем кодам', () => {
+  const totals = periodTotals([
+    size('10X20', { closing: '5' }), size('10X25', { closing: '-5' }), size('10X20X0.8 L', { closing: '2.5' }), size('9X20 PP', {}), row('biji', 'raw', { closing: '4' }),
+  ])
+  it('код с нулевой суммой есть только в полном списке, несуществующих кодов нет', () => {
+    expect(totals.allSizeCodes).toEqual([{ code: '93', closing: '0' }, { code: '103', closing: '0' }, { code: '108', closing: '2.5' }])
+    expect(totals.sizeCodes).toEqual([{ code: '108', closing: '2.5' }])
+  })
+})
+
+it('доля: один знак, без итога доли нет', () => {
+  expect(shareOf('400', '1000')).toBe('40')
+  expect(shareOf('1', '3')).toBe('33.3')
+  expect(shareOf('0', '10')).toBe('0')
+  expect(shareOf('0', '0')).toBeNull()
 })

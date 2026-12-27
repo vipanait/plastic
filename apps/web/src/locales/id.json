@@ -330,7 +330,24 @@
     "day": "Hari",
     "week": "7 hari",
     "range": "Periode",
-    "tables": "Tabel"
+    "overview": "Ringkasan",
+    "tables": "Tabel",
+    "mode": "Jenis tabel",
+    "share": "Porsi",
+    "shareNote": "Porsi dari seluruh penjualan barang jadi dalam periode ini.",
+    "all": "Semua",
+    "top": "10 terbesar",
+    "show": "Barang yang ditampilkan",
+    "wholePeriod": "Total seluruh periode",
+    "shown": "Ditampilkan: {n} dari {total}",
+    "noMoves": "Tidak ada mutasi dalam periode ini",
+    "noMatches": "Tidak ada yang cocok. Ubah pencarian atau filter.",
+    "codeSearch": "Cari kode",
+    "codeFilter": "Saldo yang ditampilkan",
+    "nonZero": "Bukan nol",
+    "zero": "Nol",
+    "openedFrom": "Tabel: {name}",
+    "closeFilter": "Hapus filter"
   },
   "total": {
     "production": "Produksi",
@@ -370,7 +387,8 @@
     "to": "Sampai tanggal",
     "download": "Unduh",
     "wrongPeriod": "Pilih periode hingga 366 hari, tidak melewati hari ini.",
-    "changing": "Data sedang diubah, jadi lembar dalam file bisa tidak cocok. Tunggu sebentar, lalu unduh lagi."
+    "changing": "Data sedang diubah, jadi lembar dalam file bisa tidak cocok. Tunggu sebentar, lalu unduh lagi.",
+    "whole": "File selalu berisi laporan lengkap untuk tanggal ini, apa pun tab atau filter yang sedang dibuka."
   },
   "charts": {
     "produced": "Diproduksi",
@@ -379,11 +397,18 @@
     "percent": "Persentase",
     "lemNote": "Kemasan dihitung dalam kg. Mesin Lem: tanpa ukuran L dan PP.",
     "flow": "Produksi dan penjualan",
-    "stock": "Bahan baku cukup untuk berapa hari",
-    "stockHint": "Menurut pemakaian rata-rata 30 hari terakhir. Batang berhenti di 90 hari.",
-    "days": "hari",
-    "topSales": "10 penjualan terbesar",
     "showTable": "tampilkan tabel",
     "showChart": "tampilkan grafik"
+  },
+  "stock": {
+    "title": "Stok bahan baku",
+    "basis": "Saldo per {date}. Hari menurut pemakaian rata-rata 30 hari terakhir.",
+    "viewAll": "Lihat semua",
+    "viewLess": "Tampilkan lebih sedikit",
+    "noUsage": "Tidak ada pemakaian bahan baku dalam 30 hari terakhir, jadi jumlah hari tidak bisa dihitung.",
+    "days": "{n} hari",
+    "lessThanDay": "< 1 hari",
+    "out": "Habis",
+    "shortage": "Kurang {qty}"
   }
 }

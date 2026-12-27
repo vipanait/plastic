@@ -47,6 +47,9 @@ export function periodQuery(query: Record<string, unknown>): PeriodQuery {
 /** date — выбранный день, от него считаются неделя и месяц. */
 export interface Period { kind: PeriodKind; date: string; from: string; to: string }
 
+/** Есть ли в периоде дни этого месяца. */
+export const inPeriod = (month: string, { from, to }: { from: string; to: string }): boolean => month >= monthOf(from) && month <= monthOf(to)
+
 const WEEK = 7
 /** Неверный или будущий период в адресе заменяется сегодняшним днём. */
 export function periodOf(query: PeriodQuery, today: string): Period {
