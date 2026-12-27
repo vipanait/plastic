@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const bales = [
-  { x: 40, front: '#8CCBC0', side: '#5FB0A2', top: '#BFE3DC' },
+  { x: 40, front: '#8EC9DB', side: '#539EB6', top: '#BFE5F0' },
   { x: 190, front: '#FFCC80', side: '#F2A33A', top: '#FFE0B2' },
-  { x: 340, front: '#8CCBC0', side: '#5FB0A2', top: '#BFE3DC' },
+  { x: 340, front: '#8EC9DB', side: '#539EB6', top: '#BFE5F0' },
 ]
-const line = '#004D43'
+const line = 'rgb(var(--v-theme-on-soft))'
 </script>
 
 <template>

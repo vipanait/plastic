@@ -15,27 +15,28 @@ export const createUi = (locale: Locale) =>
       themes: {
         light: {
           colors: {
-            // Серая страница, на ней белые карточки.
-            background: '#F6F8F7',
+            // Светлая голубоватая страница, на ней белые карточки.
+            background: '#F4F8FA',
             surface: '#FFFFFF',
-            'on-background': '#191C1B',
-            'on-surface': '#191C1B',
-            primary: '#00695C',
-            soft: '#DDF0EC',
-            'on-soft': '#004D43',
+            'on-background': '#172026',
+            'on-surface': '#172026',
+            primary: '#005F7A',
+            'on-primary': '#FFFFFF',
+            soft: '#D8F1FA',
+            'on-soft': '#003E52',
             error: '#8C1D18',
             success: '#1B5E20',
             warning: '#7A5200',
           },
-          // Итог на белом: основной текст #191C1B, второстепенный #424544, линии #C0C9C5.
-          variables: { 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.82, 'border-color': '#163728', 'border-opacity': 0.27 },
+          // Основной текст без прозрачности, второстепенный чуть бледнее, линии тонкие и не спорят с текстом.
+          variables: { 'high-emphasis-opacity': 1, 'medium-emphasis-opacity': 0.82, 'border-color': '#223E4C', 'border-opacity': 0.27 },
         },
       },
     },
     // На фабрике сайтом пользуются с телефона: кнопки не ниже 44 px.
     defaults: {
       VBtn: { minHeight: 44 },
-      // Поля белые и на серой странице.
+      // Поля белые и на голубоватой странице.
       VTextField: { bgColor: 'surface' },
       VSelect: { bgColor: 'surface' },
       // Разделы на странице: белая поверхность с тонкой границей, как у карточек.
