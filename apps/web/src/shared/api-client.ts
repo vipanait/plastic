@@ -1,6 +1,6 @@
 import type {
   AddMember, AddProduct, AddStockCount, ApiErrorBody, ChangeStockCount, Day, DayHistory, DayIssue, DayList, DayReport, ErrorCode, Locale, Me, Member, Product,
-  ComparedKind, Comparison, ComparisonReport, FlowGroup, FlowMetric, ReportDays, ReportDetails, ReportSection, SaveDay, StockCount, TotalsReport, UpdateMember, UpdateProduct,
+  ChangeReason, Changes, ComparedKind, Comparison, ComparisonReport, FlowGroup, FlowMetric, ReportDays, ReportDetails, ReportSection, Review, SaveDay, StockCount, TotalsReport, UpdateMember, UpdateProduct,
 } from '@plastic/contracts'
 
 const TIMEOUT_MS = 20_000
@@ -88,6 +88,9 @@ export function createApi(deps: ApiDeps) {
     reportTotals: (from: string, to: string) => request<TotalsReport>('GET', `/v1/reports/totals?from=${from}&to=${to}`),
     reportComparison: (from: string, to: string, compare: Comparison, period: ComparedKind) =>
       request<ComparisonReport>('GET', `/v1/reports/comparison?from=${from}&to=${to}&compare=${compare}&period=${period}`),
+    reportReview: (from: string, to: string) => request<Review>('GET', `/v1/reports/review?from=${from}&to=${to}`),
+    reportChanges: (from: string, to: string, filter: { reason?: ChangeReason | undefined; product_id?: string | undefined; cursor?: string | undefined }) =>
+      request<Changes>('GET', `/v1/reports/changes?from=${from}&to=${to}${Object.entries(filter).map(([name, value]) => (value ? `&${name}=${value}` : '')).join('')}`),
     reportDetails: (from: string, to: string, metric: FlowMetric, group: FlowGroup) =>
       request<ReportDetails>('GET', `/v1/reports/details?from=${from}&to=${to}&metric=${metric}&group=${group}`),
     reportDays: (from: string, to: string, section: ReportSection) => request<ReportDays>('GET', `/v1/reports/days?from=${from}&to=${to}&section=${section}`),

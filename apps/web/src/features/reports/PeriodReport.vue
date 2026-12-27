@@ -9,6 +9,7 @@ import { inPeriod } from './periods.ts'
 import { type ReportTab, type ReportView, useReportView, viewQuery } from './report-view.ts'
 import ReportOverview from './ReportOverview.vue'
 import ReportTables from './ReportTables.vue'
+import ReviewPage from './ReviewPage.vue'
 
 /** Отчёт за период: общая загрузка и вкладки. Что именно открыто, записано в адресе страницы. */
 const props = defineProps<{ from: string; to: string; /** Календарный месяц: он сравнивается с месяцем. */ month: boolean }>()
@@ -43,14 +44,15 @@ function openTab(tab: ReportTab) {
 
 <template>
   <div>
-    <v-tabs :model-value="view.view" color="primary" class="mb-4" @update:model-value="openTab($event as ReportTab)">
-      <v-tab value="overview">{{ $t('report.overview') }}</v-tab>
+    <v-tabs :model-value="view.view === 'review' ? 'overview' : view.view" color="primary" class="mb-4" @update:model-value="openTab($event as ReportTab)">
+      <v-tab value="overview" @click="openTab('overview')">{{ $t('report.overview') }}</v-tab>
       <v-tab value="tables">{{ $t('report.tables') }}</v-tab>
     </v-tabs>
-    <LoadError v-if="error" :text="error" :busy="loading" @retry="load" />
+    <LoadError v-if="error && view.view !== 'review'" :text="error" :busy="loading" @retry="load" />
     <!-- Не удалось обновить: прежние числа остаются под сообщением. -->
     <ReportTables v-if="view.view === 'tables'" v-model:opened="openedTables" v-model:shown="shownTable" :from="from" :to="to" :totals="report" />
-    <ReportOverview v-else-if="report" v-model:opened-charts="openedCharts" :report="report" :comparison="compared" :comparing="comparing" :compare-error="compareError" @retry-comparison="comparison.load" />
-    <LoadingState v-if="!report && !error && !(view.view === 'tables' && view.mode === 'days')" />
+    <ReviewPage v-else-if="view.view === 'review'" :from="from" :to="to" />
+    <ReportOverview v-else v-model:opened-charts="openedCharts" :from="from" :to="to" :report="report" :loading="loading" :comparison="compared" :comparing="comparing" :compare-error="compareError" @retry-comparison="comparison.load" />
+    <LoadingState v-if="view.view === 'tables' && view.mode === 'total' && !report && !error" />
   </div>
 </template>

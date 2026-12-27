@@ -2,6 +2,7 @@ import {
   addDays, checkPeriod, compareProducts, COVER_DAYS, type FlowGroup, type FlowMetric, fullDays, type ItemPeriod, type PeriodCharts, periodCharts, periodDetails, type PeriodTotals, periodTotals, type Processing, type ProductState, sizeCode, type StockDay, stockDays,
   stockCover, sumEntries,
 } from '@plastic/domain'
+import { byProduct } from './by-product.ts'
 import type { WorkDayInfo } from './day-ports.ts'
 import type { ProductionUnitOfWork, ProductRepository } from './ports.ts'
 import type { ReportCount, ReportEntry, ReportRepository } from './report-ports.ts'
@@ -126,9 +127,3 @@ async function readStock(reports: ReportRepository, rows: PeriodRow[], to: strin
 }
 
 export const toItem = ({ product, entries, closing }: PeriodRow): ItemPeriod => ({ product, closing, ...sumEntries(entries) })
-
-function byProduct<T extends { productId: string }>(items: T[]): Map<string, T[]> {
-  const groups = new Map<string, T[]>()
-  for (const item of items) groups.set(item.productId, [...(groups.get(item.productId) ?? []), item])
-  return groups
-}

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { periodDays, requestedDate } from './dates.ts'
-import { outReasonSchema } from './days.ts'
+import { dayAmountsSchema, outReasonSchema } from './days.ts'
+import { roleSchema } from './access.ts'
 import { productKindSchema, productLineSchema, productStatusSchema, productUnitSchema } from './production.ts'
 
 export const MAX_TOTALS_DAYS = 366
@@ -79,6 +80,38 @@ export const comparisonReportSchema = z.object({
   }).nullable(),
 })
 
+export const gapStatusSchema = z.enum(['empty', 'lem_only', 'jenis_only'])
+export const reviewSchema = z.object({
+  from: z.iso.date(), to: z.iso.date(),
+  /** Сколько действующего сырья на конец периода хватит меньше чем на 7 дней или ушло в минус. */
+  low: z.int(),
+  /** Дни без записей или с записями только в одной части, от новых к старым. Без сегодняшнего и без дат до первой записи. */
+  days: z.array(z.object({ date: z.iso.date(), status: gapStatusSchema })),
+  /** Сколько необычных операций: то же, что total в changes без фильтров. */
+  changes: z.int(),
+})
+export const changeReasonSchema = z.enum(['UNUSUALLY_LARGE', 'UNUSUAL_COLUMN', 'NOT_ENOUGH_STOCK', 'PP_PACK_EDITED'])
+const cursorPattern = /^\d{1,15}-\d{1,6}$/
+export const changesQuerySchema = z
+  .object({ from: requestedDate, to: requestedDate, reason: changeReasonSchema.optional(), product_id: z.uuid().optional(), cursor: z.string().regex(cursorPattern).optional() })
+  .refine(fits(MAX_TOTALS_DAYS), { path: ['from'] })
+export const changesSchema = z.object({
+  /** Одна строка — одна позиция в одном сохранении дня, от новых сохранений к старым. */
+  items: z.array(z.object({
+    id: z.string(), date: z.iso.date(), at: z.iso.datetime(), by: z.object({ name: z.string(), role: roleSchema }).nullable(),
+    product: z.object({ id: z.uuid(), name: z.string(), unit: productUnitSchema, kind: productKindSchema }),
+    /** column пуст, если к причине не относится или в журнале его нет. */
+    reasons: z.array(z.object({ code: changeReasonSchema, column: z.enum(['in', 'out']).nullable() })),
+    before: dayAmountsSchema, after: dayAmountsSchema,
+  })),
+  /** Подходит под фильтры на всех страницах. */
+  total: z.int(),
+  /** Позиции с такими операциями за период, без учёта фильтров. */
+  products: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  /** Передать в cursor, чтобы получить следующую страницу. */
+  next_cursor: z.string().nullable(),
+})
+
 export const totalKeySchema = z.enum(['production', 'usage', 'purchase', 'sales', 'waste_shipped', 'returned', 'out_other'])
 const totalTableSchema = z.object({ items: z.array(z.object({ product_id: z.uuid(), qty: z.string(), kg: z.string() })), kg: z.string() })
 const flow = { produced: z.string(), sold: z.string() }
@@ -140,4 +173,8 @@ export type ReportDetails = z.infer<typeof reportDetailsSchema>
 export type Comparison = z.infer<typeof comparisonSchema>
 export type ComparedKind = z.infer<typeof comparedKindSchema>
 export type ComparisonReport = z.infer<typeof comparisonReportSchema>
+export type GapStatus = z.infer<typeof gapStatusSchema>
+export type Review = z.infer<typeof reviewSchema>
+export type ChangeReason = z.infer<typeof changeReasonSchema>
+export type Changes = z.infer<typeof changesSchema>
 export type ReportDays = z.infer<typeof reportDaysSchema>

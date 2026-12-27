@@ -1,10 +1,13 @@
 import {
-  type ComparedKind, type Comparison, comparisonQuerySchema, comparisonReportSchema, type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
+  type Changes, changesQuerySchema, changesSchema, reviewSchema, type ComparedKind, type Comparison, comparisonQuerySchema, comparisonReportSchema, type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
   type ReportDetails, reportDetailsQuerySchema, reportDetailsSchema, type ReportProduct,
   type TotalKey, type TotalsReport, totalsQuerySchema, totalsReportSchema,
 } from '@plastic/contracts'
 import type { ComparisonDto } from '../application/production/comparison.ts'
+import type { ChangeCursor, ChangeFilter } from '../application/production/report-ports.ts'
+import type { ChangesDto, ReviewDto } from '../application/production/review.ts'
 import type { DatedProductDto, DayReportDto, ReportDaysDto, ReportDetailsDto, ReportProductDto, TotalsReportDto } from '../application/production/reports.ts'
+import { toAmounts } from './day-routes.ts'
 import { json } from './openapi.ts'
 import type { createRouter } from './route.ts'
 
@@ -14,6 +17,8 @@ export interface ReportDeps {
   getReportDays(from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto>
   getReportDetails(from: string, to: string, metric: FlowMetric, group: FlowGroup): Promise<ReportDetailsDto>
   getComparison(from: string, to: string, by: Comparison, kind: ComparedKind): Promise<ComparisonDto>
+  getReview(from: string, to: string): Promise<ReviewDto>
+  getChanges(from: string, to: string, filter: ChangeFilter, after?: ChangeCursor): Promise<ChangesDto>
 }
 
 const admins = ['admin'] as const
@@ -48,6 +53,12 @@ const toDays = ({ from, to, rows }: ReportDaysDto): ReportDays => ({
 })
 
 const toDetails = ({ items, ...report }: ReportDetailsDto): ReportDetails => ({ ...report, items: items.map(({ qty, kg, ...product }) => ({ ...toDated(product), qty, kg })) })
+
+const toCursor = ({ log, position }: ChangeCursor) => `${log}-${position}`
+const parseCursor = (text: string): ChangeCursor => { const [log, position] = text.split('-').map(Number); return { log: log!, position: position! } }
+const toChanges = ({ items, total, products, next }: ChangesDto): Changes => ({
+  total, products, next_cursor: next && toCursor(next), items: items.map(({ cursor, at, before, after, ...item }) => ({ ...item, id: toCursor(cursor), at: at.toISOString(), before: toAmounts(before), after: toAmounts(after) })),
+})
 
 export function reportRoutes(route: ReturnType<typeof createRouter>, deps: ReportDeps): void {
   route(
@@ -100,6 +111,28 @@ export function reportRoutes(route: ReturnType<typeof createRouter>, deps: Repor
     async (c) => {
       const { from, to, compare, period } = c.req.valid('query')
       return c.json(await deps.getComparison(from, to, compare, period), 200)
+    },
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/review', summary: 'На что посмотреть за период: запас сырья, дни без записей, необычные операции', request: { query: totalsQuerySchema },
+      responses: { 200: json(reviewSchema, 'Независимые счётчики'), ...failed },
+    },
+    async (c) => {
+      const { from, to } = c.req.valid('query')
+      return c.json(await deps.getReview(from, to), 200)
+    },
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/changes', summary: 'Необычные операции за рабочие даты периода', request: { query: changesQuerySchema },
+      responses: { 200: json(changesSchema, 'Страница операций'), ...failed },
+    },
+    async (c) => {
+      const { from, to, reason, product_id: productId, cursor } = c.req.valid('query')
+      return c.json(toChanges(await deps.getChanges(from, to, { reason, productId }, cursor ? parseCursor(cursor) : undefined)), 200)
     },
   )
 }

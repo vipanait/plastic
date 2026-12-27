@@ -17,7 +17,7 @@ it('неизвестные значения отбрасываются, оста
 })
 
 it('расшифровка числа и масштаб графика', () => {
-  const query = { view: 'tables', detail: 'sold', group: 'lem', step: 'week', compare: 'year' }
+  const query = { view: 'tables', detail: 'sold', group: 'lem', step: 'week', compare: 'year', reason: 'PP_PACK_EDITED' }
   expect(viewParams(viewQuery(query))).toEqual(query)
   expect(viewParams(viewQuery({ detail: 'loss', step: 'month', compare: 'none' }))).toEqual({})
 })

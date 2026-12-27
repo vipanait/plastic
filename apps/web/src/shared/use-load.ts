@@ -29,5 +29,12 @@ export function useLoad<T>(read: () => Promise<T>) {
     error.value = null
     return load()
   }
-  return { data, loading, error, load, reload }
+  /** Ответ, который ещё идёт, уже не нужен. */
+  function cancel(): void {
+    last++
+    data.value = null
+    error.value = null
+    loading.value = false
+  }
+  return { data, loading, error, load, reload, cancel }
 }
