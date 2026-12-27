@@ -65,16 +65,22 @@ function flows(items: readonly ItemPeriod[]) {
   return { finished: group('finished'), lem: group('lem') }
 }
 
+/** Потери всех линий без округления. percent пуст, если заготовок не брали. */
+export function periodLoss(items: readonly ItemPeriod[]): { kg: Decimal; percent: Decimal | null } {
+  // Линия, где готовое записали, а заготовок не брали, скрыла бы потери остальных.
+  const processing = periodTotals(items).processing.filter((row) => row.percent !== null)
+  const taken = sum(processing.map((row) => row.taken))
+  const kg = sum(processing.map((row) => row.loss))
+  return { kg, percent: taken.isZero() ? null : kg.div(taken).times(100) }
+}
+
 /** Главные числа периода и ряды для графиков. Формулы те же, что в итогах (PRD-6). */
 export function periodCharts(items: readonly ChartItem[], from: string, to: string): PeriodCharts {
   const within = (part: ChartPart): ItemPeriod[] =>
     items.map(({ product, entries, closing }) => ({ product, closing, ...sumEntries(entries.filter(({ date }) => date >= part.from && date <= part.to)) }))
   const { step, parts } = chartParts(from, to)
   const whole = within({ from, to })
-  // Линия, где готовое записали, а заготовок не брали, скрыла бы потери остальных.
-  const processing = periodTotals(whole).processing.filter((row) => row.percent !== null)
-  const taken = sum(processing.map((row) => row.taken))
-  const loss = sum(processing.map((row) => row.loss))
+  const loss = periodLoss(whole)
   const numbers = (list: readonly ChartPart[]) => list.map((part): PartNumbers => {
     const rows = within(part)
     const { finished, lem } = flows(rows)
@@ -85,15 +91,17 @@ export function periodCharts(items: readonly ChartItem[], from: string, to: stri
   })
   return {
     step, parts: numbers(parts), weekly: step === 'day' && parts.length > WEEK ? numbers(chartParts(from, to, 'week').parts) : null,
-    summary: { ...flows(whole), loss: { kg: loss.toFixed(), percent: taken.isZero() ? null : loss.div(taken).times(100).toDecimalPlaces(1).toFixed() } },
+    summary: { ...flows(whole), loss: { kg: loss.kg.toFixed(), percent: loss.percent?.toDecimalPlaces(1).toFixed() ?? null } },
   }
 }
 
 /** За сколько последних дней считается средний расход сырья. */
 export const COVER_DAYS = 30
 
-/** На сколько полных дней хватит остатка при среднем расходе за COVER_DAYS дней. Пусто, если сырьё не расходовали. */
-export function daysOfStock(closing: string, entries: readonly Pick<DayAmounts, 'out' | 'outOther'>[]): number | null {
+/** На сколько дней хватит остатка при среднем расходе за COVER_DAYS дней, без округления. Пусто, если позицию не расходовали. */
+export function stockCover(closing: string, entries: readonly Pick<DayAmounts, 'out' | 'outOther'>[]): Decimal | null {
   const used = sum(entries.map(({ out, outOther }) => new Decimal(out).minus(outOther)))
-  return used.isZero() ? null : new Decimal(closing).times(COVER_DAYS).div(used).floor().toNumber()
+  return used.isZero() ? null : new Decimal(closing).times(COVER_DAYS).div(used)
 }
+/** Полные дни. */
+export const fullDays = (cover: Decimal): number => cover.floor().toNumber()

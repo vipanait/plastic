@@ -10,6 +10,9 @@ export interface ReportCount {
   isInitial: boolean
 }
 
+/** Первые и последние даты позиции: ненулевые записи и действующие пересчёты. */
+export interface ProductMarks { firstEntry: string | null; lastEntry: string | null; firstCount: string | null; lastCount: string | null }
+
 export interface ReportRepository {
   /** Остаток каждой позиции накануне дня. */
   openings(date: string): Promise<Map<string, string>>
@@ -17,4 +20,6 @@ export interface ReportRepository {
   entries(from: string, to: string): Promise<ReportEntry[]>
   /** Действующие пересчёты по возрастанию даты. */
   counts(from: string, to: string): Promise<ReportCount[]>
+  /** По данным не позже дня. Позиций без записей и пересчётов в ответе нет. */
+  marks(date: string): Promise<Map<string, ProductMarks>>
 }

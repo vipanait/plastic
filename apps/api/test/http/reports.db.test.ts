@@ -103,7 +103,7 @@ describe('итоги', () => {
     expect(report.lem).toEqual({ produced: '50.5', sold: '20', to_pp_pack: '25', longsong_pp: '0', out_other: '10', closing: '45.5' })
     expect(report.size_codes).toEqual([{ code: '103', closing: '45.5' }])
     expect(report.all_size_codes).toEqual([{ code: '93', closing: '0' }, { code: '103', closing: '45.5' }])
-    expect(report.products.find((row: any) => row.id === ids.biji).last_date).toBe('2026-03-04')
+    expect(report.products.find((row: any) => row.id === ids.biji)).toMatchObject({ last_in: '2026-03-02', last_out: '2026-03-04', last_date: '2026-03-04' })
     expect(report.products.map((row: any) => row.name)).toEqual(['9X20 L', '10X20', 'BIJI', 'PP PACK', 'ROLL', 'BUNGKUS', 'OLD'])
     expect(report.counts).toEqual([{ product_id: ids.biji, date: '2026-03-03', expected: '120', qty: '115', difference: '-5', note: 'Gudang' }])
   })
@@ -127,6 +127,14 @@ describe('итоги', () => {
     await admin`update app.products set status = 'hidden' where id = ${ids.biji}`
     expect(await stock('2026-03-10')).toEqual([])
   })
+  it('внутри одного дня запаса первым идёт то, что уже закончилось', async () => {
+    for (const [name, sort_order, qty] of [['SEDIKIT', 10, 1], ['HABIS', 11, 0], ['MINUS', 12, -0.5]] as const) {
+      const id = await insertProduct({ name, sort_order })
+      await insertEntry({ product_id: id, work_date: '2026-03-05', qty_in: 90 + qty, qty_out: 90 })
+    }
+    const { stock } = (await read('/v1/reports/totals?from=2026-03-01&to=2026-03-10')).charts
+    expect(stock.slice(0, 3).map((row: any) => [row.name, row.days])).toEqual([['MINUS', -1], ['HABIS', 0], ['SEDIKIT', 0]])
+  })
   it('начальный остаток есть в списке пересчётов, но без разницы', async () => {
     const { counts } = await read('/v1/reports/totals?from=2026-01-01&to=2026-01-31')
     expect(counts.map((row: any) => [row.qty, row.expected, row.difference])).toEqual([['50', null, null], ['100', null, null]])
@@ -147,7 +155,7 @@ describe('расшифровка главного числа', () => {
   it('позиции со своей единицей, вкладом в кг и последней датой', async () => {
     expect(await details('sold', 'finished')).toEqual({
       from: '2026-03-01', to: '2026-03-10', metric: 'sold', group: 'finished', kg: '10',
-      items: [{ id: ids.bungkus, kind: 'finished', line: 'flexible', name: 'BUNGKUS', unit: 'pack', kg_per_pack: '2.5', size_code: null, status: 'active', last_date: '2026-03-02', qty: '4', kg: '10' }],
+      items: [{ id: ids.bungkus, kind: 'finished', line: 'flexible', name: 'BUNGKUS', unit: 'pack', kg_per_pack: '2.5', size_code: null, status: 'active', last_in: '2026-03-02', last_out: '2026-03-02', last_date: '2026-03-02', qty: '4', kg: '10' }],
     })
   })
   it('в выпуск не попадают заготовки, отходы и PP PACK, у Mesin Lem — размеры L', async () => {
@@ -160,7 +168,7 @@ describe('расшифровка главного числа', () => {
     for (const group of ['finished', 'lem']) for (const metric of ['produced', 'sold', 'closing']) expect((await details(metric, group, period)).kg).toBe(summary[group][metric])
   })
   it('остаток без движения в периоде есть, последней даты у него нет', async () => {
-    expect((await details('closing', 'lem', 'from=2026-02-10&to=2026-02-12')).items).toMatchObject([{ name: '10X20', qty: '50', last_date: null }])
+    expect((await details('closing', 'lem', 'from=2026-02-10&to=2026-02-12')).items).toMatchObject([{ name: '10X20', qty: '50', last_in: null, last_out: null, last_date: null }])
   })
 })
 
@@ -185,6 +193,42 @@ describe('позиции по дням', () => {
   })
 })
 
+describe('сравнение периодов', () => {
+  const compare = (query: string) => read(`/v1/reports/comparison?${query}`)
+  it('числа базы равны отчёту за базу, разница — отчётам', async () => {
+    await insertEntry({ product_id: ids.bungkus, work_date: '2026-02-03', qty_in: 10, qty_out: 1 })
+    await insertEntry({ product_id: ids.roll, work_date: '2026-02-03', qty_out: 50 })
+    const { base, reason, changes } = await compare('from=2026-03-01&to=2026-03-10&compare=previous&period=month')
+    expect([base, reason]).toEqual([{ from: '2026-02-01', to: '2026-02-10' }, null])
+    const summary = async (period: string) => (await read(`/v1/reports/totals?${period}`)).charts.summary
+    const [now, before] = [await summary('from=2026-03-01&to=2026-03-10'), await summary('from=2026-02-01&to=2026-02-10')]
+    for (const group of ['finished', 'lem']) for (const metric of ['produced', 'sold', 'closing']) {
+      expect(changes[group][metric].base).toBe(before[group][metric])
+      expect(Number(changes[group][metric].difference)).toBeCloseTo(now[group][metric] - before[group][metric])
+    }
+    // 12 упаковок по 2,5 кг против 10.
+    expect(changes.finished.produced).toEqual({ base: '25', difference: '5', percent: '20' })
+    expect(changes.finished.since).toBe('2026-02-03')
+    expect(changes.loss).toEqual({ base: before.loss.percent, difference: '-25' })
+  })
+  it('подтверждённый ноль и отсутствие данных — разное', async () => {
+    const { changes } = await compare('from=2026-03-01&to=2026-03-10&compare=previous&period=month')
+    // У 10X20 есть начальный остаток на 31 января, поэтому ноль в феврале настоящий. BUNGKUS тогда ещё не вели.
+    expect(changes.lem).toMatchObject({ produced: { base: '0', difference: '25.5', percent: null }, closing: { base: '50' }, since: null })
+    expect(changes).toMatchObject({ finished: { produced: null, sold: null, closing: null }, loss: null })
+  })
+  it('год назад данных нет, а слишком ранние даты недоступны', async () => {
+    expect((await compare('from=2026-03-01&to=2026-03-10&compare=year&period=month'))).toMatchObject({ base: { from: '2025-03-01', to: '2025-03-10' }, changes: { lem: { produced: null, closing: null } } })
+    expect((await compare('from=2000-01-05&to=2000-01-06&compare=year&period=days'))).toMatchObject({ base: null, reason: 'too_early', changes: null })
+  })
+  it('отменённый пересчёт и пустая запись историю не начинают', async () => {
+    await insertEntry({ product_id: ids.bungkus, work_date: '2026-02-02', qty_in: 0 })
+    await insertCount({ product_id: ids.bungkus, count_date: '2026-02-01', qty: 3 })
+    await admin`update app.stock_counts set status = 'cancelled' where product_id = ${ids.bungkus}`
+    expect((await compare('from=2026-03-01&to=2026-03-10&compare=previous&period=month')).changes.finished.closing).toBeNull()
+  })
+})
+
 it.each([
   ['/v1/reports/day?date=2026-03-11', 'DATE_IN_FUTURE'],
   ['/v1/reports/day?date=2026-02-30', 'VALIDATION_FAILED'],
@@ -192,6 +236,10 @@ it.each([
   ['/v1/reports/totals?from=2026-03-02&to=2026-03-01', 'VALIDATION_FAILED'],
   ['/v1/reports/totals?from=2025-03-09&to=2026-03-10', 'VALIDATION_FAILED'],
   ['/v1/reports/totals', 'VALIDATION_FAILED'],
+  ['/v1/reports/comparison?from=2026-03-01&to=2026-03-11&compare=previous&period=month', 'DATE_IN_FUTURE'],
+  ['/v1/reports/comparison?from=2026-03-02&to=2026-03-10&compare=previous&period=month', 'VALIDATION_FAILED'],
+  ['/v1/reports/comparison?from=2026-02-01&to=2026-03-10&compare=previous&period=month', 'VALIDATION_FAILED'],
+  ['/v1/reports/comparison?from=2026-03-01&to=2026-03-10&compare=none&period=days', 'VALIDATION_FAILED'],
   ['/v1/reports/details?from=2026-03-01&to=2026-03-11&metric=sold&group=lem', 'DATE_IN_FUTURE'],
   ['/v1/reports/details?from=2026-03-01&to=2026-03-10&metric=loss&group=lem', 'VALIDATION_FAILED'],
   ['/v1/reports/details?from=2026-03-01&to=2026-03-10&metric=sold&group=raw', 'VALIDATION_FAILED'],

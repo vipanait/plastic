@@ -12,6 +12,8 @@ import SizeCodesTable from './SizeCodesTable.vue'
 
 const props = defineProps<{ report: TotalsReport }>()
 const opened = defineModel<string[]>('opened', { required: true })
+/** Таблица из ссылки, к которой уже прокрутили. */
+const shown = defineModel<string | null>('shown', { required: true })
 const { t } = useI18n()
 const format = useQuantity()
 const { view, adjust } = useReportView()
@@ -28,9 +30,10 @@ const titles = computed((): Record<string, string> => ({
   lem: 'Mesin Lem, kg', processing: `${t('report.processing')}, kg`, size_codes: `${t('report.sizeCodes')}, kg`,
   ...Object.fromEntries(totalKeys.map((key) => [key, t(`total.${key}`)])),
 }))
-/** Таблица, на которую ведёт ссылка, раскрывается и оказывается на виду. */
+/** Таблица, на которую ведёт ссылка, раскрывается и оказывается на виду. Только один раз: при смене периода и по «Назад» экран не прыгает. */
 watch(() => view.value.section, async (section) => {
-  if (!section) return
+  if (!section || section === shown.value) return
+  shown.value = section
   opened.value = [...new Set([...opened.value, section])]
   await nextTick()
   document.getElementById(`table-${section}`)?.scrollIntoView({ block: 'start' })

@@ -1,4 +1,4 @@
-import { type FlowMetric, flowMetricSchema, totalKeySchema } from '@plastic/contracts'
+import { type Comparison, comparisonSchema, type FlowMetric, flowMetricSchema, totalKeySchema } from '@plastic/contracts'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -12,6 +12,8 @@ export type TotalSection = (typeof totalSections)[number]
 const daySections = ['jenis', 'lem'] as const
 const groups = ['finished', 'lem'] as const
 const measures = ['in', 'out', 'closing'] as const
+/** С чем можно сравнить период. */
+export const compared = comparisonSchema.options
 const codeFilters = ['nonzero', 'all', 'zero'] as const
 export type CodeFilter = (typeof codeFilters)[number]
 
@@ -31,6 +33,8 @@ export interface ReportView {
   measure: (typeof measures)[number]
   /** На телефоне график месяца можно смотреть неделями. */
   step?: 'week' | undefined
+  /** С чем сравнивать главные числа. Остаётся при смене периода. */
+  compare?: Comparison | undefined
   q: string
   top?: '10' | undefined
   codes: CodeFilter
@@ -45,7 +49,7 @@ export function viewQuery(query: Record<string, unknown>): ReportView {
   const mode = one('mode', modes) ?? 'total'
   return {
     view: one('view', views) ?? 'overview', mode, section: mode === 'days' ? one('section', daySections) : one('section', totalSections),
-    detail: mode === 'days' ? undefined : one('detail', flowMetricSchema.options), group: one('group', groups) ?? 'finished', step: one('step', ['week']), product: like('product', uuid), month: like('month', month), measure: one('measure', measures) ?? 'in',
+    detail: mode === 'days' ? undefined : one('detail', flowMetricSchema.options), group: one('group', groups) ?? 'finished', step: one('step', ['week']), compare: one('compare', compared), product: like('product', uuid), month: like('month', month), measure: one('measure', measures) ?? 'in',
     q: like('q', /^.{1,80}$/) ?? '', top: one('top', ['10']), codes: one('codes', codeFilters) ?? 'nonzero',
   }
 }
@@ -54,6 +58,9 @@ const defaults: Partial<Record<keyof ReportView, string>> = { view: 'overview', 
 /** Только то, что отличается от обычного вида: прежние адреса отчёта не меняются. */
 export const viewParams = (view: ReportView): Record<string, string> =>
   Object.fromEntries(Object.entries(view).filter(([name, value]) => value && value !== defaults[name as keyof ReportView])) as Record<string, string>
+
+/** Фильтр позиции виден в отчёте за день и в таблице по дням. В остальных местах его не заметили бы, поэтому он туда не переходит. */
+export const forPeriod = (view: ReportView, oneDay: boolean): ReportView => (oneDay || view.mode === 'days' ? view : { ...view, product: undefined })
 
 const periodNames = ['period', 'date', 'from', 'to']
 
@@ -68,7 +75,7 @@ export function useReportView() {
   })
   /** Другой период с тем же видом: один день открывается отчётом за день. */
   const periodLink = ({ from, to }: { from: string; to: string }, change: Partial<ReportView> = {}) =>
-    ({ path: '/reports', query: { ...(from === to ? { date: from } : { period: 'range', from, to }), ...viewParams({ ...view.value, ...change }) } })
+    ({ path: '/reports', query: { ...(from === to ? { date: from } : { period: 'range', from, to }), ...viewParams(forPeriod({ ...view.value, ...change }, from === to)) } })
   return {
     view, linkTo, periodLink,
     open: (change: Partial<ReportView>) => router.push(linkTo(change)),

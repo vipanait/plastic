@@ -4,7 +4,7 @@ import { TODAY } from './days.ts'
 let next = 1
 type Dated = TotalsReport['products'][number]
 export const product = (name: string, change: Partial<Dated> = {}): Dated => ({
-  id: `00000000-0000-4000-8000-${String(next++).padStart(12, '0')}`, kind: 'raw', line: null, name, unit: 'kg', kg_per_pack: null, size_code: null, status: 'active', last_date: null, ...change,
+  id: `00000000-0000-4000-8000-${String(next++).padStart(12, '0')}`, kind: 'raw', line: null, name, unit: 'kg', kg_per_pack: null, size_code: null, status: 'active', last_in: null, last_out: null, last_date: null, ...change,
 })
 type Row = DayReport['products'][number]
 export const row = (name: string, change: Partial<Row> = {}): Row => ({

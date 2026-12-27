@@ -3,7 +3,7 @@ import type { Locale } from '@plastic/contracts'
 import { mdiArrowLeft, mdiHistory, mdiMagnify } from '@mdi/js'
 import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationRaw, useRouter } from 'vue-router'
 import { useDisplay, useLayout } from 'vuetify'
 import { ApiError } from '../../shared/api-client.ts'
 import ConfirmDialog from '../../shared/ConfirmDialog.vue'
@@ -22,7 +22,7 @@ import DaySection from './DaySection.vue'
 import EntryDetailsDialog from './EntryDetailsDialog.vue'
 import { placeId, type SaveResult, type Target, useDay } from './use-day.ts'
 
-const props = defineProps<{ date: string; /** Форму открыли из отчёта за день. */ fromReport?: boolean }>()
+const props = defineProps<{ date: string; /** Откуда форму открыли. */ back: RouteLocationRaw }>()
 const { locale } = useI18n()
 const router = useRouter()
 const { mobile, height } = useDisplay()
@@ -194,7 +194,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
 <template>
   <v-container>
     <div class="d-flex align-center ga-2 mb-2">
-      <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push(fromReport ? `/reports?date=${date}` : '/days')" />
+      <v-btn :icon="mdiArrowLeft" variant="text" :aria-label="$t('nav.back')" @click="router.push(back)" />
       <div class="flex-grow-1">
         <h1 class="text-title-large">{{ mobile ? formatDayBrief(date, locale as Locale, today) : formatDay(date, locale as Locale) }}</h1>
         <v-chip v-if="date !== today" color="warning" size="small">{{ $t('dayForm.notToday') }}</v-chip>

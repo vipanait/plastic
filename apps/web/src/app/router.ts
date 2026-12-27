@@ -10,6 +10,7 @@ import DaysPage from '../features/days/DaysPage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import ProductsPage from '../features/products/ProductsPage.vue'
 import { periodQuery } from '../features/reports/periods.ts'
+import { viewParams, viewQuery } from '../features/reports/report-view.ts'
 import ReportPage from '../features/reports/ReportPage.vue'
 import UsersPage from '../features/users/UsersPage.vue'
 import LoadingState from '../shared/LoadingState.vue'
@@ -25,22 +26,25 @@ declare module 'vue-router' {
   }
 }
 
-/** Прокрутка после возврата: ждём, пока страница снова загрузится и станет не короче прежней. */
-async function heightFor(top: number): Promise<void> {
+/** Прокрутка после возврата: ждём, пока страница снова загрузится и станет не короче прежней. Человек уже листает сам — не мешаем. */
+async function heightFor(top: number): Promise<boolean> {
+  const moved = new AbortController()
+  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(type, () => moved.abort(), { capture: true, passive: true, signal: moved.signal })
   const deadline = Date.now() + 3000
-  while (document.documentElement.scrollHeight < top + window.innerHeight && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50))
+  const fits = () => document.documentElement.scrollHeight >= top + window.innerHeight
+  while (!fits() && Date.now() < deadline && !moved.signal.aborted) await new Promise((resolve) => setTimeout(resolve, 50))
+  const ready = fits() && !moved.signal.aborted
+  moved.abort()
+  return ready
 }
 /** Настройки, которые открывают другой экран отчёта. Поиск и фильтры страницу не двигают. */
-const screens = ['period', 'date', 'view', 'mode', 'detail', 'product']
+const screens = ['period', 'date', 'from', 'to', 'view', 'mode', 'detail', 'product']
 
 export const createPages = (history: RouterHistory) =>
   createRouter({
     history,
     async scrollBehavior(to, from, saved) {
-      if (saved) {
-        await heightFor(saved.top)
-        return saved
-      }
+      if (saved) return (await heightFor(saved.top)) && saved
       // К таблице из ссылки прокручивает сама страница.
       if (to.query.section && to.query.mode !== 'days' && to.query.section !== from.query.section) return false
       return to.path !== from.path || screens.some((name) => to.query[name] !== from.query[name]) ? { top: 0 } : false
@@ -57,7 +61,11 @@ export const createPages = (history: RouterHistory) =>
       { path: '/reports', component: ReportPage, meta: { roles: ['admin'], title: 'nav.report' }, props: ({ query }) => ({ query: periodQuery(query) }) },
       {
         path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, meta: { title: 'nav.days' },
-        props: ({ params, query }) => ({ date: params.date, fromReport: query.from === 'report' }),
+        props: ({ params, query }) => ({
+          date: params.date,
+          // В отчёт возвращаемся с теми же вкладкой и фильтром.
+          back: query.from === 'report' ? { path: '/reports', query: { date: params.date, ...viewParams(viewQuery(query)) } } : '/days',
+        }),
         beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/days',
       },
       { path: '/users', component: UsersPage, meta: { roles: ['admin'], title: 'nav.users' } },

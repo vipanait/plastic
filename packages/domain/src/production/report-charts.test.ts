@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemPeriod } from './report.ts'
-import { type ChartItem, chartParts, daysOfStock, periodCharts, periodDetails } from './report-charts.ts'
+import { type ChartItem, chartParts, fullDays, periodCharts, periodDetails, stockCover } from './report-charts.ts'
 import { parseSize } from './size.ts'
 import { addDays } from './work-date.ts'
 
@@ -114,7 +114,7 @@ describe('из чего сложилось главное число', () => {
 })
 
 it('на сколько дней хватит сырья: полные дни, другой расход не считается', () => {
-  expect(daysOfStock('100', [{ out: '200', outOther: '20' }, { out: '30', outOther: '0' }])).toBe(14)
-  expect(daysOfStock('0', [{ out: '1', outOther: '0' }])).toBe(0)
-  expect(daysOfStock('100', [{ out: '5', outOther: '5' }])).toBeNull()
+  expect(fullDays(stockCover('100', [{ out: '200', outOther: '20' }, { out: '30', outOther: '0' }])!)).toBe(14)
+  expect(fullDays(stockCover('0', [{ out: '1', outOther: '0' }])!)).toBe(0)
+  expect(stockCover('100', [{ out: '5', outOther: '5' }])).toBeNull()
 })

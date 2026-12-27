@@ -31,6 +31,7 @@ export async function openSite(options: {
   /** Ответы API по ключу «GET /v1/me». */
   api?: Record<string, Handler>
 }) {
+  window.history.replaceState(null, '')
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: options.width ?? 1280 })
   const calls: Call[] = []
   let token = options.token === undefined ? 'old' : options.token

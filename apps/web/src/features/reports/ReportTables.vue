@@ -9,6 +9,7 @@ import TotalsTables from './TotalsTables.vue'
 defineProps<{ from: string; to: string; /** Ещё не загружены или не загрузились. */ totals: TotalsReport | null }>()
 /** Раскрытые таблицы. Хранятся снаружи: при смене месяца и вкладки остаются раскрытыми. */
 const opened = defineModel<string[]>('opened', { required: true })
+const shown = defineModel<string | null>('shown', { required: true })
 const { view, open, adjust } = useReportView()
 /** Фильтры у режимов разные, поэтому не переносятся. */
 const setMode = (mode: TablesMode) => open({ mode, section: undefined, detail: undefined, product: undefined, q: '' })
@@ -29,7 +30,7 @@ const setMode = (mode: TablesMode) => open({ mode, section: undefined, detail: u
       <ReportDetails :from="from" :to="to" :metric="view.detail" :group="view.group" class="mb-4" />
     </template>
     <ReportDaysTable v-if="view.mode === 'days'" :from="from" :to="to" />
-    <TotalsTables v-else-if="totals" v-model:opened="opened" :report="totals" />
+    <TotalsTables v-else-if="totals" v-model:opened="opened" v-model:shown="shown" :report="totals" />
     <CountsTable v-if="totals && totals.counts.length > 0" :report="totals" class="mt-4" />
   </div>
 </template>

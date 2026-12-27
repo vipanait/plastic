@@ -1,6 +1,6 @@
 import type {
   AddMember, AddProduct, AddStockCount, ApiErrorBody, ChangeStockCount, Day, DayHistory, DayIssue, DayList, DayReport, ErrorCode, Locale, Me, Member, Product,
-  FlowGroup, FlowMetric, ReportDays, ReportDetails, ReportSection, SaveDay, StockCount, TotalsReport, UpdateMember, UpdateProduct,
+  ComparedKind, Comparison, ComparisonReport, FlowGroup, FlowMetric, ReportDays, ReportDetails, ReportSection, SaveDay, StockCount, TotalsReport, UpdateMember, UpdateProduct,
 } from '@plastic/contracts'
 
 const TIMEOUT_MS = 20_000
@@ -86,6 +86,8 @@ export function createApi(deps: ApiDeps) {
     /** Без даты — сегодня. */
     dayReport: (date?: string) => request<DayReport>('GET', `/v1/reports/day${date ? `?date=${date}` : ''}`),
     reportTotals: (from: string, to: string) => request<TotalsReport>('GET', `/v1/reports/totals?from=${from}&to=${to}`),
+    reportComparison: (from: string, to: string, compare: Comparison, period: ComparedKind) =>
+      request<ComparisonReport>('GET', `/v1/reports/comparison?from=${from}&to=${to}&compare=${compare}&period=${period}`),
     reportDetails: (from: string, to: string, metric: FlowMetric, group: FlowGroup) =>
       request<ReportDetails>('GET', `/v1/reports/details?from=${from}&to=${to}&metric=${metric}&group=${group}`),
     reportDays: (from: string, to: string, section: ReportSection) => request<ReportDays>('GET', `/v1/reports/days?from=${from}&to=${to}&section=${section}`),
