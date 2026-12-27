@@ -1,11 +1,12 @@
 import {
-  type Changes, changesQuerySchema, changesSchema, reviewSchema, type ComparedKind, type Comparison, comparisonQuerySchema, comparisonReportSchema, type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
+  type Changes, changesQuerySchema, changesSchema, reviewSchema, type ComparedKind, type Stock, stockQuerySchema, stockSchema, type Comparison, comparisonQuerySchema, comparisonReportSchema, type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
   type ReportDetails, reportDetailsQuerySchema, reportDetailsSchema, type ReportProduct,
   type TotalKey, type TotalsReport, totalsQuerySchema, totalsReportSchema,
 } from '@plastic/contracts'
 import type { ComparisonDto } from '../application/production/comparison.ts'
 import type { ChangeCursor, ChangeFilter } from '../application/production/report-ports.ts'
 import type { ChangesDto, ReviewDto } from '../application/production/review.ts'
+import type { StockDto, StockFilter } from '../application/production/stock.ts'
 import type { DatedProductDto, DayReportDto, ReportDaysDto, ReportDetailsDto, ReportProductDto, TotalsReportDto } from '../application/production/reports.ts'
 import { toAmounts } from './day-routes.ts'
 import { json } from './openapi.ts'
@@ -19,6 +20,7 @@ export interface ReportDeps {
   getComparison(from: string, to: string, by: Comparison, kind: ComparedKind): Promise<ComparisonDto>
   getReview(from: string, to: string): Promise<ReviewDto>
   getChanges(from: string, to: string, filter: ChangeFilter, after?: ChangeCursor): Promise<ChangesDto>
+  getStock(date: string, filter: StockFilter, page: number): Promise<StockDto>
 }
 
 const admins = ['admin'] as const
@@ -58,6 +60,12 @@ const toCursor = ({ log, position }: ChangeCursor) => `${log}-${position}`
 const parseCursor = (text: string): ChangeCursor => { const [log, position] = text.split('-').map(Number); return { log: log!, position: position! } }
 const toChanges = ({ items, total, products, next }: ChangesDto): Changes => ({
   total, products, next_cursor: next && toCursor(next), items: items.map(({ cursor, at, before, after, ...item }) => ({ ...item, id: toCursor(cursor), at: at.toISOString(), before: toAmounts(before), after: toAmounts(after) })),
+})
+
+const toStock = ({ items, ...report }: StockDto): Stock => ({
+  ...report, items: items.map(({ product, sizeCode, closing, kg, perDay, coverDays, historyFrom, lastMove, lastCount }) => ({
+    ...toProduct({ ...product, sizeCode }), closing, kg, per_day: perDay, cover_days: coverDays, history_from: historyFrom, last_move: lastMove, last_count: lastCount,
+  })),
 })
 
 export function reportRoutes(route: ReturnType<typeof createRouter>, deps: ReportDeps): void {
@@ -133,6 +141,17 @@ export function reportRoutes(route: ReturnType<typeof createRouter>, deps: Repor
     async (c) => {
       const { from, to, reason, product_id: productId, cursor } = c.req.valid('query')
       return c.json(toChanges(await deps.getChanges(from, to, { reason, productId }, cursor ? parseCursor(cursor) : undefined)), 200)
+    },
+  )
+  route(
+    admins,
+    {
+      method: 'get', path: '/v1/reports/stock', summary: 'Остатки по справочнику на конец дня', request: { query: stockQuerySchema },
+      responses: { 200: json(stockSchema, 'Страница позиций'), ...failed },
+    },
+    async (c) => {
+      const { date, page, ...filter } = c.req.valid('query')
+      return c.json(toStock(await deps.getStock(date, filter, page)), 200)
     },
   )
 }

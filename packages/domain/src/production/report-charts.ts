@@ -98,9 +98,12 @@ export function periodCharts(items: readonly ChartItem[], from: string, to: stri
 /** За сколько последних дней считается средний расход сырья. */
 export const COVER_DAYS = 30
 
+/** Расход в производство: без возвратов на переплавку и других причин. */
+export const usedInProduction = (entries: readonly Pick<DayAmounts, 'out' | 'outOther'>[]): Decimal => sum(entries.map(({ out, outOther }) => new Decimal(out).minus(outOther)))
+
 /** На сколько дней хватит остатка при среднем расходе за COVER_DAYS дней, без округления. Пусто, если позицию не расходовали. */
 export function stockCover(closing: string, entries: readonly Pick<DayAmounts, 'out' | 'outOther'>[]): Decimal | null {
-  const used = sum(entries.map(({ out, outOther }) => new Decimal(out).minus(outOther)))
+  const used = usedInProduction(entries)
   return used.isZero() ? null : new Decimal(closing).times(COVER_DAYS).div(used)
 }
 /** Полные дни. */

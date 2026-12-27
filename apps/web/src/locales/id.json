@@ -351,7 +351,8 @@
     "openDetails": "Buka rincian",
     "lemOnly": "Tanpa ukuran L dan PP: ukuran itu tetap di dalam pabrik.",
     "item": "Barang: {name}",
-    "itemMissing": "Barang ini tidak punya data dalam periode ini"
+    "itemMissing": "Barang ini tidak punya data dalam periode ini",
+    "stock": "Stok"
   },
   "total": {
     "production": "Produksi",
@@ -421,7 +422,40 @@
     "days": "{n} hari",
     "lessThanDay": "< 1 hari",
     "out": "Habis",
-    "shortage": "Kurang {qty}"
+    "shortage": "Kurang {qty}",
+    "onDate": "Stok pada {date}",
+    "search": "Cari nama atau kode",
+    "quick": "Filter cepat",
+    "lemSale": "Mesin Lem untuk dijual (tanpa L dan PP)",
+    "finishedAll": "Barang jadi termasuk Pop Ice",
+    "sortBy": "Urutkan",
+    "found": "{n} barang",
+    "weight": "total {kg} kg",
+    "limits": "Batas ini hanya untuk melihat daftar, bukan norma pembelian.",
+    "usageNote": "Pemakaian per hari adalah rata-rata pemakaian produksi 30 hari terakhir, hanya untuk bahan baku.",
+    "perDay": "Pemakaian / hari",
+    "lastMove": "Mutasi terakhir",
+    "lastCount": "Hitungan terakhir",
+    "cover": "Cukup untuk",
+    "noUse": "Tidak dipakai 30 hari",
+    "pack": "Kemasan",
+    "packWeight": "{kg} kg per kemasan",
+    "inKg": "Dalam kg",
+    "history": "Catatan",
+    "shortHistory": "Catatan baru ada sejak {date}, rata-rata bisa terlalu rendah",
+    "show": {
+      "all": "Semua",
+      "low": "Bahan baku: kurang dari 7 hari atau minus",
+      "zero": "Saldo nol",
+      "idle": "Tanpa mutasi 60 hari atau lebih"
+    },
+    "sort": {
+      "form": "Seperti formulir harian",
+      "name": "Nama",
+      "cover": "Stok paling cepat habis",
+      "balance": "Saldo terbesar",
+      "last_move": "Mutasi paling lama"
+    }
   },
   "compare": {
     "title": "Bandingkan dengan",
@@ -441,7 +475,7 @@
     "title": "Perlu ditinjau",
     "asOf": "Per {date}",
     "low": "{n} bahan baku: stok kurang dari 7 hari atau minus",
-    "partial": "{n} hari baru terisi satu bagian",
+    "partial": "{n} hari hanya terisi satu bagian",
     "empty": "Tidak ada catatan",
     "changes": "{n} perubahan data untuk dilihat",
     "lem_only": "Hanya Mesin Lem",

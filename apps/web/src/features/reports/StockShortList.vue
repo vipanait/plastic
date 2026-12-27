@@ -1,27 +1,28 @@
 <script setup lang="ts">
 import type { Locale, ReportCharts } from '@plastic/contracts'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatShortDay } from '../../shared/dates.ts'
 import { useAmount, useCover } from './cover.ts'
 import ProductLink from './ProductLink.vue'
+import { useReportView } from './report-view.ts'
 
 /** Сырьё, которое кончится раньше остального. Порядок задаёт сервер. */
 const props = defineProps<{ stock: ReportCharts['stock']; /** На какой день остаток. */ date: string }>()
 const { locale } = useI18n()
+const { linkTo } = useReportView()
 const amount = useAmount()
 const cover = useCover()
 const SHORT = 3
-const all = ref(false)
-const rows = computed(() => (all.value ? props.stock : props.stock.slice(0, SHORT)))
+const rows = computed(() => props.stock.slice(0, SHORT))
 </script>
 
 <template>
   <v-card flat border rounded="lg">
     <v-card-item>
       <v-card-title tag="h2" class="text-wrap">{{ $t('stock.title') }}</v-card-title>
-      <template v-if="stock.length > SHORT" #append>
-        <v-btn variant="text" color="primary" @click="all = !all">{{ $t(all ? 'stock.viewLess' : 'stock.viewAll') }}</v-btn>
+      <template #append>
+        <v-btn variant="text" color="primary" :active="false" :to="linkTo({ view: 'stock', part: 'raw', sort: 'cover' })">{{ $t('stock.viewAll') }}</v-btn>
       </template>
     </v-card-item>
     <v-card-text>

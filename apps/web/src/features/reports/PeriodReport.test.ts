@@ -74,16 +74,13 @@ it.each([1280, 390])('главная администратора — обзор
 })
 
 const stockRow = (name: string, closing: string, days: number, unit: 'kg' | 'pack' = 'kg') => ({ product_id: product(name).id, name, unit, closing, days })
-it('сырьё: три самых срочных, минус и «меньше дня» словами, остальное по кнопке', async () => {
+it('сырьё: три самых срочных, минус и «меньше дня» словами, остальное на складе', async () => {
   const stock = [stockRow('MINUS', '-5', -2), stockRow('ZERO', '0', 0), stockRow('CRUMBS', '3', 0), stockRow('BAGS', '7', 12, 'pack'), stockRow('PLENTY', '9000', 1500)]
   await open({ api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts: { ...charts, stock } }) } })
   for (const part of ['MINUSShort by 5 kg', 'ZEROOut of stock', 'CRUMBS3 kg< 1 day']) expect(main()).toContain(part)
   expect(main()).not.toContain('BAGS')
   expect(main()).not.toContain('-2')
-  await click(button('View all'))
-  for (const part of ['BAGS7 packs12 days', 'PLENTY9,000 kg1,500 days']) expect(main()).toContain(part)
-  await click(button('Show less'))
-  expect(main()).not.toContain('BAGS')
+  expect(link('View all')[0]!.getAttribute('href')).toBe('/reports?period=month&view=stock&part=raw&sort=cover')
 })
 
 const link = (name: string) => [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].filter((item) => (item.getAttribute('aria-label') ?? item.textContent!).replace(/[\s\u2009]+/g, ' ').trim().startsWith(name))
@@ -94,7 +91,7 @@ it('каждое главное число ведёт к своим позици
   const site = await open({
     api: {
       [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, charts }),
-      ...details('produced', 'finished', [{ ...pack, last_in: '2026-03-02', last_date: '2026-03-09', qty: '12', kg: '30' }], '30'), ...details('closing', 'lem', [], '0'),
+      ...details('produced', 'finished', [{ ...pack, last_in: '2026-03-02', last_date: '2026-03-09', qty: '12', kg: '30' }], '30'),
     },
   })
   await click(link('Produced, Finished goods: 30 kg')[0]!)
@@ -105,10 +102,7 @@ it('каждое главное число ведёт к своим позици
   await click(button('Remove the filter'))
   expect(site.path()).toBe(TABLES)
   await click(button('Overview'))
-  await click(link('Closing balance, Mesin Lem: 46 kg')[0]!)
-  expect(site.path()).toBe(`${TABLES}&detail=closing&group=lem`)
-  expect(main()).toContain('Without L and PP sizes')
-  await click(button('Overview'))
+  expect(link('Closing balance, Mesin Lem: 46 kg')[0]!.getAttribute('href')).toBe('/reports?period=month&view=stock&part=lem_sale')
   expect(link('Sold, Finished goods')[0]!.getAttribute('href')).toBe(`${TABLES}&section=sales`)
   for (const part of ['Percentage: 25%', 'Loss: 10 kg']) expect(link(`Processing losses, ${part}`)[0]!.getAttribute('href')).toBe(`${TABLES}&section=processing`)
 })

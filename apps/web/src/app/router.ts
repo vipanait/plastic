@@ -56,7 +56,9 @@ export const createPages = (history: RouterHistory) =>
       }
       // К таблице из ссылки прокручивает сама страница.
       if (to.query.section && to.query.mode !== 'days' && to.query.section !== from.query.section) return false
-      return to.path !== from.path || screens.some((name) => to.query[name] !== from.query[name]) ? { top: 0 } : false
+      // В списке операций позиция — это фильтр, а не другой экран.
+      const isFilter = (name: string) => name === 'product' && to.query.view === 'review' && from.query.view === 'review'
+      return to.path !== from.path || screens.some((name) => to.query[name] !== from.query[name] && !isFilter(name)) ? { top: 0 } : false
     },
     routes: [
       { path: '/login', component: LoginPage, meta: { public: true } },

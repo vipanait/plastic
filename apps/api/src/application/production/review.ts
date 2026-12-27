@@ -1,7 +1,7 @@
-import { checkPeriod, type DayGap, daysToReview, isLow } from '@plastic/domain'
+import { checkPeriod, type DayGap, daysToReview, stockList } from '@plastic/domain'
 import type { ProductionUnitOfWork } from './ports.ts'
 import type { ChangeCursor, ChangeFilter, FlaggedChange } from './report-ports.ts'
-import { isActiveRaw, readStockAt } from './stock.ts'
+import { readStockAt } from './stock.ts'
 
 export interface ReviewDto {
   from: string
@@ -23,7 +23,8 @@ export const getReview =
       const stock = await readStockAt(products, reports, to)
       return {
         from, to,
-        low: stock.filter(({ product, closing, cover }) => isActiveRaw(product) && isLow(closing, cover)).length,
+        // Тот же отбор, что во вкладке «Stok»: число и список не разойдутся.
+        low: stockList(stock, { show: 'low' }).length,
         days: daysToReview({ from, to, today: now, first: await reports.firstEntry() }, await days.list(from, to)),
         changes: await reports.countChanges(from, to, {}),
       }

@@ -1,9 +1,9 @@
-import { type ChangeReason, changeReasonSchema, type Comparison, comparisonSchema, type FlowMetric, flowMetricSchema, totalKeySchema } from '@plastic/contracts'
+import { type ChangeReason, changeReasonSchema, type Comparison, comparisonSchema, type FlowMetric, flowMetricSchema, type StockPart, stockPartSchema, type StockShow, stockShowSchema, type StockSort, stockSortSchema, totalKeySchema } from '@plastic/contracts'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 /** review — список, который открывают с обзора. */
-const views = ['overview', 'review', 'tables'] as const
+const views = ['overview', 'review', 'tables', 'stock'] as const
 export type ReportTab = (typeof views)[number]
 const modes = ['total', 'days'] as const
 export type TablesMode = (typeof modes)[number]
@@ -38,6 +38,11 @@ export interface ReportView {
   compare?: Comparison | undefined
   /** Причина в списке необычных операций. */
   reason?: ChangeReason | undefined
+  /** Отбор, раздел, порядок и страница склада. */
+  show: StockShow
+  part?: StockPart | undefined
+  sort?: StockSort | undefined
+  page?: string | undefined
   q: string
   top?: '10' | undefined
   codes: CodeFilter
@@ -53,14 +58,17 @@ export function viewQuery(query: Record<string, unknown>): ReportView {
   return {
     view: one('view', views) ?? 'overview', mode, section: mode === 'days' ? one('section', daySections) : one('section', totalSections),
     detail: mode === 'days' ? undefined : one('detail', flowMetricSchema.options), group: one('group', groups) ?? 'finished', step: one('step', ['week']), compare: one('compare', compared), reason: one('reason', changeReasonSchema.options), product: like('product', uuid), month: like('month', month), measure: one('measure', measures) ?? 'in',
+    show: one('show', stockShowSchema.options) ?? 'all', part: one('part', stockPartSchema.options), sort: one('sort', stockSortSchema.options), page: like('page', /^[1-9]\d{0,2}$/),
     q: like('q', /^.{1,80}$/) ?? '', top: one('top', ['10']), codes: one('codes', codeFilters) ?? 'nonzero',
   }
 }
 
-const defaults: Partial<Record<keyof ReportView, string>> = { view: 'overview', mode: 'total', group: 'finished', measure: 'in', codes: 'nonzero' }
+const defaults: Partial<Record<keyof ReportView, string>> = { view: 'overview', mode: 'total', group: 'finished', measure: 'in', codes: 'nonzero', show: 'all', page: '1' }
+/** Настройки склада вне его вкладки не видны, поэтому в другие адреса не попадают. */
+const stockOnly = ['show', 'part', 'sort', 'page']
 /** Только то, что отличается от обычного вида: прежние адреса отчёта не меняются. */
 export const viewParams = (view: ReportView): Record<string, string> =>
-  Object.fromEntries(Object.entries(view).filter(([name, value]) => value && value !== defaults[name as keyof ReportView])) as Record<string, string>
+  Object.fromEntries(Object.entries(view).filter(([name, value]) => value && (view.view === 'stock' || !stockOnly.includes(name)) && value !== defaults[name as keyof ReportView])) as Record<string, string>
 
 /** Фильтр позиции виден в отчёте за день, в таблице по дням и в списке операций. В остальных местах его не заметили бы, поэтому он туда не переходит. */
 export const forPeriod = (view: ReportView, oneDay: boolean): ReportView => (oneDay || view.mode === 'days' || view.view === 'review' ? view : { ...view, product: undefined })
