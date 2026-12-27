@@ -3,11 +3,14 @@ import { and, asc, eq, gt, gte, lte, max, min, or, sql } from 'drizzle-orm'
 import type { ProductMarks, ReportRepository } from '../../application/production/report-ports.ts'
 import { balancesAt } from './balances.ts'
 import type { Tx } from './client.ts'
+import { createFlaggedChanges } from './flagged-changes.ts'
 import { dayEntries, stockCounts } from './schema.ts'
 
 const moved = or(gt(dayEntries.qtyIn, '0'), gt(dayEntries.qtyOut, '0'))
 
 export const createReportRepository = (tx: Tx): ReportRepository => ({
+  ...createFlaggedChanges(tx),
+
   openings: (date) => balancesAt(tx, { date: addDays(date, -1) }),
 
   async entries(from, to) {
@@ -39,6 +42,11 @@ export const createReportRepository = (tx: Tx): ReportRepository => ({
       .where(and(eq(stockCounts.status, 'active'), gte(stockCounts.countDate, from), lte(stockCounts.countDate, to)))
       .orderBy(asc(stockCounts.countDate))
     return rows.map((row) => ({ ...row, qty: toQuantity(row.qty) }))
+  },
+
+  async firstEntry() {
+    const [row] = await tx.select({ date: min(dayEntries.workDate) }).from(dayEntries).where(moved)
+    return row?.date ?? null
   },
 
   async marks(date) {

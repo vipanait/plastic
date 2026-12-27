@@ -67,7 +67,8 @@ export async function openSite(options: {
       body: init.body ? JSON.parse(String(init.body)) : undefined,
     }
     calls.push(call)
-    const handler = handlers[`${call.method} ${call.path}`]
+    const quiet = call.path.startsWith('/v1/reports/review?') ? () => json({ from: '', to: '', low: 0, days: [], changes: 0 }) : undefined
+    const handler = handlers[`${call.method} ${call.path}`] ?? quiet
     if (!handler) throw new Error(`Нет ответа для ${call.method} ${call.path}`)
     return handler(call)
   })

@@ -436,5 +436,32 @@
     "noData": "No data to compare",
     "points": "pp",
     "change": "Change"
+  },
+  "review": {
+    "title": "Needs review",
+    "asOf": "As of {date}",
+    "low": "{n} raw material: less than 7 days of stock or below zero | {n} raw materials: less than 7 days of stock or below zero",
+    "partial": "{n} day with only one part recorded | {n} days with only one part recorded",
+    "empty": "No records",
+    "changes": "{n} data change to look at | {n} data changes to look at",
+    "lem_only": "Only Mesin Lem",
+    "jenis_only": "Only Jenis Barang",
+    "days": "Days without full records",
+    "daysNote": "A day without records can be a day off. Today and the days before the first record are not listed.",
+    "changesTitle": "Data changes",
+    "changesNote": "Numbers saved after a warning, and PP PACK income entered by hand. They may have been corrected since.",
+    "noChanges": "No such changes in this period",
+    "reason": "Reason",
+    "allReasons": "All reasons",
+    "allItems": "All items",
+    "UNUSUALLY_LARGE": "Large number confirmed",
+    "UNUSUAL_COLUMN": "Usually empty column confirmed",
+    "NOT_ENOUGH_STOCK": "Saved with a balance below zero",
+    "PP_PACK_EDITED": "Income entered by hand",
+    "workDate": "Working day: {date}",
+    "saved": "Saved {time}, {name}",
+    "more": "Show more ({n} of {total})",
+    "noDays": "No such days in this period",
+    "noRecords": "{n} day without records | {n} days without records"
   }
 }

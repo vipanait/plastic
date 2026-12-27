@@ -37,6 +37,11 @@ async function heightFor(top: number): Promise<boolean> {
   moved.abort()
   return ready
 }
+/** Часть страницы из ссылки появляется после загрузки. */
+async function elementFor(hash: string): Promise<void> {
+  const deadline = Date.now() + 3000
+  while (!document.getElementById(hash.slice(1)) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50))
+}
 /** Настройки, которые открывают другой экран отчёта. Поиск и фильтры страницу не двигают. */
 const screens = ['period', 'date', 'from', 'to', 'view', 'mode', 'detail', 'product']
 
@@ -45,6 +50,10 @@ export const createPages = (history: RouterHistory) =>
     history,
     async scrollBehavior(to, from, saved) {
       if (saved) return (await heightFor(saved.top)) && saved
+      if (to.hash) {
+        await elementFor(to.hash)
+        return { el: to.hash }
+      }
       // К таблице из ссылки прокручивает сама страница.
       if (to.query.section && to.query.mode !== 'days' && to.query.section !== from.query.section) return false
       return to.path !== from.path || screens.some((name) => to.query[name] !== from.query[name]) ? { top: 0 } : false

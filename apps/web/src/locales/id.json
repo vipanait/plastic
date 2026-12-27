@@ -436,5 +436,32 @@
     "noData": "Tidak ada data pembanding",
     "points": "pp",
     "change": "Perubahan"
+  },
+  "review": {
+    "title": "Perlu ditinjau",
+    "asOf": "Per {date}",
+    "low": "{n} bahan baku: stok kurang dari 7 hari atau minus",
+    "partial": "{n} hari baru terisi satu bagian",
+    "empty": "Tidak ada catatan",
+    "changes": "{n} perubahan data untuk dilihat",
+    "lem_only": "Hanya Mesin Lem",
+    "jenis_only": "Hanya Jenis Barang",
+    "days": "Hari tanpa catatan lengkap",
+    "daysNote": "Hari tanpa catatan bisa saja hari libur. Hari ini dan hari sebelum catatan pertama tidak ditampilkan.",
+    "changesTitle": "Perubahan data",
+    "changesNote": "Angka yang disimpan setelah peringatan, dan masuk PP PACK yang diisi manual. Angkanya mungkin sudah diperbaiki.",
+    "noChanges": "Tidak ada perubahan seperti itu dalam periode ini",
+    "reason": "Alasan",
+    "allReasons": "Semua alasan",
+    "allItems": "Semua barang",
+    "UNUSUALLY_LARGE": "Angka besar dikonfirmasi",
+    "UNUSUAL_COLUMN": "Kolom yang biasanya kosong dikonfirmasi",
+    "NOT_ENOUGH_STOCK": "Disimpan dengan saldo minus",
+    "PP_PACK_EDITED": "Masuk diubah manual",
+    "workDate": "Tanggal kerja: {date}",
+    "saved": "Disimpan {time}, {name}",
+    "more": "Tampilkan lagi ({n} dari {total})",
+    "noDays": "Tidak ada hari seperti itu dalam periode ini",
+    "noRecords": "{n} hari tanpa catatan"
   }
 }
