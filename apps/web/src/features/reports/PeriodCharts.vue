@@ -10,7 +10,7 @@ import { type ChartView, flowData, lossData, sizeCodeData, stockData, topSalesDa
 const props = defineProps<{ report: TotalsReport }>()
 /** Раскрытые графики на телефоне. Хранятся снаружи: при смене месяца остаются раскрытыми. */
 const opened = defineModel<string[]>('opened', { required: true })
-const { mobile } = useDisplay()
+const { mobile, xs } = useDisplay()
 const { n, t, locale } = useI18n()
 /** Главные числа без дробной части: точные стоят в таблицах. */
 const whole = (value: string) => n(Number(value), { maximumFractionDigits: 0 })
@@ -18,11 +18,16 @@ const language = computed(() => locale.value as Locale)
 
 const numbers = computed(() => {
   const { finished, lem, loss } = props.report.charts.summary
-  const both = (key: 'produced' | 'sold' | 'closing') => ({ value: `${whole(finished[key])} kg`, note: `Mesin Lem: ${whole(lem[key])} kg` })
+  const both = (key: 'produced' | 'sold' | 'closing') => ({
+    value: `${whole(finished[key])} kg`, about: t('kind.finished'), second: 'Mesin Lem', secondValue: `${whole(lem[key])} kg`,
+  })
   return [
     { title: t('charts.produced'), ...both('produced') },
     { title: t('charts.sold'), ...both('sold') },
-    { title: t('report.processing'), value: loss.percent === null ? '–' : `${n(Number(loss.percent), { maximumFractionDigits: 1 })}%`, note: `${whole(loss.kg)} kg` },
+    {
+      title: t('report.processing'), value: loss.percent === null ? '–' : `${n(Number(loss.percent), { maximumFractionDigits: 1 })}%`, about: t('charts.percent'),
+      second: t('report.loss'), secondValue: `${whole(loss.kg)} kg`,
+    },
     { title: t('charts.closing'), ...both('closing') },
   ]
 })
@@ -47,13 +52,17 @@ const frame = computed(() => (mobile.value
 
 <template>
   <div>
-    <v-row class="mb-2">
+    <v-row density="comfortable" class="mb-2">
       <v-col v-for="item in numbers" :key="item.title" cols="6" lg="3">
-        <v-card variant="tonal" class="h-100">
+        <v-card flat border rounded="lg" class="h-100">
           <v-card-text>
-            <div class="text-body-medium">{{ item.title }}</div>
-            <div class="text-headline-small font-weight-medium">{{ item.value }}</div>
-            <div class="text-body-small">{{ item.note }}</div>
+            <h2 class="text-title-small text-medium-emphasis">{{ item.title }}</h2>
+            <!-- На узком телефоне мельче: семизначное число не должно рваться посреди цифр. -->
+            <div class="font-weight-medium" :class="xs ? 'text-title-large' : 'text-headline-small'">{{ item.value }}</div>
+            <div class="text-body-small text-medium-emphasis">{{ item.about }}</div>
+            <v-divider class="my-2" />
+            <div class="text-body-small">{{ item.second }}</div>
+            <div class="text-body-medium font-weight-medium">{{ item.secondValue }}</div>
           </v-card-text>
         </v-card>
       </v-col>
