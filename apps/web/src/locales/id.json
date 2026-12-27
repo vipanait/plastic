@@ -68,7 +68,8 @@
   "unit": {
     "kg": "Kilogram",
     "pack": "Kemasan",
-    "packWeight": "Kemasan {kg} kg"
+    "packWeight": "Kemasan {kg} kg",
+    "packEach": "Kemasan · {kg} kg/kemasan"
   },
   "productForm": {
     "addTitle": "Barang baru",
@@ -226,6 +227,7 @@
     "nothing": "Tidak ditemukan",
     "askAdmin": "Jika barang tidak ada, hubungi administrator.",
     "changes": "Barang diubah: {n}",
+    "changed": "Diubah",
     "changedBy": "Perubahan terakhir: {name}, {time}",
     "autoIn": "Jumlah ukuran L",
     "autoSum": "Jumlah ukuran L: {sum}",

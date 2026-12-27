@@ -13,6 +13,14 @@ export function useUnit() {
   return ({ kg_per_pack }: { kg_per_pack: string | null }): string => (kg_per_pack === null ? t('unit.kg') : t('unit.packWeight', { kg: format(kg_per_pack) }))
 }
 
+/** Чем считать, вводя число в форму: «Kilogram» или «Kemasan · 5 kg/kemasan». */
+export function useCountedIn() {
+  const { t } = useI18n()
+  const format = useQuantity()
+  return ({ unit, kg_per_pack }: { unit: 'kg' | 'pack'; kg_per_pack: string | null }): string =>
+    (unit === 'pack' && kg_per_pack !== null ? t('unit.packEach', { kg: format(kg_per_pack) }) : t(`unit.${unit}`))
+}
+
 /** Разница со знаком: «+5» или «-5». */
 export function useDifference() {
   const { n } = useI18n()

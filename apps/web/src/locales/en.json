@@ -68,7 +68,8 @@
   "unit": {
     "kg": "Kilograms",
     "pack": "Packs",
-    "packWeight": "Packs of {kg} kg"
+    "packWeight": "Packs of {kg} kg",
+    "packEach": "Packs · {kg} kg/pack"
   },
   "productForm": {
     "addTitle": "New item",
@@ -226,6 +227,7 @@
     "nothing": "Nothing found",
     "askAdmin": "If an item is missing, ask an administrator.",
     "changes": "Items changed: {n}",
+    "changed": "Changed",
     "changedBy": "Last changed by {name}, {time}",
     "autoIn": "Sum of L sizes",
     "autoSum": "Sum of L sizes: {sum}",
