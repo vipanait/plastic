@@ -17,6 +17,15 @@ const limit = ref(STEP)
 const short = computed(() => props.section.key === 'lem' && !props.searching && !all.value)
 const found = computed(() => (short.value ? props.section.rows.filter((row) => row.listed) : props.section.rows))
 const shown = computed(() => found.value.slice(0, limit.value))
+
+defineExpose({
+  /** Доводит список до нужной строки, если она в этом разделе. */
+  reveal(id: string) {
+    const place = () => found.value.findIndex((row) => row.product.id === id)
+    if (place() < 0 && props.section.rows.some((row) => row.product.id === id)) all.value = true
+    limit.value = Math.max(limit.value, Math.ceil((place() + 1) / STEP) * STEP)
+  },
+})
 </script>
 
 <template>

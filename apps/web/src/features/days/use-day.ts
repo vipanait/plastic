@@ -11,14 +11,20 @@ import { type SectionKey, sectionKeys, sectionOf } from '../../shared/sections.t
 
 /** Числа в том виде, как их набрал человек. */
 export interface Draft { in: string; returned: string; out: string; outOther: string; outReason: OutReason | null; inIsAuto: boolean }
-type NumberField = 'in' | 'returned' | 'out' | 'outOther'
 const numberFields = ['in', 'returned', 'out', 'outOther'] as const
+/** В порядке, в котором человек проходит строку: сначала поля в списке, потом «Подробнее». */
+const wrongFields = ['in', 'out', 'returned', 'outOther', 'reason', 'parts'] as const
+export type WrongField = (typeof wrongFields)[number]
+/** Куда привести человека. Без поля — просто к строке. */
+export interface Target { id: string; field?: WrongField | undefined }
+/** id элемента страницы. Названия и переводы для поиска не годятся: они повторяются и меняются. */
+export const placeId = (id: string, place: Exclude<WrongField, 'parts'> | 'details'): string => `day-${id}-${place}`
 
 export interface Row {
   product: DayProduct
   draft: Draft
-  /** Поля, которые не читаются как число, и parts — часть больше целого или нет причины. */
-  wrong: Partial<Record<NumberField | 'parts', true>>
+  /** Поля, которые не читаются как число, reason — не выбрана причина, parts — часть больше целого, и неясно, какое число исправлять. */
+  wrong: Partial<Record<WrongField, true>>
   changed: boolean
   /** Человек внёс приход или расход. Автоматический приход PP PACK не считается. */
   filled: boolean
@@ -31,7 +37,13 @@ export interface Row {
   shortage: string | null
 }
 
-export interface Section { key: SectionKey; rows: Row[]; filled: number }
+export interface Section {
+  key: SectionKey
+  rows: Row[]
+  /** Сколько строк внесено и сколько полей с ошибкой во всём разделе, а не только в найденном. */
+  filled: number
+  wrong: number
+}
 
 export interface Conflict { productId: string; name: string; column: Column; mine: string; minePart: string; theirs: string; theirsPart: string }
 export type SaveResult = 'saved' | 'invalid' | 'confirm' | 'shortage' | 'conflict'
@@ -116,8 +128,9 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
       entries: product.usual.entries, inFilled: product.usual.in_filled, outFilled: product.usual.out_filled,
     })
     if (firstShortage(date, stock, before, amounts)) row.shortage = row.closing.replace('-', '')
+    if (outOther !== '0' && amounts.outReason === null) row.wrong.reason = true
     try {
-      checkAmounts(amounts)
+      checkAmounts(row.wrong.reason ? { ...amounts, outReason: 'other' } : amounts)
     } catch {
       row.wrong.parts = true
     }
@@ -134,16 +147,28 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   const changed = computed(() => rows.value.filter((row) => row.changed))
   const dirty = computed(() => changed.value.length > 0)
 
-  const sections = computed((): Section[] => {
-    const text = foldName(query.value)
-    return sectionKeys.map((key) => {
-      const all = rows.value.filter((row) => sectionOf(row.product) === key)
-      return {
-        key, filled: all.filter((row) => row.filled).length,
-        rows: all.filter((row) => (!onlyFilled.value || row.listed) && foldName(row.product.name).includes(text)),
-      }
-    }).filter((section) => section.rows.length > 0)
-  })
+  const wrongIn = (list: Row[]): Target[] => list.flatMap(({ product, wrong }) => wrongFields.filter((field) => wrong[field]).map((field) => ({ id: product.id, field })))
+  /** Вся форма по порядку, без поиска и фильтра. */
+  const full = computed((): Section[] => sectionKeys.map((key) => {
+    const all = rows.value.filter((row) => sectionOf(row.product) === key)
+    return { key, rows: all, filled: all.filter((row) => row.filled).length, wrong: wrongIn(all).length }
+  }))
+  const mistakes = computed(() => full.value.flatMap((section) => wrongIn(section.rows)))
+  const matches = (row: Row) => foldName(row.product.name).includes(foldName(query.value))
+  const sections = computed(() => full.value
+    .map((section) => ({ ...section, rows: section.rows.filter((row) => (!onlyFilled.value || row.listed) && matches(row)) }))
+    .filter((section) => section.rows.length > 0))
+  /** Список пуст только из-за фильтра: без него запрос что-то находит. */
+  const hiddenByFilter = computed(() => onlyFilled.value && sections.value.length === 0 && rows.value.some(matches))
+
+  /** Снимает только то, что прячет позицию, и называет её раздел. */
+  function reveal(id: string): SectionKey | null {
+    const row = rows.value.find((item) => item.product.id === id)
+    if (!row) return null
+    if (!row.listed) onlyFilled.value = false
+    if (!matches(row)) query.value = ''
+    return sectionOf(row.product)
+  }
 
   async function load(): Promise<void> {
     loading.value = true
@@ -168,7 +193,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   }
 
   async function save(): Promise<SaveResult> {
-    if (rows.value.some((row) => Object.keys(row.wrong).length > 0)) return 'invalid'
+    if (mistakes.value.length > 0) return 'invalid'
     busy.value = true
     try {
       return await send(true)
@@ -239,7 +264,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   }
 
   return {
-    day, rows, sections, changed, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, load, edit, save,
+    day, rows, sections, changed, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, save, reveal,
     /** Человек подтвердил все заданные вопросы. */
     confirm(): Promise<SaveResult> {
       confirmed.value = [...confirmed.value, ...issues.value.map(({ product_id, code, column }) => ({ product_id, code, ...(column ? { column } : {}) }))]

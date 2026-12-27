@@ -10,7 +10,7 @@ import type { Row } from './use-day.ts'
 /** Сервер просит подтвердить числа или, если can пусто, сохранять отказался. */
 const props = defineProps<{ issues: DayIssue[]; rows: Row[]; canConfirm: boolean; busy: boolean }>()
 const open = defineModel<boolean>({ required: true })
-defineEmits<{ confirm: [] }>()
+defineEmits<{ confirm: []; fix: [] }>()
 const { t, locale } = useI18n()
 const format = useQuantity()
 const number = (text = '') => (text ? format(parseQuantity(text)) : '0')
@@ -36,7 +36,7 @@ const items = computed(() => props.issues.map((issue) => {
       </v-card-text>
       <template #actions>
         <v-spacer />
-        <v-btn :disabled="busy" @click="open = false">{{ $t('confirmDay.fix') }}</v-btn>
+        <v-btn :disabled="busy" @click="$emit('fix')">{{ $t('confirmDay.fix') }}</v-btn>
         <v-btn v-if="canConfirm" color="primary" variant="flat" :loading="busy" @click="$emit('confirm')">{{ $t('confirmDay.ok') }}</v-btn>
       </template>
     </v-card>

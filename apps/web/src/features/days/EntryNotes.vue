@@ -21,6 +21,7 @@ const format = useQuantity()
     </template>
     <div v-if="row.product.count !== null">{{ $t('dayForm.counted', { qty: format(row.product.count) }) }}</div>
     <div v-if="row.shortage" class="text-error">{{ $t('dayForm.shortage', { qty: format(row.shortage) }) }}</div>
+    <div v-if="row.wrong.reason" class="text-error">{{ $t('dayForm.noReason') }}</div>
     <div v-if="row.wrong.parts" class="text-error">{{ $t('error.INVALID_PARTS') }}</div>
   </div>
 </template>

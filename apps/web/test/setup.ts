@@ -28,3 +28,7 @@ if (!('inert' in HTMLElement.prototype)) {
     set(this: HTMLElement, value: boolean) { this.toggleAttribute('inert', Boolean(value)) },
   })
 }
+
+// Прокрутки и анимаций в jsdom нет: место сразу готово.
+Element.prototype.scrollIntoView ??= () => {}
+Element.prototype.getAnimations ??= () => []
