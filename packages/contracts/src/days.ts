@@ -5,7 +5,7 @@ import { dayWarningSchema } from './error.ts'
 import { productKindSchema, productLineSchema, productStatusSchema, productUnitSchema } from './production.ts'
 
 export const dayStatusSchema = z.enum(['full', 'partial', 'empty'])
-export const outReasonSchema = z.enum(['longsong', 'remelt', 'defect', 'other'])
+export const outReasonSchema = z.enum(['longsong', 'remelt', 'defect', 'sablon', 'other'])
 export const dayParamsSchema = z.object({ date: requestedDate })
 
 const MAX_PERIOD_DAYS = 62
@@ -23,7 +23,7 @@ export const workDaySchema = z.object({
   date: z.iso.date(),
   status: dayStatusSchema,
   /** Сколько позиций внесено в каждой части. Автоматический приход PP PACK не считается. */
-  filled: z.object({ lem: z.int().nonnegative(), jenis: z.int().nonnegative() }),
+  filled: z.object({ lem: z.int().nonnegative(), jenis: z.int().nonnegative(), roll: z.int().nonnegative() }),
   updated_at: z.iso.datetime(),
   /** Имя. Пусто — день перенесён из Excel. */
   updated_by: z.string().nullable(),

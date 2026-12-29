@@ -45,7 +45,7 @@ it.each([
   ['empty', 'Empty', '0 items', '0 items', 'Fill in'],
 ] as const)('блок «Сегодня»: статус %s, число позиций отдельно по частям, день можно открыть', async (status, title, lem, jenis, action) => {
   const site = await open({ list: { days: [listed(TODAY, status)] }, api: { [`GET /v1/days/${TODAY}`]: () => json(day([])) } })
-  expect(today()).toMatch(new RegExp(`Today.*${title}.*Tuesday, March 10, 2026.*Mesin Lem ${lem}.*Jenis Barang ${jenis}`))
+  expect(today()).toMatch(new RegExp(`Today.*${title}.*Tuesday, March 10, 2026.*Mesin Lem ${lem}.*Jenis Barang ${jenis}.*Roll PP ${status === 'full' ? 1 : 0}`))
   await click(button(action))
   expect(site.path()).toBe(`/days/${TODAY}`)
 })

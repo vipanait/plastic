@@ -2,8 +2,10 @@ import type { ReportDays, TotalsReport } from '@plastic/contracts'
 import { totalKeys } from '@plastic/domain'
 import type { Workbook, Worksheet } from 'exceljs'
 import id from '../../locales/id.json'
+import { partNames } from '../../shared/sections.ts'
 import type { ExportData } from './load-export.ts'
 import { datesBetween } from './periods.ts'
+import { rollKeys } from './roll-keys.ts'
 
 type Cell = string | number | null
 /** Целым числам дробный формат добавил бы лишний разделитель: «120,». */
@@ -16,8 +18,12 @@ export async function buildWorkbook(data: ExportData): Promise<ArrayBuffer> {
   // Библиотека большая, поэтому загружается, только когда нужна.
   const { default: ExcelJS } = await import('exceljs')
   const book: Workbook = new ExcelJS.Workbook()
-  for (const { month, from, to, jenis } of data.months) addDays(book.addWorksheet(`Jenis Barang ${month}`), 'JENIS BARANG', from, to, jenis)
-  for (const { month, from, to, lem } of data.months) addDays(book.addWorksheet(`Mesin Lem ${month}`), 'UKURAN M.LEM', from, to, lem)
+  for (const [part, title] of [['jenis', 'JENIS BARANG'], ['lem', 'UKURAN M.LEM'], ['roll', 'UKURAN ROLL']] as const) {
+    for (const { month, from, to, parts } of data.months) {
+      // До начала учёта рулонов таблица пуста: лишних листов в файле не будет.
+      if (part !== 'roll' || parts.roll.products.length > 0) addDays(book.addWorksheet(`${partNames[part]} ${month}`), title, from, to, parts[part])
+    }
+  }
   addTotals(book.addWorksheet('Total'), data.totals)
   addCounts(book.addWorksheet('Koreksi'), data.totals)
   return book.xlsx.writeBuffer() as Promise<ArrayBuffer>
@@ -85,6 +91,12 @@ function addTotals(sheet: Worksheet, report: TotalsReport): void {
   block(id.report.processing, [id.report.taken, id.report.produced, id.report.loss, '%'], report.processing.map((row): Cell[] =>
     [id.line[row.line], Number(row.taken), Number(row.produced), Number(row.loss), row.percent === null ? null : Number(row.percent)]))
   block('Mesin Lem', ['KG'], (['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', 'closing'] as const).map((key): Cell[] => [id.lemTotal[key], Number(report.lem[key])]))
+  const flow = (row: Pick<TotalsReport['roll'], (typeof rollKeys)[number]>) => rollKeys.map((key) => Number(row[key]))
+  block('Roll PP', [...rollKeys.map((key) => `${id.rollTotal[key]}, KG`)], [...report.roll.codes.map((row): Cell[] => [row.code, ...flow(row)]), ['TOTAL', ...flow(report.roll)]])
+  block(id.rollTotal.items, [id.dayForm.in, id.dayForm.out, id.dayForm.closing, 'SATUAN'], report.roll.items.map((item): Cell[] => {
+    const { name, unit } = products.get(item.product_id)!
+    return [name, Number(item.in), Number(item.out), Number(item.closing), unitTitle(unit)]
+  }))
   block(id.report.sizeCodes, ['KG'], report.size_codes.map((row): Cell[] => [row.code, Number(row.closing)]))
 
   sheet.getColumn(1).width = 36

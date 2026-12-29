@@ -1,5 +1,5 @@
 import {
-  type Locale, locales, type MemberStatus, memberStatuses, type ProductKind, productKinds, type ProductLine, productLines,
+  type Locale, locales, type MemberStatus, memberStatuses, outReasons, type ProductKind, productKinds, type ProductLine, productLines,
   type ProductStatus, productStatuses, type ProductUnit, productUnits, type Role, roles, type SizeMark, sizeMarks,
 } from '@plastic/domain'
 import { bigint, boolean, date, integer, jsonb, numeric, pgSchema, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
@@ -70,7 +70,7 @@ export const dayEntries = app.table(
     qtyReturned: quantity('qty_returned'),
     qtyOut: quantity('qty_out'),
     qtyOutOther: quantity('qty_out_other'),
-    outReason: text('out_reason', { enum: ['longsong', 'remelt', 'defect', 'other'] }),
+    outReason: text('out_reason', { enum: outReasons }),
     inIsAuto: boolean('in_is_auto').notNull().default(false),
     version: integer().notNull().default(1),
     updatedBy: uuid('updated_by'),

@@ -1,8 +1,12 @@
-import type { ProductKind, ProductLine } from '@plastic/contracts'
+import { productSections, type ProductSection } from '@plastic/domain'
+import type { ProductPart } from '@plastic/contracts'
 
-/** Разделы формы дня и отчётов по порядку. Pop Ice — отдельный раздел внутри готовой продукции. */
-export const sectionKeys = ['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste'] as const
-export type SectionKey = (typeof sectionKeys)[number]
+export { sectionOf } from '@plastic/domain'
 
-export const sectionOf = ({ kind, line }: { kind: ProductKind; line: ProductLine | null }): SectionKey => (kind === 'finished' && line === 'pop_ice' ? 'pop_ice' : kind)
+/** Разделы формы дня и отчётов по порядку. */
+export const sectionKeys = productSections
+export type SectionKey = ProductSection
 export const sectionTitle = (key: SectionKey): string => (key === 'pop_ice' ? 'line.pop_ice' : `kind.${key}`)
+
+/** Названия таблиц фабрики не переводятся. */
+export const partNames: Readonly<Record<ProductPart, string>> = { lem: 'Mesin Lem', jenis: 'Jenis Barang', roll: 'Roll PP' }

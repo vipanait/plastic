@@ -9,7 +9,7 @@ function sheet(kind: SheetKind, from: string, rows: [name: string, opening: numb
   const dates = Array.from({ length: days }, (_, day) => new Date(Date.parse(from) + day * 86_400_000).toISOString().slice(0, 10))
   const cents = (value: number) => Math.round(value * 100)
   return {
-    file: 'x.xlsx', title: from.slice(0, 7), kind, dates, notes: [], rounded: [],
+    file: 'x.xlsx', title: from.slice(0, 7), kind, dates, notes: [], rounded: [], restored: [],
     rows: rows.map(([name, opening, ...moves], index) => {
       let balance = opening ?? 0
       return {
@@ -225,4 +225,47 @@ it('пропущенные дни подряд показаны промежут
 it('в ошибках и отчёте назван файл', () => {
   expect(problem(sheet('jenis', '2026-01-01', [['EMBER', 0]]))).toContain('x.xlsx')
   expect(problem(sheet('jenis', '2026-01-01', [['BS', 0, [1, 0]], ['PE PACK', 7]]), sheet('jenis', '2026-01-02', [['BS', 1, [1, 0]]]))).toContain('x.xlsx')
+})
+
+describe('рулоны PP', () => {
+  it('размеры и сырьё — отдельные таблицы за одни и те же дни', () => {
+    const result = plan(sheet('lem', '2026-01-01', [['10X20', 0, [1, 0]]]), sheet('roll', '2026-01-01', [['10х0,10', 5, [3, 1]]]), sheet('pp', '2026-01-01', [['BIJI PPF', 9, [0, 2]], ['BS PP BLOW', 0, [4, 0]]]))
+    expect(result.named(result.entries).map(({ name, in: income, out }) => [name, income, out])).toEqual([['10X20', '1', '0'], ['10X0.10', '3', '1'], ['BIJI PPF', '0', '2'], ['BS PP BLOW', '4', '0']])
+    expect(result.product('10X0.10')).toMatchObject({ kind: 'roll', line: null, size: { width: '10', thickness: '0.1' } })
+    expect(result.product('BIJI PPF')).toMatchObject({ kind: 'raw', line: 'pp', unit: 'pack', kgPerPack: '25' })
+    expect(result.expected.months.map(({ kind }) => kind)).toEqual(['lem', 'roll', 'pp'])
+    expect(result.report.renamed).toEqual([{ from: '10Х0,10', to: '10X0.10' }])
+  })
+  it('остаток отходов вписан раз в месяц: начало следующего месяца становится пересчётом', () => {
+    const result = plan(sheet('pp', '2026-01-31', [['BS PP BLOW', 50, [10, 0, null]], ['BS PP LEM', 0, [5, 0, null]]]), sheet('pp', '2026-02-01', [['BS PP BLOW', 7, [1, 0, null]], ['BS PP LEM', 0, [2, 0, null]]]))
+    expect(result.named(result.counts).map(({ name, date, qty }) => [name, date, qty])).toEqual([['BS PP BLOW', '2026-01-30', '50'], ['BS PP BLOW', '2026-01-31', '7'], ['BS PP LEM', '2026-01-31', '0']])
+    expect(result.report.blank).toEqual([{ name: 'BS PP BLOW', computed: '8' }, { name: 'BS PP LEM', computed: '2' }])
+  })
+  it('остаток на конец последнего месяца становится пересчётом, даже если дни после последнего движения пустые', () => {
+    const december = sheet('pp', '2026-12-30', [['BS PP BLOW', 50, [8, 0, null], [0, 0, null]]])
+    const withTotal = { ...december, rows: [{ ...december.rows[0]!, closing: 1800 }] }
+    for (const next of [[], [sheet('pp', '2027-01-01', [['BS PP BLOW', 18, [0, 0, null]]])]]) {
+      const result = plan(withTotal, ...next)
+      expect(result.named(result.counts)).toContainEqual({ name: 'BS PP BLOW', date: '2026-12-30', qty: '18', note: 'Excel: TOTAL' })
+      expect([...result.expected.balances.values()]).toEqual(['18'])
+      expect(result.report.blank).toEqual([])
+      expect(result.report.ignored).toEqual([])
+    }
+  })
+  it('колонку прошлого месяца можно пропустить, только если движение есть на его листе', () => {
+    const july = sheet('roll', '2026-07-31', [['10X0.3', 5, [3, 1]]])
+    const august = (income: number): Sheet => ({
+      ...sheet('roll', '2026-08-01', [['10X0.3', 7, [1, 0]]]), leftovers: [{ cell: 'x.xlsx: AGUSTUS!F1', date: '2026-07-31', moves: [{ name: '10X0.3', in: income, out: 100 }] }],
+    })
+    expect(plan(july, august(300)).report.leftovers).toEqual(['x.xlsx: AGUSTUS!F1: 2026-07-31'])
+    expect(problem(july, august(400))).toContain('AGUSTUS!F1')
+  })
+  it('лист пересчёта не мешает переносу и назван в отчёте', () => {
+    const result = plan(sheet('lem', '2026-01-01', [['10X20', 0, [1, 0]]]), { ...sheet('lem', '2026-01-01', []), title: 'SO', dates: [], countSheet: 4 })
+    expect(formatReport(result.report)).toContain('лист пересчёта x.xlsx: SO не перенесён, чисел на нём: 4')
+  })
+  it('незнакомое сырьё и размер останавливают', () => {
+    expect(problem(sheet('pp', '2026-01-01', [['EMBER', 0, [1, 0]]]))).toContain('незнакомая позиция «EMBER»')
+    expect(problem(sheet('roll', '2026-01-01', [['10X20', 0, [1, 0]]]))).toContain('непонятный размер «10X20»')
+  })
 })

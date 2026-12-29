@@ -47,7 +47,7 @@ function activate(key: string, event: FocusEvent) {
         <v-col v-for="column in columns" :key="column" cols="6">
           <QuantityField
             :id="placeId(row.product.id, column)" :model-value="row.draft[column]" :describedby="`${uid}-${row.product.id}`" :title="$t(`dayForm.${column}`)" :label="`${row.product.name}: ${$t(`dayForm.${column}`)}`"
-            :wrong="row.wrong[column]" :busy="busy" :column="column" :steps="row.product.kind === 'lem' && active === `${row.product.id}:${column}`"
+            :wrong="row.wrong[column]" :busy="busy" :column="column" :steps="(row.product.kind === 'lem' || row.product.kind === 'roll') && active === `${row.product.id}:${column}`"
             :warnings="row.warnings.filter((warning) => warning.column === column).map((warning) => $t(`warning.${warning.code}`))"
             @update:model-value="$emit('edit', row.product.id, { [column]: $event })" @focus="activate(`${row.product.id}:${column}`, $event)"
           />

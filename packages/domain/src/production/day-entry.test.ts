@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { checkAmounts, type DayAmounts, dayStatus, emptyAmounts, sameAmounts, sumOfSizesL } from './day-entry.ts'
+import { checkAmounts, type DayAmounts, dayStatus, emptyAmounts, missingParts, sameAmounts, sumOfSizesL } from './day-entry.ts'
 
 const amounts = (change: Partial<DayAmounts>): DayAmounts => ({ ...emptyAmounts, ...change })
 
@@ -35,9 +35,13 @@ it('приход PP PACK — сумма размеров L, другие раз�
   expect(sumOfSizesL([])).toBe('0')
 })
 
-it('статус дня', () => {
-  expect(dayStatus({ lem: true, jenis: true })).toBe('full')
-  expect(dayStatus({ lem: true, jenis: false })).toBe('partial')
-  expect(dayStatus({ lem: false, jenis: true })).toBe('partial')
-  expect(dayStatus({ lem: false, jenis: false })).toBe('empty')
+it('статус дня: до первой записи Roll PP хватает двух таблиц, с этого дня нужны три', () => {
+  const status = (lem: number, jenis: number, roll: number, firstRoll: string | null = null) => dayStatus('2026-03-05', { lem, jenis, roll }, firstRoll)
+  expect([status(1, 1, 0), status(1, 0, 0), status(0, 1, 0), status(0, 0, 0)]).toEqual(['full', 'partial', 'partial', 'empty'])
+  expect([status(1, 1, 0, '2026-03-06'), status(1, 1, 0, '2026-03-05'), status(1, 1, 1, '2026-03-05'), status(0, 0, 1, '2026-03-01')]).toEqual(['full', 'partial', 'full', 'partial'])
+})
+
+it('каких таблиц не хватает', () => {
+  expect(missingParts('2026-03-05', { lem: 0, jenis: 2, roll: 0 }, null)).toEqual(['lem'])
+  expect(missingParts('2026-03-05', { lem: 0, jenis: 2, roll: 0 }, '2026-03-01')).toEqual(['lem', 'roll'])
 })

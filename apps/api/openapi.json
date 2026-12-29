@@ -1040,7 +1040,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "name": {
@@ -1055,6 +1056,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -1244,7 +1246,8 @@
                       "raw",
                       "semi",
                       "finished",
-                      "waste"
+                      "waste",
+                      "roll"
                     ]
                   },
                   "name": {
@@ -1259,6 +1262,7 @@
                       "flexible",
                       "warna",
                       "pop_ice",
+                      "pp",
                       null
                     ]
                   },
@@ -1304,7 +1308,8 @@
                         "raw",
                         "semi",
                         "finished",
-                        "waste"
+                        "waste",
+                        "roll"
                       ]
                     },
                     "name": {
@@ -1319,6 +1324,7 @@
                         "flexible",
                         "warna",
                         "pop_ice",
+                        "pp",
                         null
                       ]
                     },
@@ -1519,7 +1525,8 @@
                       "raw",
                       "semi",
                       "finished",
-                      "waste"
+                      "waste",
+                      "roll"
                     ]
                   },
                   "name": {
@@ -1534,6 +1541,7 @@
                       "flexible",
                       "warna",
                       "pop_ice",
+                      "pp",
                       null
                     ]
                   },
@@ -1585,7 +1593,8 @@
                         "raw",
                         "semi",
                         "finished",
-                        "waste"
+                        "waste",
+                        "roll"
                       ]
                     },
                     "name": {
@@ -1600,6 +1609,7 @@
                         "flexible",
                         "warna",
                         "pop_ice",
+                        "pp",
                         null
                       ]
                     },
@@ -1837,11 +1847,16 @@
                               "jenis": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "roll": {
+                                "type": "integer",
+                                "minimum": 0
                               }
                             },
                             "required": [
                               "lem",
-                              "jenis"
+                              "jenis",
+                              "roll"
                             ]
                           },
                           "updated_at": {
@@ -2045,7 +2060,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -2057,6 +2073,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -2139,6 +2156,7 @@
                                   "longsong",
                                   "remelt",
                                   "defect",
+                                  "sablon",
                                   "other",
                                   null
                                 ]
@@ -2391,6 +2409,7 @@
                             "longsong",
                             "remelt",
                             "defect",
+                            "sablon",
                             "other",
                             null
                           ]
@@ -2507,7 +2526,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -2519,6 +2539,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -2601,6 +2622,7 @@
                                   "longsong",
                                   "remelt",
                                   "defect",
+                                  "sablon",
                                   "other",
                                   null
                                 ]
@@ -2895,6 +2917,7 @@
                                         "longsong",
                                         "remelt",
                                         "defect",
+                                        "sablon",
                                         "other",
                                         null
                                       ]
@@ -2936,6 +2959,7 @@
                                         "longsong",
                                         "remelt",
                                         "defect",
+                                        "sablon",
                                         "other",
                                         null
                                       ]
@@ -3875,7 +3899,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -3887,6 +3912,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -3943,6 +3969,7 @@
                               "longsong",
                               "remelt",
                               "defect",
+                              "sablon",
                               "other",
                               null
                             ]
@@ -3994,7 +4021,8 @@
                             "enum": [
                               "flexible",
                               "warna",
-                              "pop_ice"
+                              "pop_ice",
+                              "pp"
                             ]
                           },
                           "taken": {
@@ -4206,7 +4234,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -4218,6 +4247,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -4548,6 +4578,7 @@
                               "longsong",
                               "remelt",
                               "defect",
+                              "sablon",
                               "other"
                             ]
                           },
@@ -4571,7 +4602,8 @@
                             "enum": [
                               "flexible",
                               "warna",
-                              "pop_ice"
+                              "pop_ice",
+                              "pp"
                             ]
                           },
                           "taken": {
@@ -4628,6 +4660,88 @@
                         "longsong_pp",
                         "out_other",
                         "closing"
+                      ]
+                    },
+                    "roll": {
+                      "type": "object",
+                      "properties": {
+                        "produced": {
+                          "type": "string"
+                        },
+                        "used": {
+                          "type": "string"
+                        },
+                        "out_other": {
+                          "type": "string"
+                        },
+                        "closing": {
+                          "type": "string"
+                        },
+                        "codes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": "string"
+                              },
+                              "produced": {
+                                "type": "string"
+                              },
+                              "used": {
+                                "type": "string"
+                              },
+                              "out_other": {
+                                "type": "string"
+                              },
+                              "closing": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "produced",
+                              "used",
+                              "out_other",
+                              "closing"
+                            ]
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "in": {
+                                "type": "string"
+                              },
+                              "out": {
+                                "type": "string"
+                              },
+                              "closing": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "in",
+                              "out",
+                              "closing"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "produced",
+                        "used",
+                        "out_other",
+                        "closing",
+                        "codes",
+                        "items"
                       ]
                     },
                     "size_codes": {
@@ -4730,7 +4844,8 @@
                                       "enum": [
                                         "flexible",
                                         "warna",
-                                        "pop_ice"
+                                        "pop_ice",
+                                        "pp"
                                       ]
                                     },
                                     "percent": {
@@ -4812,7 +4927,8 @@
                                       "enum": [
                                         "flexible",
                                         "warna",
-                                        "pop_ice"
+                                        "pop_ice",
+                                        "pp"
                                       ]
                                     },
                                     "percent": {
@@ -4916,6 +5032,19 @@
                               "name": {
                                 "type": "string"
                               },
+                              "line": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "flexible",
+                                  "warna",
+                                  "pop_ice",
+                                  "pp",
+                                  null
+                                ]
+                              },
                               "unit": {
                                 "type": "string",
                                 "enum": [
@@ -4933,6 +5062,7 @@
                             "required": [
                               "product_id",
                               "name",
+                              "line",
                               "unit",
                               "closing",
                               "days"
@@ -5003,6 +5133,7 @@
                     "reasons",
                     "processing",
                     "lem",
+                    "roll",
                     "size_codes",
                     "all_size_codes",
                     "charts",
@@ -5151,7 +5282,8 @@
               "type": "string",
               "enum": [
                 "jenis",
-                "lem"
+                "lem",
+                "roll"
               ]
             },
             "required": true,
@@ -5191,7 +5323,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -5203,6 +5336,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -5497,7 +5631,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -5509,6 +5644,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },
@@ -6204,14 +6340,25 @@
                             "type": "string",
                             "enum": [
                               "empty",
-                              "lem_only",
-                              "jenis_only"
+                              "partial"
                             ]
+                          },
+                          "missing": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "lem",
+                                "jenis",
+                                "roll"
+                              ]
+                            }
                           }
                         },
                         "required": [
                           "date",
-                          "status"
+                          "status",
+                          "missing"
                         ]
                       }
                     },
@@ -6467,7 +6614,8 @@
                                   "raw",
                                   "semi",
                                   "finished",
-                                  "waste"
+                                  "waste",
+                                  "roll"
                                 ]
                               }
                             },
@@ -6534,6 +6682,7 @@
                                   "longsong",
                                   "remelt",
                                   "defect",
+                                  "sablon",
                                   "other",
                                   null
                                 ]
@@ -6575,6 +6724,7 @@
                                   "longsong",
                                   "remelt",
                                   "defect",
+                                  "sablon",
                                   "other",
                                   null
                                 ]
@@ -6793,7 +6943,10 @@
                 "semi",
                 "finished",
                 "pop_ice",
-                "waste"
+                "waste",
+                "roll",
+                "pp_raw",
+                "pp_waste"
               ]
             },
             "required": false,
@@ -6864,7 +7017,8 @@
                               "raw",
                               "semi",
                               "finished",
-                              "waste"
+                              "waste",
+                              "roll"
                             ]
                           },
                           "line": {
@@ -6876,6 +7030,7 @@
                               "flexible",
                               "warna",
                               "pop_ice",
+                              "pp",
                               null
                             ]
                           },

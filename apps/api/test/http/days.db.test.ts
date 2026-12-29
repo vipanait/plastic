@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/composition.ts'
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.ts'
 import { createDb } from '../../src/infrastructure/db/client.ts'
-import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertSize, resetDb } from '../db/helpers.ts'
+import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertRoll, insertSize, resetDb } from '../db/helpers.ts'
 import { issuer, jwks, token } from './tokens.ts'
 
 const TODAY = '2026-03-10'
@@ -41,7 +41,7 @@ describe('список дней', () => {
       status: 200,
       body: {
         today: TODAY, first_open: '2026-03-04',
-        days: [{ date: '2026-03-04', status: 'partial', filled: { lem: 0, jenis: 1 }, updated_at: expect.stringMatching(/^2\d{3}-.*Z$/), updated_by: 'Dewi' }],
+        days: [{ date: '2026-03-04', status: 'partial', filled: { lem: 0, jenis: 1, roll: 0 }, updated_at: expect.stringMatching(/^2\d{3}-.*Z$/), updated_by: 'Dewi' }],
       },
     })
     expect((await get('/v1/days', boss)).body.first_open).toBeNull()
@@ -62,7 +62,21 @@ describe('список дней', () => {
     expect(body.days.map((day: any) => [day.date, day.status])).toEqual([
       ['2026-03-08', 'empty'], ['2026-03-07', 'full'], ['2026-03-06', 'full'], ['2026-03-05', 'partial'],
     ])
-    expect(body.days.map((day: any) => day.filled)).toEqual([{ lem: 0, jenis: 0 }, { lem: 1, jenis: 1 }, { lem: 1, jenis: 1 }, { lem: 1, jenis: 0 }])
+    expect(body.days.map((day: any) => day.filled)).toEqual([{ lem: 0, jenis: 0, roll: 0 }, { lem: 1, jenis: 1, roll: 0 }, { lem: 1, jenis: 1, roll: 0 }, { lem: 1, jenis: 0, roll: 0 }])
+  })
+
+  it('с первого дня Roll PP день полный только вместе с ней; сырьё PP — часть Roll PP', async () => {
+    const [raw, size, ppf] = [await insertProduct(), await insertSize('10X20'), await insertProduct({ name: 'PPF', line: 'pp' })]
+    const roll = await insertRoll('10X0.3')
+    for (const work_date of ['2026-03-05', '2026-03-06', '2026-03-07']) for (const product_id of [raw, size]) await insertEntry({ product_id, work_date, qty_in: 5 })
+    await insertEntry({ product_id: roll, work_date: '2026-03-05', qty_in: 0 })
+    await insertEntry({ product_id: ppf, work_date: '2026-03-06', qty_in: 5 })
+    await insertEntry({ product_id: roll, work_date: '2026-03-08', qty_in: 5 })
+    const { body } = await get('/v1/days')
+    expect(body.days.map((day: any) => [day.date, day.status, day.filled])).toEqual([
+      ['2026-03-08', 'partial', { lem: 0, jenis: 0, roll: 1 }], ['2026-03-07', 'partial', { lem: 1, jenis: 1, roll: 0 }],
+      ['2026-03-06', 'full', { lem: 1, jenis: 1, roll: 1 }], ['2026-03-05', 'full', { lem: 1, jenis: 1, roll: 0 }],
+    ])
   })
 
   it('работник не видит дни старше семи, администратор видит', async () => {

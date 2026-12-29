@@ -1,9 +1,9 @@
-import { addDays, dayStatus, toQuantity, type Usual } from '@plastic/domain'
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import { addDays, dayStatus, emptyFilled, toQuantity, type Usual } from '@plastic/domain'
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, min, or, sql } from 'drizzle-orm'
 import type { DayProduct, DayRecord, DayRepository } from '../../application/production/day-ports.ts'
 import { balancesAt } from './balances.ts'
 import type { Tx } from './client.ts'
-import { toProduct } from './product-repository.ts'
+import { productPart, toProduct } from './product-repository.ts'
 import { auditLog, dayEntries, members, products, stockCounts, workDays } from './schema.ts'
 
 const filled = or(gt(dayEntries.qtyIn, '0'), gt(dayEntries.qtyOut, '0'))!
@@ -20,18 +20,25 @@ export function createDayRepository(tx: Tx): DayRepository {
       const parts = await tx
         .select({
           date: dayEntries.workDate,
-          lem: sql<number>`(count(*) filter (where ${products.kind} = 'lem'))::int`,
-          jenis: sql<number>`(count(*) filter (where ${products.kind} <> 'lem' and (${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto})))::int`,
+          lem: sql<number>`(count(*) filter (where ${productPart} = 'lem'))::int`,
+          jenis: sql<number>`(count(*) filter (where ${productPart} = 'jenis' and (${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto})))::int`,
+          roll: sql<number>`(count(*) filter (where ${productPart} = 'roll'))::int`,
         })
         .from(dayEntries)
         .innerJoin(products, eq(products.id, dayEntries.productId))
         .where(and(gte(dayEntries.workDate, from), lte(dayEntries.workDate, to), filled))
         .groupBy(dayEntries.workDate)
-      const byDate = new Map(parts.map((part) => [part.date, part]))
+      const byDate = new Map(parts.map(({ date, ...counts }) => [date, counts]))
+      const firstRoll = await repository.firstRoll()
       return days.map((day) => {
-        const { lem, jenis } = byDate.get(day.date) ?? { lem: 0, jenis: 0 }
-        return { ...day, status: dayStatus({ lem: lem > 0, jenis: jenis > 0 }), filled: { lem, jenis } }
+        const own = byDate.get(day.date) ?? emptyFilled
+        return { ...day, status: dayStatus(day.date, own, firstRoll), filled: own }
       })
+    },
+
+    async firstRoll() {
+      const [row] = await tx.select({ date: min(dayEntries.workDate) }).from(dayEntries).innerJoin(products, eq(products.id, dayEntries.productId)).where(and(filled, sql`${productPart} = 'roll'`))
+      return row?.date ?? null
     },
 
     async info(date) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { OutReason } from '@plastic/contracts'
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCountedIn } from '../../shared/numbers.ts'
@@ -11,10 +12,13 @@ defineEmits<{ edit: [change: Partial<Draft>]; history: [] }>()
 const { t } = useI18n()
 const countedIn = useCountedIn()
 const unitId = useId()
-// Брак вносят приходом BS (PRD-12), поэтому для новых записей такой причины расхода нет. У старой записи его можно вернуть.
-const hadDefect = computed(() => [props.row.draft.outReason, props.row.product.entry?.out_reason].includes('defect'))
-const reasons = computed(() => (['longsong', 'remelt', 'other', ...(hadDefect.value ? ['defect' as const] : [])] as const)
-  .map((value) => ({ value, title: t(`outReason.${value}`) })))
+// Брак вносят приходом BS (PRD-12), а у рулона он виден расходом (PRD-15). Причину, которая уже записана, можно вернуть всегда.
+const reasons = computed(() => {
+  const { product, draft } = props.row
+  const usual: readonly OutReason[] = product.kind === 'roll' ? ['sablon', 'defect', 'other'] : ['longsong', 'remelt', 'other']
+  const written = [draft.outReason, product.entry?.out_reason].filter((reason) => reason != null)
+  return [...new Set([...usual, ...written])].map((value) => ({ value, title: t(`outReason.${value}`) }))
+})
 function focusWrong() {
   if (props.goTo && props.goTo !== 'parts') document.getElementById(placeId(props.row.product.id, props.goTo))?.focus()
 }

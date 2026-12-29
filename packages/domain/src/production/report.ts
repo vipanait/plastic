@@ -2,7 +2,7 @@ import { Decimal } from 'decimal.js'
 import type { Movement, StockCount } from './balance.ts'
 import { type DayAmounts, type OutReason, outReasons } from './day-entry.ts'
 import { ProductionError } from './errors.ts'
-import { type ProductLine, productLines, type ProductState } from './product.ts'
+import { partOf, type ProductLine, productLines, type ProductState } from './product.ts'
 import { sizeCode, type SizeMark } from './size.ts'
 
 export function checkPeriod(from: string, to: string, today: string): void {
@@ -52,12 +52,16 @@ export const totalKeys = ['production', 'usage', 'purchase', 'sales', 'waste_shi
 export type TotalKey = (typeof totalKeys)[number]
 export interface TotalTable { items: { productId: string; qty: string; kg: string }[]; /** Упаковки переведены в кг. */ kg: string }
 export interface Processing { line: ProductLine; taken: string; produced: string; loss: string; /** Пусто, если заготовок не брали. */ percent: string | null }
+export interface RollFlow { produced: string; /** На клеевую машину. */ used: string; outOther: string; closing: string }
+/** Рулоны по кодам в кг, сырьё и отходы PP в единице позиции (PRD-15). */
+export interface RollTotals extends RollFlow { codes: (RollFlow & { code: string })[]; items: { productId: string; in: string; out: string; closing: string }[] }
 export interface PeriodTotals {
   tables: Record<TotalKey, TotalTable>
   reasons: { reason: OutReason; kg: string }[]
   processing: Processing[]
   /** Размеры L и PP — longsong. Их расход остаётся внутри фабрики: L идёт в PP PACK. */
   lem: { produced: string; sold: string; toPpPack: string; longsongPp: string; outOther: string; closing: string }
+  roll: RollTotals
   sizeCodes: { code: string; closing: string }[]
   /** Все коды справочника, в том числе с нулевой суммой. */
   allSizeCodes: { code: string; closing: string }[]
@@ -94,12 +98,14 @@ export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
       kg: sum(found.map((row) => toKg(row, value(row)))).toFixed(),
     }
   }
+  // Сырьё и отходы рулонов стоят отдельно: иначе эти таблицы перестали бы совпадать с Jenis Barang.
+  const jenis = (fits: (product: Row['product']) => boolean) => (product: Row['product']) => partOf(product) === 'jenis' && fits(product)
   const tables: PeriodTotals['tables'] = {
-    production: table(({ kind, isPpPack }) => kind === 'semi' || kind === 'finished' || kind === 'waste' || isPpPack, (row) => row.made),
-    usage: table(({ kind }) => kind === 'raw' || kind === 'semi', (row) => row.used),
-    purchase: table(({ kind, isPpPack }) => kind === 'raw' && !isPpPack, (row) => row.made),
+    production: table(jenis(({ kind, isPpPack }) => kind === 'semi' || kind === 'finished' || kind === 'waste' || isPpPack), (row) => row.made),
+    usage: table(jenis(({ kind }) => kind === 'raw' || kind === 'semi'), (row) => row.used),
+    purchase: table(jenis(({ kind, isPpPack }) => kind === 'raw' && !isPpPack), (row) => row.made),
     sales: table(({ kind }) => kind === 'finished', (row) => row.used),
-    waste_shipped: table(({ kind }) => kind === 'waste', (row) => row.used),
+    waste_shipped: table(jenis(({ kind }) => kind === 'waste'), (row) => row.used),
     returned: table(() => true, (row) => new Decimal(row.returned)),
     out_other: table(() => true, (row) => row.outOther),
   }
@@ -124,8 +130,20 @@ export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
     codes.set(code, { width: Number(product.size!.width), closing: (codes.get(code)?.closing ?? new Decimal(0)).plus(closing) })
   }
   const allSizeCodes = [...codes].sort(([a, left], [b, right]) => left.width - right.width || a.localeCompare(b)).map(([code, { closing }]) => ({ code, closing: closing.toFixed() }))
+
+  const flow = (list: readonly Row[]): RollFlow => ({
+    produced: sum(list.map((row) => row.made)).toFixed(), used: sum(list.map((row) => row.used)).toFixed(),
+    outOther: sum(list.map((row) => row.outOther)).toFixed(), closing: sum(list.map((row) => row.closing)).toFixed(),
+  })
+  const isEmpty = (values: readonly string[]) => values.every((value) => new Decimal(value).isZero())
+  const rolls = rows.filter(({ product }) => product.kind === 'roll')
+  const rollCodes = [...new Set(rolls.map(({ product }) => sizeCode(product.size!)))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+    .map((code) => ({ code, ...flow(rolls.filter(({ product }) => sizeCode(product.size!) === code)) }))
+    .filter(({ code: _, ...values }) => !isEmpty(Object.values(values)))
+  const rollItems = rows.filter(({ product }) => product.line === 'pp').map((row) => ({ productId: row.product.id, in: row.in, out: row.out, closing: row.closing }))
+    .filter((item) => !isEmpty([item.in, item.out, item.closing]))
   return {
-    tables, reasons, processing, allSizeCodes,
+    tables, reasons, processing, allSizeCodes, roll: { ...flow(rolls), codes: rollCodes, items: rollItems },
     lem: {
       produced: sum(lem.map((row) => row.made)).toFixed(), sold: used(null), toPpPack: used('L'), longsongPp: used('PP'),
       outOther: sum(lem.map((row) => row.outOther)).toFixed(), closing: sum(lem.map((row) => row.closing)).toFixed(),

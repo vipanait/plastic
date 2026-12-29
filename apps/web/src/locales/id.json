@@ -59,13 +59,18 @@
     "raw": "Bahan baku",
     "semi": "Setengah jadi",
     "finished": "Barang jadi",
-    "waste": "Limbah"
+    "waste": "Limbah",
+    "roll": "Ukuran roll PP",
+    "pp_raw": "Bahan PP",
+    "pp_waste": "Limbah PP"
   },
   "line": {
     "flexible": "Flexible",
     "warna": "Warna",
     "pop_ice": "Pop Ice",
-    "none": "Tidak ikut pengolahan"
+    "none": "Tidak ikut pengolahan",
+    "pp": "Produksi roll PP",
+    "notPp": "Bukan untuk roll PP"
   },
   "unit": {
     "kg": "Kilogram",
@@ -87,7 +92,8 @@
     "weight": "Kilogram per kemasan",
     "weightRange": "Masukkan berat dari 0,01 sampai 999,99 kg, misalnya 5,35",
     "locked": "Barang ini sudah memiliki catatan. Bagian, lini, satuan, dan berat tidak dapat diubah lagi karena laporan lama akan ikut berubah. Untuk berat baru, tambahkan barang baru.",
-    "newHint": "Barang akan muncul di formulir harian."
+    "newHint": "Barang akan muncul di formulir harian.",
+    "rollHint": "Lebar X tebal, misalnya 10X0.3"
   },
   "role": {
     "worker": "Karyawan",
@@ -208,7 +214,7 @@
     "last": "7 hari terakhir",
     "other": "Hari lain",
     "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
-    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis}"
+    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis} · Roll\u00a0PP:\u00a0{roll}"
   },
   "dayStatus": {
     "full": "Terisi",
@@ -253,13 +259,15 @@
     "reason": "Alasan",
     "done": "Selesai",
     "notToday": "Bukan hari ini",
-    "hiddenItem": "Barang ini disembunyikan: {names}. Kembalikan angka sebelumnya atau minta administrator menampilkan barang ini."
+    "hiddenItem": "Barang ini disembunyikan: {names}. Kembalikan angka sebelumnya atau minta administrator menampilkan barang ini.",
+    "ppWaste": "BS polos (Blow, Lem, Longsong) disimpan bersama. Keluarnya boleh dicatat di salah satu yang masih punya saldo."
   },
   "outReason": {
     "longsong": "Longsong",
     "remelt": "Lebur ulang",
-    "defect": "Rusak",
-    "other": "Lainnya"
+    "defect": "Rusak (BS)",
+    "other": "Lainnya",
+    "sablon": "Sablon"
   },
   "warning": {
     "UNUSUALLY_LARGE": "Angka lebih besar dari biasanya",
@@ -475,11 +483,9 @@
     "title": "Perlu ditinjau",
     "asOf": "Per {date}",
     "low": "{n} bahan baku: stok kurang dari 7 hari atau minus",
-    "partial": "{n} hari hanya terisi satu bagian",
+    "partial": "{n} hari belum terisi lengkap",
     "empty": "Tidak ada catatan",
     "changes": "{n} perubahan data untuk dilihat",
-    "lem_only": "Hanya Mesin Lem",
-    "jenis_only": "Hanya Jenis Barang",
     "days": "Hari tanpa catatan lengkap",
     "daysNote": "Hari tanpa catatan bisa saja hari libur. Hari ini dan hari sebelum catatan pertama tidak ditampilkan.",
     "changesTitle": "Perubahan data",
@@ -496,6 +502,14 @@
     "saved": "Disimpan {time}, {name}",
     "more": "Tampilkan lagi ({n} dari {total})",
     "noDays": "Tidak ada hari seperti itu dalam periode ini",
-    "noRecords": "{n} hari tanpa catatan"
+    "noRecords": "{n} hari tanpa catatan",
+    "missing": "Belum diisi: {parts}"
+  },
+  "rollTotal": {
+    "produced": "Dihasilkan",
+    "used": "Ke mesin lem",
+    "out_other": "Keluar lainnya",
+    "closing": "Saldo",
+    "items": "Bahan dan limbah PP"
   }
 }

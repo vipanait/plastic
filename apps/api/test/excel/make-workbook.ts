@@ -15,9 +15,42 @@ export interface FakeSheet {
   cells?: Record<string, unknown>
 }
 
+/** Лист JENIS PP: дни строками. Значения — по буквам колонок. */
+export interface FakeMaterials {
+  title: string
+  opening: Record<string, unknown>
+  days: [date: string | null, cells?: Record<string, unknown>][]
+  /** Строка TOTAL: остатки на конец месяца. */
+  total?: Record<string, unknown>
+  /** Правки поверх готового листа. */
+  cells?: Record<string, unknown>
+}
+const heads: Record<string, string> = {
+  A1: 'TANGGAL', B1: 'BIJI PPF', F1: 'PIGMENT NASO', J1: 'BS PE PACK', K1: 'TALI PLASTIK', N1: 'LONGSONG PP', O1: 'BIJI PE CAMPUR', P1: 'TANGGAL', Q1: 'BS PP',
+  B2: 'SALDO AWAL', C2: 'MASUK', D2: 'KELUAR', E2: 'SALDO', F2: 'SALDO AWAL', G2: 'MASUK', H2: 'KELUAR', I2: 'SALDO', K2: 'MASUK', L2: 'KELUAR', M2: 'SALDO',
+  Q2: 'BLOW', R2: 'LEM', S2: 'LONGSONG PP', T2: 'SABLON', U2: 'BONGGOLAN', V2: 'KELUAR BS', A3: 'SALDO AWAL',
+}
+
 /** Собирает файл с тем же устройством, что у фабрики. Все данные выдуманы. */
-export async function makeWorkbook(sheets: FakeSheet[]): Promise<string> {
+export async function makeWorkbook(sheets: FakeSheet[], materials: FakeMaterials[] = []): Promise<string> {
   const book = new ExcelJS.Workbook()
+  for (const { title, opening, days, total = {}, cells = {} } of materials) {
+    const sheet = book.addWorksheet(title)
+    /** Значение само по себе или вместе с видом ячейки и примечанием. */
+    const put = (address: string, value: unknown) => {
+      const cell = sheet.getCell(address)
+      if (typeof value === 'object' && value !== null && ('numFmt' in value || 'note' in value)) Object.assign(cell, value)
+      else cell.value = value as ExcelJS.CellValue
+    }
+    for (const [address, text] of Object.entries(heads)) put(address, text)
+    for (const [column, value] of Object.entries(opening)) put(`${column}3`, value)
+    for (const [index, [date, values = {}]] of days.entries()) {
+      put(`A${4 + index}`, date === null ? '31 Jun' : new Date(date))
+      for (const [column, value] of Object.entries(values)) put(`${column}${4 + index}`, value)
+    }
+    for (const [column, value] of Object.entries({ A: 'TOTAL', ...total })) put(`${column}${4 + days.length}`, value)
+    for (const [address, value] of Object.entries(cells)) put(address, value)
+  }
   for (const { title, a1 = 'JENIS BARANG', from, days, rows, cells = {} } of sheets) {
     const sheet = book.addWorksheet(title)
     sheet.getCell('A1').value = a1

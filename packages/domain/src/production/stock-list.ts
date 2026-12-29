@@ -1,5 +1,5 @@
 import { Decimal } from 'decimal.js'
-import type { ProductState } from './product.ts'
+import { type ProductState, sectionOf } from './product.ts'
 import { COVER_DAYS, flowGroup, fullDays, stockCover, usedInProduction } from './report-charts.ts'
 import { isLow } from './review.ts'
 import { sizeCode } from './size.ts'
@@ -52,8 +52,8 @@ export function stockItem(product: ProductState, closing: string, entries: Param
   }
 }
 
-/** finished — вместе с Pop Ice, lem_sale — размеры на продажу без L и PP: те же группы, что у главных чисел отчёта. */
-export const stockParts = ['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste'] as const
+/** Разделы формы дня. finished — вместе с Pop Ice, raw — вместе с сырьём рулонов, lem_sale — размеры на продажу без L и PP: те же группы, что у главных чисел отчёта. */
+export const stockParts = ['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_raw', 'pp_waste'] as const
 export type StockPart = (typeof stockParts)[number]
 export const stockShows = ['all', 'low', 'zero', 'idle'] as const
 export type StockShow = (typeof stockShows)[number]
@@ -68,7 +68,7 @@ const inShow: Record<StockShow, (item: StockItem) => boolean> = {
   all: () => true, low: (item) => item.low, zero: (item) => item.closing === '0', idle: (item) => item.idle,
 }
 const inPart = ({ product }: StockItem, part: StockPart): boolean =>
-  (part === 'lem_sale' ? flowGroup(product) === 'lem' : part === 'pop_ice' ? product.kind === 'finished' && product.line === 'pop_ice' : product.kind === part)
+  (part === 'lem_sale' ? flowGroup(product) === 'lem' : part === 'finished' || part === 'raw' ? product.kind === part : sectionOf(product) === part)
 
 /** Минус раньше всего, без расхода — в конце. */
 const coverRank = ({ closing, cover }: StockItem): Decimal => new Decimal(closing.startsWith('-') ? -Infinity : (cover ?? Infinity))

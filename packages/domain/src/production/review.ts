@@ -1,23 +1,25 @@
 import type { Decimal } from 'decimal.js'
+import { type DayFilled, dayStatus, emptyFilled, missingParts } from './day-entry.ts'
+import type { ProductPart } from './product.ts'
 import { addDays } from './work-date.ts'
 
-/** Записей нет или они только в одной части. Это не ошибка: день мог быть выходным. */
-export type GapStatus = 'empty' | 'lem_only' | 'jenis_only'
-export interface DayGap { date: string; status: GapStatus }
+/** Записей нет или они не во всех таблицах. Это не ошибка: день мог быть выходным. */
+export interface DayGap { date: string; status: 'empty' | 'partial'; /** Каких таблиц не хватает. */ missing: ProductPart[] }
 
-/** Дни без записей в обеих частях, от новых к старым. Сегодняшний ещё заполняют, до первой записи учёта не было. */
+/** Дни без полных записей, от новых к старым. Сегодняшний ещё заполняют, до первой записи учёта не было. */
 export function daysToReview(
-  period: { from: string; to: string; today: string; /** Первая запись в системе. */ first: string | null },
-  days: readonly { date: string; filled: { lem: number; jenis: number } }[],
+  period: { from: string; to: string; today: string; /** Первая запись в системе. */ first: string | null; /** Первая запись Roll PP. */ firstRoll: string | null },
+  days: readonly { date: string; filled: DayFilled }[],
 ): DayGap[] {
-  const { from, to, today, first } = period
+  const { from, to, today, first, firstRoll } = period
   if (first === null) return []
   const byDate = new Map(days.map((day) => [day.date, day.filled]))
   const start = first > from ? first : from
   const gaps: DayGap[] = []
   for (let date = to < today ? to : addDays(today, -1); date >= start; date = addDays(date, -1)) {
-    const { lem, jenis } = byDate.get(date) ?? { lem: 0, jenis: 0 }
-    if (lem === 0 || jenis === 0) gaps.push({ date, status: lem > 0 ? 'lem_only' : jenis > 0 ? 'jenis_only' : 'empty' })
+    const filled = byDate.get(date) ?? emptyFilled
+    const status = dayStatus(date, filled, firstRoll)
+    if (status !== 'full') gaps.push({ date, status, missing: missingParts(date, filled, firstRoll) })
   }
   return gaps
 }

@@ -394,3 +394,22 @@ it.each([1280, 390])('продукции ещё нет: сказано, отку
   await click(button('Add item'))
   expect(dialog().textContent).toContain('New item')
 })
+
+it('рулон: размер из ширины и толщины; у сырья линия рулонов по желанию', async () => {
+  const site = await open({ api: { [POST]: () => json(product('10X0.10', { kind: 'roll' }), 201) } })
+  const pick = async (label: string, value: string) => {
+    site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === label)!.vm.$emit('update:modelValue', value)
+    await flushPromises()
+  }
+  const lines = () => site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Processing line')
+  await click(button('Add'))
+  await pick('Section', 'raw')
+  expect([lines()!.props('modelValue'), lines()!.props('items').map((option: { title: string }) => option.title)]).toEqual(['none', ['Roll PP production', 'Not for Roll PP']])
+  await pick('Section', 'roll')
+  expect([lines(), dialog().textContent!.includes('Width X thickness')]).toEqual([undefined, true])
+  await fill('Size', '10x0,1')
+  expect(dialog().textContent).toContain('10X0.10, code R10')
+  document.querySelector<HTMLFormElement>('#product-form')!.requestSubmit()
+  await flushPromises()
+  expect(sent(site)[0]!.body).toEqual({ kind: 'roll', name: '10X0.10' })
+})

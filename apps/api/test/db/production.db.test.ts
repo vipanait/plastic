@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import cases from '../../../../packages/domain/test-data/balance.json' with { type: 'json' }
 import { balancesAt } from '../../src/infrastructure/db/balances.ts'
 import { createDb } from '../../src/infrastructure/db/client.ts'
-import { admin, apiUrl, insertCount, insertEntry, insertProduct, insertSize, resetDb } from './helpers.ts'
+import { admin, apiUrl, insertCount, insertEntry, insertProduct, insertRoll, insertSize, resetDb } from './helpers.ts'
 
 const db = createDb(apiUrl)
 beforeEach(resetDb)
@@ -24,6 +24,11 @@ describe('справочник', () => {
     { kind: 'lem', size_width: 10, unit: 'pack', kg_per_pack: 2 },
     { kind: 'other' },
     { status: 'deleted' },
+    { kind: 'roll', size_width: 10 },
+    { kind: 'roll', size_width: 10, size_thickness: 0.3, size_mark: 'L' },
+    { kind: 'roll', size_width: 10, size_thickness: 0.3, unit: 'pack', kg_per_pack: 2 },
+    { kind: 'roll', size_width: 10, size_thickness: 0.3, line: 'pp' },
+    { kind: 'finished', line: 'pp' },
   ])('не принимает %o', async (bad) => {
     await expect(insertProduct(bad)).rejects.toMatchObject(rejected)
   })
@@ -32,6 +37,9 @@ describe('справочник', () => {
     await insertProduct({ name: 'F', kind: 'finished', line: 'flexible', unit: 'pack', kg_per_pack: 5.35 })
     await insertProduct({ name: 'W', kind: 'waste' })
     await insertSize('10X32 L')
+    await insertRoll('10X0.10')
+    await insertProduct({ name: 'PPF', line: 'pp', unit: 'pack', kg_per_pack: 25 })
+    await insertProduct({ name: 'BS PP', kind: 'waste', line: 'pp' })
   })
   it('название уникально, PP PACK один', async () => {
     await insertProduct({ name: 'PP PACK', is_pp_pack: true })

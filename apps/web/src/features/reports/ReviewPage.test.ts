@@ -14,7 +14,7 @@ const biji = { id: '00000000-0000-4000-8000-00000000b111', name: 'BIJI', unit: '
 const pack = { id: '00000000-0000-4000-8000-00000000bac0', name: 'PP PACK', unit: 'kg' as const, kind: 'raw' as const }
 const review = (change: Partial<Review> = {}): Review => ({
   from: '2026-03-01', to: TODAY, low: 2, changes: 3,
-  days: [{ date: '2026-03-08', status: 'empty' }, { date: '2026-03-07', status: 'jenis_only' }, { date: '2026-03-04', status: 'lem_only' }], ...change,
+  days: [{ date: '2026-03-08', status: 'empty', missing: ['lem', 'jenis'] }, { date: '2026-03-07', status: 'partial', missing: ['lem', 'roll'] }, { date: '2026-03-04', status: 'partial', missing: ['jenis'] }], ...change,
 })
 const zero = { in: '0', returned: '0', out: '0', out_other: '0', out_reason: null, in_is_auto: false }
 const item = (id: string, change: Partial<Changes['items'][number]> = {}): Changes['items'][number] => ({
@@ -29,7 +29,7 @@ const link = (text: string) => [...document.querySelectorAll<HTMLAnchorElement>(
 
 it.each([1280, 390])('блок на обзоре: материалы, дни и изменения считаются отдельно (ширина %i)', async (width) => {
   const site = await open('/reports?period=month', {}, width)
-  for (const part of ['Needs review', '2 raw materials: less than 7 days of stock or below zeroAs of Mar 10, 2026', '2 days with only one part recorded', '1 day without records', '3 data changes to look at']) expect(main()).toContain(part)
+  for (const part of ['Needs review', '2 raw materials: less than 7 days of stock or below zeroAs of Mar 10, 2026', '2 days not fully recorded', '1 day without records', '3 data changes to look at']) expect(main()).toContain(part)
   expect(link('2 raw materials')!.getAttribute('href')).toBe('/reports?period=month&view=stock&show=low')
   await click(link('1 day without')!)
   expect(site.path()).toBe(LIST)
@@ -58,7 +58,7 @@ it('список: дни ведут в отчёт за день, операци�
     [CHANGES]: () => json(changes({ total: 2, items: [item('5-1'), item('4-1', { product: pack, by: null, reasons: [{ code: 'PP_PACK_EDITED', column: null }], before: { ...zero, in: '50', in_is_auto: true }, after: { ...zero, in: '55' } })] })),
   })
   expect(main()).toContain('Days without full records (3)')
-  for (const part of ['Mar 8No records', 'Mar 7Only Jenis Barang', 'Mar 4Only Mesin Lem', 'Data changes (2)', 'Saved with a balance below zero', 'Large number confirmed (Out)', 'Out: 8 → 80 kg', 'Budi Santoso', '"In" set by hand', 'In: 50 → 55 kg', 'They may have been corrected since']) expect(main()).toContain(part)
+  for (const part of ['Mar 8No records', 'Mar 7Not filled in: Mesin Lem, Roll PP', 'Mar 4Not filled in: Jenis Barang', 'Data changes (2)', 'Saved with a balance below zero', 'Large number confirmed (Out)', 'Out: 8 → 80 kg', 'Budi Santoso', '"In" set by hand', 'In: 50 → 55 kg', 'They may have been corrected since']) expect(main()).toContain(part)
   expect(link('Mar 7')!.getAttribute('href')).toBe('/reports?date=2026-03-07&view=review')
   await click(document.querySelector<HTMLElement>('main [aria-label^="History: BIJI"]')!)
   expect(site.calls.at(-1)!.path).toBe(`/v1/days/2026-03-05/history?product_id=${biji.id}`)
@@ -126,7 +126,7 @@ it('ссылка к изменениям ждёт список дней: ина�
 })
 
 it('раскрытый список дней остаётся раскрытым после «Назад»', async () => {
-  const days = Array.from({ length: 12 }, (_, index) => ({ date: `2026-02-${String(28 - index).padStart(2, '0')}`, status: 'empty' as const }))
+  const days = Array.from({ length: 12 }, (_, index) => ({ date: `2026-02-${String(28 - index).padStart(2, '0')}`, status: 'empty' as const, missing: ['lem' as const] }))
   const site = await open(LIST, { [REVIEW]: () => json(review({ days })), 'GET /v1/reports/day?date=2026-02-17': () => json(dayReport([])) })
   await click(button('View all'))
   await click(link('Feb 17')!)

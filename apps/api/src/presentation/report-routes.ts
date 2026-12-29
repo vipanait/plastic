@@ -1,6 +1,6 @@
 import {
   type Changes, changesQuerySchema, changesSchema, reviewSchema, type ComparedKind, type Stock, stockQuerySchema, stockSchema, type Comparison, comparisonQuerySchema, comparisonReportSchema, type DayReport, dayReportQuerySchema, dayReportSchema, errorSchema, type FlowGroup, type FlowMetric, type ReportDays, reportDaysQuerySchema, reportDaysSchema,
-  type ReportDetails, reportDetailsQuerySchema, reportDetailsSchema, type ReportProduct,
+  type ReportDetails, reportDetailsQuerySchema, reportDetailsSchema, type ReportProduct, type ReportSection,
   type TotalKey, type TotalsReport, totalsQuerySchema, totalsReportSchema,
 } from '@plastic/contracts'
 import type { ComparisonDto } from '../application/production/comparison.ts'
@@ -15,7 +15,7 @@ import type { createRouter } from './route.ts'
 export interface ReportDeps {
   getDayReport(date?: string): Promise<DayReportDto>
   getTotals(from: string, to: string): Promise<TotalsReportDto>
-  getReportDays(from: string, to: string, section: 'jenis' | 'lem'): Promise<ReportDaysDto>
+  getReportDays(from: string, to: string, section: ReportSection): Promise<ReportDaysDto>
   getReportDetails(from: string, to: string, metric: FlowMetric, group: FlowGroup): Promise<ReportDetailsDto>
   getComparison(from: string, to: string, by: Comparison, kind: ComparedKind): Promise<ComparisonDto>
   getReview(from: string, to: string): Promise<ReviewDto>
@@ -39,11 +39,17 @@ const toDay = ({ date, today, info, rows, processing }: DayReportDto): DayReport
   })),
 })
 
+const toRoll = ({ produced, used, outOther, closing }: Omit<TotalsReportDto['totals']['roll'], 'codes' | 'items'>) => ({ produced, used, out_other: outOther, closing })
+
 const toTotals = ({ from, to, today, products, totals, charts, counts }: TotalsReportDto): TotalsReport => ({
   from, to, today, products: products.map(toDated), reasons: totals.reasons, processing: totals.processing, size_codes: totals.sizeCodes, all_size_codes: totals.allSizeCodes,
   tables: Object.fromEntries(Object.entries(totals.tables).map(([key, { items, kg }]) =>
     [key, { items: items.map((item) => ({ product_id: item.productId, qty: item.qty, kg: item.kg })), kg }])) as Record<TotalKey, TotalsReport['tables'][TotalKey]>,
   lem: { produced: totals.lem.produced, sold: totals.lem.sold, to_pp_pack: totals.lem.toPpPack, longsong_pp: totals.lem.longsongPp, out_other: totals.lem.outOther, closing: totals.lem.closing },
+  roll: {
+    ...toRoll(totals.roll), codes: totals.roll.codes.map((row) => ({ code: row.code, ...toRoll(row) })),
+    items: totals.roll.items.map(({ productId, ...item }) => ({ product_id: productId, ...item })),
+  },
   charts: { ...charts, stock: charts.stock.map(({ productId, ...row }) => ({ product_id: productId, ...row })) },
   counts: counts.map(({ productId, ...count }) => ({ product_id: productId, ...count })),
 })

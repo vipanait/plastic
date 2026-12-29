@@ -1,11 +1,12 @@
 import { Decimal } from 'decimal.js'
 import { ProductionError } from './errors.ts'
-import { compareSizes, parseSize, type Size } from './size.ts'
+import { compareSizes, parseRoll, parseSize, type Size } from './size.ts'
 
-/** Порядок разделов формы дня. Pop Ice — отдельный раздел внутри finished, см. compareProducts. */
-export const productKinds = ['lem', 'raw', 'semi', 'finished', 'waste'] as const
+/** Порядок разделов формы дня: productSections. */
+export const productKinds = ['lem', 'raw', 'semi', 'finished', 'waste', 'roll'] as const
 export type ProductKind = (typeof productKinds)[number]
-export const productLines = ['flexible', 'warna', 'pop_ice'] as const
+/** pp — сырьё и отходы производства рулонов, остальные линии связывают заготовки с готовой продукцией. */
+export const productLines = ['flexible', 'warna', 'pop_ice', 'pp'] as const
 export type ProductLine = (typeof productLines)[number]
 export const productUnits = ['kg', 'pack'] as const
 export type ProductUnit = (typeof productUnits)[number]
@@ -19,7 +20,7 @@ const MAX_KG_PER_PACK = 1000
 export interface ProductDetails {
   kind: ProductKind
   name: string
-  /** Связывает заготовку с готовой продукцией. Пусто — позиция не участвует в переработке. */
+  /** Связывает заготовку с готовой продукцией. Пусто — позиция не участвует в переработке. pp бывает только у сырья и отходов. */
   line: ProductLine | null
   unit: ProductUnit
   kgPerPack: string | null
@@ -89,27 +90,40 @@ export class Product {
 }
 
 export function compareProducts(a: ProductState, b: ProductState): number {
-  const bySection = section(a) - section(b)
+  const bySection = productSections.indexOf(sectionOf(a)) - productSections.indexOf(sectionOf(b))
   if (bySection !== 0) return bySection
   return a.size && b.size ? compareSizes(a.size, b.size) : a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)
 }
 
-/** Раздел формы дня: Pop Ice стоит между остальной готовой продукцией и отходами (PRD-9). */
-const section = ({ kind, line }: ProductState): number =>
-  productKinds.indexOf(kind) + (kind === 'finished' && line === 'pop_ice' ? 0.5 : 0)
+/** Разделы формы дня и отчётов по порядку (PRD-9, PRD-15). */
+export const productSections = ['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_raw', 'pp_waste'] as const
+export type ProductSection = (typeof productSections)[number]
+type Placed = Pick<ProductDetails, 'kind' | 'line'>
+export const sectionOf = ({ kind, line }: Placed): ProductSection =>
+  (kind === 'finished' && line === 'pop_ice' ? 'pop_ice' : line === 'pp' ? (kind === 'raw' ? 'pp_raw' : 'pp_waste') : kind)
+
+/** Таблица фабрики, к которой относится позиция: Mesin Lem, Jenis Barang или Roll PP. */
+export const productParts = ['lem', 'jenis', 'roll'] as const
+export type ProductPart = (typeof productParts)[number]
+export const partOf = ({ kind, line }: Placed): ProductPart => (kind === 'lem' ? 'lem' : kind === 'roll' || line === 'pp' ? 'roll' : 'jenis')
 
 function check(details: ProductDetails): ProductDetails & Pick<ProductState, 'nameNormalized' | 'size'> {
   const { kind, line, unit } = details
-  if (kind === 'lem') {
+  const isSize = kind === 'lem' || kind === 'roll'
+  if (isSize) {
     if (line !== null) throw new ProductionError('INVALID_PRODUCT', 'line')
     if (unit !== 'kg') throw new ProductionError('INVALID_PRODUCT', 'unit')
   }
-  if (line !== null && kind !== 'semi' && kind !== 'finished') throw new ProductionError('INVALID_PRODUCT', 'line')
+  const lineKinds: readonly ProductKind[] = line === 'pp' ? ['raw', 'waste'] : ['semi', 'finished']
+  if (line !== null && !lineKinds.includes(kind)) throw new ProductionError('INVALID_PRODUCT', 'line')
   const kgPerPack = checkWeight(unit, details.kgPerPack)
-  const size = kind === 'lem' ? parseSize(details.name) : null
+  const size = productSize(kind, details.name)
   const name = size?.name ?? parseProductName(details.name)
   return { kind, name, nameNormalized: name.toUpperCase(), line, unit, kgPerPack, size }
 }
+
+/** Размер, который написан в названии. Пусто у остальных позиций. */
+export const productSize = (kind: ProductKind, name: string): Size | null => (kind === 'lem' ? parseSize(name) : kind === 'roll' ? parseRoll(name) : null)
 
 function checkWeight(unit: ProductUnit, raw: string | null): string | null {
   if (unit === 'kg' && raw === null) return null

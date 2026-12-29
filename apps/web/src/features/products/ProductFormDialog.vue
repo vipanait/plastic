@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AddProduct, Product, ProductKind, ProductLine, ProductUnit } from '@plastic/contracts'
-import { parseQuantity, parseSize, type ProductDetails, Product as Rules, ProductionError, sizeCode } from '@plastic/domain'
+import { parseQuantity, type ProductDetails, Product as Rules, ProductionError, productSize, sizeCode } from '@plastic/domain'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDisplay } from 'vuetify'
@@ -28,6 +28,9 @@ const form = reactive({ kind: 'lem' as ProductKind, name: '', line: null as Prod
 const errors = reactive<Record<Field, string | null>>({ name: null, line: null, kg_per_pack: null })
 const failure = ref<string | null>(null)
 
+/** Линии, из которых можно выбрать. У сырья и отходов это только производство рулонов (PRD-15). */
+const linesOf: Partial<Record<ProductKind, readonly ProductLine[]>> = { semi: ['flexible', 'warna', 'pop_ice'], finished: ['flexible', 'warna', 'pop_ice'], raw: ['pp'], waste: ['pp'] }
+
 const showWeight = (weight: string) => n(Number(weight), { maximumFractionDigits: 2 })
 const clearErrors = () => Object.assign(errors, { name: null, line: null, kg_per_pack: null })
 function fill() {
@@ -35,8 +38,8 @@ function fill() {
   Object.assign(form, {
     kind: product?.kind ?? 'lem',
     name: product?.name ?? '',
-    // У сырья и отходов линии не бывает: после смены раздела её нужно выбрать.
-    line: product?.line ?? (product?.kind === 'semi' || product?.kind === 'finished' ? 'none' : null),
+    // У размеров линии не бывает: после смены раздела её нужно выбрать.
+    line: product?.line ?? (product && linesOf[product.kind] ? 'none' : null),
     unit: product?.unit ?? 'kg',
     weight: product?.kg_per_pack ? showWeight(product.kg_per_pack) : '',
   })
@@ -51,15 +54,22 @@ watch(open, (now) => {
 watch(() => [props.product?.version, props.product?.has_entries], fill)
 
 const locked = computed(() => props.product?.has_entries ?? false)
-const isSize = computed(() => form.kind === 'lem')
-const hasLine = computed(() => form.kind === 'semi' || form.kind === 'finished')
-const lines = computed(() => (['flexible', 'warna', 'pop_ice', 'none'] as const).map((value) => ({ value, title: t(`line.${value}`) })))
+const isSize = computed(() => form.kind === 'lem' || form.kind === 'roll')
+/** Сырьё и отходы: обычно не для рулонов, поэтому выбор уже сделан. */
+const ownMaterial = computed(() => form.kind === 'raw' || form.kind === 'waste')
+const hasLine = computed(() => form.kind in linesOf)
+const lines = computed(() => [...(linesOf[form.kind] ?? []), 'none' as const].map((value) => ({ value, title: t(value === 'none' && ownMaterial.value ? 'line.notPp' : `line.${value}`) })))
+/** Прежняя линия новому разделу не подходит. */
+function changeKind() {
+  clearErrors()
+  form.line = ownMaterial.value ? 'none' : null
+}
 const sizeHint = computed(() => {
   try {
-    const size = parseSize(form.name)
+    const size = productSize(form.kind, form.name)!
     return t('productForm.sizeResult', { name: size.name, code: sizeCode(size) })
   } catch {
-    return t('productForm.sizeHint')
+    return t(form.kind === 'roll' ? 'productForm.rollHint' : 'productForm.sizeHint')
   }
 })
 
@@ -88,7 +98,7 @@ function attempt<T>(field: Field, read: () => T): T | null {
 function read() {
   clearErrors()
   const packs = !isSize.value && form.unit === 'pack'
-  const name = attempt('name', () => check({ kind: isSize.value ? 'lem' : 'raw', name: form.name }).name)
+  const name = attempt('name', () => check({ kind: isSize.value ? form.kind : 'raw', name: form.name }).name)
   const kgPerPack = packs ? attempt('kg_per_pack', () => check({ unit: 'pack', kgPerPack: parseQuantity(form.weight) }).kgPerPack) : null
   if (hasLine.value && form.line === null) errors.line = 'productForm.lineRequired'
   if (name === null || Object.values(errors).some(Boolean)) return null
@@ -148,7 +158,7 @@ const messages = (field: Field) => (errors[field] ? [t(errors[field])] : [])
       <v-card-text class="pt-3">
         <v-form id="product-form" class="d-flex flex-column ga-2" @submit.prevent="submit">
           <v-alert v-if="failure" type="error" variant="tonal">{{ $t(failure) }}</v-alert>
-          <v-select v-model="form.kind" :items="kinds" :label="$t('productForm.kind')" :disabled="locked" variant="outlined" @update:model-value="clearErrors" />
+          <v-select v-model="form.kind" :items="kinds" :label="$t('productForm.kind')" :disabled="locked" variant="outlined" @update:model-value="changeKind" />
           <v-text-field
             v-model="form.name" :label="$t(isSize ? 'productForm.size' : 'productForm.name')" variant="outlined" autocomplete="off"
             autocapitalize="characters" maxlength="120" :hint="isSize ? sizeHint : undefined" :persistent-hint="isSize"

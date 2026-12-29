@@ -17,6 +17,7 @@ const flow = { produced: '0', sold: '0', closing: '0' }
 const table = { items: [], kg: '0' }
 export const totals = (change: Partial<TotalsReport> = {}): TotalsReport => ({
   from: '2026-03-01', to: TODAY, today: TODAY, products: [], reasons: [], processing: [], size_codes: [], all_size_codes: [], counts: [],
+  roll: { produced: '0', used: '0', out_other: '0', closing: '0', codes: [], items: [] },
   lem: { produced: '0', sold: '0', to_pp_pack: '0', longsong_pp: '0', out_other: '0', closing: '0' },
   charts: { step: 'day', parts: [], weekly: null, stock: [], summary: { finished: flow, lem: flow, loss: { kg: '0', percent: null } } }, ...change,
   tables: { production: table, usage: table, purchase: table, sales: table, waste_shipped: table, returned: table, out_other: table, ...change.tables },

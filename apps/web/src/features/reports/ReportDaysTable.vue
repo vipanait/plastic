@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { type ReportSection, reportSectionSchema } from '@plastic/contracts'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
+import { partNames } from '../../shared/sections.ts'
 import { useLoad } from '../../shared/use-load.ts'
 import { whenShown } from '../../shared/when-shown.ts'
 import { useSession } from '../auth/session.ts'
@@ -15,7 +17,7 @@ const { d } = useI18n()
 const { api } = useSession()
 const { view, adjust } = useReportView()
 
-const section = computed(() => (view.value.section === 'lem' ? 'lem' : 'jenis'))
+const section = computed(() => reportSectionSchema.options.find((part) => part === view.value.section) ?? 'jenis')
 const parts = computed(() => gridParts(props.from, props.to))
 const part = computed(() => parts.value.find((item) => item.month === view.value.month) ?? parts.value.at(-1)!)
 const months = computed(() => parts.value.map((item) => ({ value: item.month, title: d(new Date(`${item.month}-01T00:00:00`), { month: 'long', year: 'numeric' }) })))
@@ -28,10 +30,9 @@ whenShown(load)
   <div>
     <div class="d-flex flex-wrap align-center ga-4 mb-4">
       <v-btn-toggle
-        :model-value="section" mandatory variant="outlined" color="primary" divided :aria-label="$t('report.section')" @update:model-value="adjust({ section: $event as 'jenis' | 'lem', product: undefined })"
+        :model-value="section" mandatory variant="outlined" color="primary" divided :aria-label="$t('report.section')" @update:model-value="adjust({ section: $event as ReportSection, product: undefined })"
       >
-        <v-btn value="jenis">Jenis Barang</v-btn>
-        <v-btn value="lem">Mesin Lem</v-btn>
+        <v-btn v-for="part in reportSectionSchema.options" :key="part" :value="part">{{ partNames[part] }}</v-btn>
       </v-btn-toggle>
       <v-select
         v-if="parts.length > 1" :model-value="part.month" :items="months" :label="$t('report.month')" variant="outlined" density="comfortable" hide-details max-width="280"
