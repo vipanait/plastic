@@ -8,7 +8,7 @@ export interface ReviewDto {
   to: string
   /** Сколько сырья на исходе на конец периода. */
   low: number
-  /** Дни периода без записей в обеих частях, от новых к старым. */
+  /** Дни периода без полных записей, от новых к старым. */
   days: DayGap[]
   /** Сколько необычных операций за рабочие даты периода. */
   changes: number
@@ -25,7 +25,7 @@ export const getReview =
         from, to,
         // Тот же отбор, что во вкладке «Stok»: число и список не разойдутся.
         low: stockList(stock, { show: 'low' }).length,
-        days: daysToReview({ from, to, today: now, first: await reports.firstEntry() }, await days.list(from, to)),
+        days: daysToReview({ from, to, today: now, first: await reports.firstEntry(), firstRoll: await days.firstRoll() }, await days.list(from, to)),
         changes: await reports.countChanges(from, to, {}),
       }
     })

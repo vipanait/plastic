@@ -63,6 +63,9 @@ export async function insertProduct(values: Record<string, unknown> = {}): Promi
 export const insertSize = (name: string, values: Record<string, unknown> = {}) =>
   insertProduct({ kind: 'lem', name, size_width: name.split('X')[0], size_mark: name.split(' ')[1] ?? null, ...values })
 
+export const insertRoll = (name: string, values: Record<string, unknown> = {}) =>
+  insertProduct({ kind: 'roll', name, size_width: name.split('X')[0], size_thickness: name.split('X')[1], ...values })
+
 export async function insertEntry(values: { product_id: string; work_date: string } & Record<string, unknown>): Promise<void> {
   await admin`insert into app.work_days (work_date) values (${values.work_date}) on conflict do nothing`
   await insertRow('day_entries', values)

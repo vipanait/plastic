@@ -95,7 +95,7 @@ async function verify(tx: Tx, { products: list, lastDate, expected }: ImportPlan
     }
   }
   const months = await tx.execute<{ key: string; total: string }>(sql`
-    select to_char(work_date, 'YYYY-MM') || case when kind = 'lem' then ' lem' else ' jenis' end as key,
+    select to_char(work_date, 'YYYY-MM') || case when kind in ('lem', 'roll') then ' ' || kind when line = 'pp' then ' pp' else ' jenis' end as key,
       trim_scale(sum(qty_in))::text || ' / ' || trim_scale(sum(qty_out))::text as total
     from app.day_entries join app.products on products.id = product_id group by 1`)
   const saved = new Map(months.map((row) => [row.key, row.total]))

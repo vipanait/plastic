@@ -1,5 +1,5 @@
 import type { Locale, ReportCharts } from '@plastic/contracts'
-import { addDays, productLines } from '@plastic/domain'
+import { addDays } from '@plastic/domain'
 import type { RouteLocationRaw } from 'vue-router'
 import { formatPeriod } from '../../shared/dates.ts'
 import { datesBetween } from './periods.ts'
@@ -31,6 +31,8 @@ type Translate = (key: string, named?: Record<string, unknown>, plural?: number)
 // Цвета различимы при дальтонизме и на белом фоне. Цвет закреплён за линией, а не за её местом.
 export const chartColors = { first: '#00897B', second: '#D9730D', third: '#5B5BD6' } as const
 const lineColors = { flexible: chartColors.first, warna: chartColors.second, pop_ice: chartColors.third } as const
+/** Линия pp в переработке не участвует (PRD-15). */
+const lossLines = ['flexible', 'warna', 'pop_ice'] as const
 
 /** Подпись отрезка: «24 Des», «1–7 Des» или «Des 2026». */
 export function partLabel({ from, to }: { from: string; to: string }, step: ReportCharts['step'], locale: Locale): string {
@@ -61,7 +63,7 @@ export function lossData(rows: ChartRows, locale: Locale, t: Translate): ChartDa
   const percent = (part: ChartRows['parts'][number], line: string) => part.losses.find((row) => row.line === line)?.percent ?? null
   return {
     ...axis(rows, locale, t),
-    series: productLines
+    series: lossLines
       .map((line) => ({ label: t(`line.${line}`), color: lineColors[line], values: rows.parts.map((part) => { const value = percent(part, line); return value === null ? null : Number(value) }) }))
       .filter(({ values }) => values.some((value) => value !== null)),
   }

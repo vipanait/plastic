@@ -59,13 +59,18 @@
     "raw": "Raw material",
     "semi": "Semi-finished",
     "finished": "Finished goods",
-    "waste": "Waste"
+    "waste": "Waste",
+    "roll": "Roll PP sizes",
+    "pp_raw": "PP materials",
+    "pp_waste": "PP waste"
   },
   "line": {
     "flexible": "Flexible",
     "warna": "Warna",
     "pop_ice": "Pop Ice",
-    "none": "Not used in processing"
+    "none": "Not used in processing",
+    "pp": "Roll PP production",
+    "notPp": "Not for Roll PP"
   },
   "unit": {
     "kg": "Kilograms",
@@ -87,7 +92,8 @@
     "weight": "Kilograms in one pack",
     "weightRange": "Enter a weight from 0.01 to 999.99 kg, for example 5.35",
     "locked": "This item already has records. The section, line, unit and weight can no longer be changed: past reports would change too. For a new weight, add a new item.",
-    "newHint": "The item will appear in the daily form."
+    "newHint": "The item will appear in the daily form.",
+    "rollHint": "Width X thickness, for example 10X0.3"
   },
   "role": {
     "worker": "Worker",
@@ -208,7 +214,7 @@
     "last": "Last 7 days",
     "other": "Another day",
     "askAdmin": "For an older day, ask an administrator.",
-    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis}"
+    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis} · Roll\u00a0PP:\u00a0{roll}"
   },
   "dayStatus": {
     "full": "Filled",
@@ -253,13 +259,15 @@
     "reason": "Reason",
     "done": "Done",
     "notToday": "Not today",
-    "hiddenItem": "Hidden items: {names}. Put the previous numbers back, or ask an administrator to show the items again."
+    "hiddenItem": "Hidden items: {names}. Put the previous numbers back, or ask an administrator to show the items again.",
+    "ppWaste": "Plain BS (Blow, Lem, Longsong) is kept together. Its Out can go on any of the three that still has a balance."
   },
   "outReason": {
     "longsong": "Longsong",
     "remelt": "Remelted",
-    "defect": "Defect",
-    "other": "Other"
+    "defect": "Defect (BS)",
+    "other": "Other",
+    "sablon": "Printing (sablon)"
   },
   "warning": {
     "UNUSUALLY_LARGE": "Unusually large number",
@@ -475,11 +483,9 @@
     "title": "Needs review",
     "asOf": "As of {date}",
     "low": "{n} raw material: less than 7 days of stock or below zero | {n} raw materials: less than 7 days of stock or below zero",
-    "partial": "{n} day with only one part recorded | {n} days with only one part recorded",
+    "partial": "{n} day not fully recorded | {n} days not fully recorded",
     "empty": "No records",
     "changes": "{n} data change to look at | {n} data changes to look at",
-    "lem_only": "Only Mesin Lem",
-    "jenis_only": "Only Jenis Barang",
     "days": "Days without full records",
     "daysNote": "A day without records can be a day off. Today and the days before the first record are not listed.",
     "changesTitle": "Data changes",
@@ -496,6 +502,14 @@
     "saved": "Saved {time}, {name}",
     "more": "Show more ({n} of {total})",
     "noDays": "No such days in this period",
-    "noRecords": "{n} day without records | {n} days without records"
+    "noRecords": "{n} day without records | {n} days without records",
+    "missing": "Not filled in: {parts}"
+  },
+  "rollTotal": {
+    "produced": "Produced",
+    "used": "To gluing machine",
+    "out_other": "Other out",
+    "closing": "Balance",
+    "items": "PP materials and waste"
   }
 }

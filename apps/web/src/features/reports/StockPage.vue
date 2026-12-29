@@ -52,7 +52,7 @@ watch(() => view.value.q, (q) => { text.value = q })
 onScopeDispose(() => clearTimeout(timer))
 
 const shows = computed(() => stockShowSchema.options.map((value) => ({ value, title: t(`stock.show.${value}`) })))
-const partTitles = { lem: 'kind.lem', lem_sale: 'stock.lemSale', raw: 'kind.raw', semi: 'kind.semi', finished: 'stock.finishedAll', pop_ice: 'line.pop_ice', waste: 'kind.waste' } as const
+const partTitles = { lem: 'kind.lem', lem_sale: 'stock.lemSale', raw: 'kind.raw', semi: 'kind.semi', finished: 'stock.finishedAll', pop_ice: 'line.pop_ice', waste: 'kind.waste', roll: 'kind.roll', pp_raw: 'kind.pp_raw', pp_waste: 'kind.pp_waste' } as const
 const parts = computed(() => [{ value: null, title: t('products.allKinds') }, ...stockPartSchema.options.map((value) => ({ value, title: t(partTitles[value]) }))])
 const sorts = computed(() => stockSortSchema.options.map((value) => ({ value, title: t(`stock.sort.${value}`) })))
 const sort = computed(() => view.value.sort ?? defaultSort(view.value.show))

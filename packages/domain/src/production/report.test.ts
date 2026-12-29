@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSize } from './size.ts'
+import { parseRoll, parseSize } from './size.ts'
 import { checkPeriod, type ItemPeriod, periodTotals, shareOf, stockDays, sumEntries } from './report.ts'
 
 describe('остаток по дням', () => {
@@ -23,10 +23,10 @@ it('сумма записей: другой расход делится по п�
   const entry = { in: '0', returned: '0', out: '0', outOther: '0', outReason: null }
   expect(sumEntries([
     { ...entry, in: '0.1', returned: '0.1' }, { ...entry, in: '0.2', out: '5', outOther: '2', outReason: 'remelt' }, { ...entry, out: '3', outOther: '1', outReason: 'remelt' },
-  ])).toEqual({ in: '0.3', returned: '0.1', out: '8', outOther: { longsong: '0', remelt: '3', defect: '0', other: '0' } })
+  ])).toEqual({ in: '0.3', returned: '0.1', out: '8', outOther: { longsong: '0', remelt: '3', defect: '0', sablon: '0', other: '0' } })
 })
 
-const none = { longsong: '0', remelt: '0', defect: '0', other: '0' }
+const none = { longsong: '0', remelt: '0', defect: '0', sablon: '0', other: '0' }
 type Kind = ItemPeriod['product']['kind']
 const row = (id: string, kind: Kind, change: Partial<Omit<ItemPeriod, 'product'>> = {}, product: Partial<ItemPeriod['product']> = {}): ItemPeriod => ({
   product: { id, kind, line: null, unit: 'kg', kgPerPack: null, isPpPack: false, size: null, ...product },
@@ -103,4 +103,29 @@ it('доля: один знак, без итога доли нет', () => {
   expect(shareOf('1', '3')).toBe('33.3')
   expect(shareOf('0', '10')).toBe('0')
   expect(shareOf('0', '0')).toBeNull()
+})
+
+describe('рулоны PP', () => {
+  const roll = (name: string, change: Partial<Omit<ItemPeriod, 'product'>>) => row(name, 'roll', change, { size: parseRoll(name) })
+  const totals = periodTotals([
+    roll('10X0.3', { in: '100', returned: '10', out: '70', outOther: { ...none, sablon: '20' }, closing: '20' }),
+    roll('12X0.3', { in: '5', closing: '5' }), roll('10X0.10', { out: '4', closing: '1.5' }), roll('9X0.4', {}),
+    row('ppf', 'raw', { in: '40', out: '30', closing: '12' }, { line: 'pp', unit: 'pack', kgPerPack: '25' }),
+    row('naso', 'raw', {}, { line: 'pp' }), row('blow', 'waste', { in: '8', out: '6', closing: '2' }, { line: 'pp' }),
+    row('bs', 'waste', { in: '7', out: '3' }),
+  ])
+  it('по кодам толщины: произведено без возврата, на машину без другого расхода; пустых строк нет', () => {
+    expect(totals.roll).toEqual({
+      produced: '95', used: '54', outOther: '20', closing: '26.5',
+      codes: [
+        { code: 'R3', produced: '95', used: '50', outOther: '20', closing: '25' }, { code: 'R10', produced: '0', used: '4', outOther: '0', closing: '1.5' },
+      ],
+      items: [{ productId: 'ppf', in: '40', out: '30', closing: '12' }, { productId: 'blow', in: '8', out: '6', closing: '2' }],
+    })
+  })
+  it('в таблицы Jenis Barang и в коды Mesin Lem не попадают', () => {
+    const ids = (key: keyof typeof totals.tables) => totals.tables[key].items.map((item) => item.productId)
+    expect([ids('production'), ids('usage'), ids('purchase'), ids('waste_shipped')]).toEqual([['bs'], [], [], ['bs']])
+    expect([totals.allSizeCodes, totals.processing]).toEqual([[], []])
+  })
 })

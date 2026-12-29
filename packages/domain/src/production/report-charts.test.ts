@@ -92,7 +92,7 @@ describe('те же ряды неделями', () => {
 describe('из чего сложилось главное число', () => {
   const part = (id: string, kind: ItemPeriod['product']['kind'], change: Partial<ItemPeriod>, product: Partial<ItemPeriod['product']> = {}): ItemPeriod => ({
     product: { id, kind, line: null, unit: 'kg', kgPerPack: null, isPpPack: false, size: null, ...product }, in: '0', returned: '0', out: '0', closing: '0', ...change,
-    outOther: { longsong: '0', remelt: '0', defect: '0', other: '0', ...change.outOther },
+    outOther: { longsong: '0', remelt: '0', defect: '0', sablon: '0', other: '0', ...change.outOther },
   })
   const rows = [
     part('pack', 'finished', { in: '12', returned: '2', out: '5', outOther: { other: '1' } as never, closing: '3' }, { unit: 'pack', kgPerPack: '2.5' }),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareProducts, Product, type ProductDetails } from './product.ts'
+import { compareProducts, partOf, Product, type ProductDetails } from './product.ts'
 
 const pack: ProductDetails = { kind: 'finished', name: 'FLEXIBLE BUNGKUS 3.0', line: 'flexible', unit: 'pack', kgPerPack: '3' }
 const lem: ProductDetails = { kind: 'lem', name: '10X32', line: null, unit: 'kg', kgPerPack: null }
@@ -110,4 +110,25 @@ it('Pop Ice идёт отдельным разделом после осталь
   const waste = Product.create('BS', { kind: 'waste', name: 'BS', line: null, unit: 'kg', kgPerPack: null }, { sortOrder: 0, createdBy: null }).state
   const states = [waste, make('POP ICE', 'pop_ice', 2), make('WARNA', 'warna', 1), make('NEW', 'warna', 3)]
   expect(states.sort(compareProducts).map((state) => state.name)).toEqual(['WARNA', 'NEW', 'POP ICE', 'BS'])
+})
+
+describe('рулоны PP', () => {
+  const roll: ProductDetails = { kind: 'roll', name: '10х0,3', line: null, unit: 'kg', kgPerPack: null }
+  it('размер из названия', () => {
+    expect(create({}, roll).state).toMatchObject({ name: '10X0.3', size: { width: '10', height: null, thickness: '0.3', mark: null } })
+    expect(() => create({ name: '10X32' }, roll)).toThrowError(code('INVALID_SIZE', 'name'))
+    expect(() => create({ line: 'pp' }, roll)).toThrowError(code('INVALID_PRODUCT', 'line'))
+    expect(() => create({}, roll).edit({ name: '10X0.4' }, true)).toThrowError(code('PRODUCT_HAS_ENTRIES', 'name'))
+  })
+  it('линия pp бывает только у сырья и отходов', () => {
+    for (const kind of ['raw', 'waste'] as const) expect(create({ kind, line: 'pp' }).state.line).toBe('pp')
+    for (const kind of ['semi', 'finished'] as const) expect(() => create({ kind, line: 'pp' })).toThrowError(code('INVALID_PRODUCT', 'line'))
+  })
+  it('стоят после Jenis Barang: рулоны, сырьё, отходы', () => {
+    const make = (name: string, kind: ProductDetails['kind'], line: ProductDetails['line']) => create({ name, kind, line, unit: 'kg', kgPerPack: null }).state
+    const states = [make('BS PP', 'waste', 'pp'), make('PPF', 'raw', 'pp'), make('9X0.4', 'roll', null), make('BS', 'waste', null), make('BIJI', 'raw', null), make('9X20', 'lem', null)]
+    expect(states.sort(compareProducts).map((state) => [state.name, partOf(state)])).toEqual([
+      ['9X20', 'lem'], ['BIJI', 'jenis'], ['BS', 'jenis'], ['9X0.4', 'roll'], ['PPF', 'roll'], ['BS PP', 'roll'],
+    ])
+  })
 })

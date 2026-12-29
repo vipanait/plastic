@@ -1,7 +1,8 @@
-import { compareProducts, parseSize, Product, type ProductDetails, ProductionError, type ProductState } from '@plastic/domain'
+import { compareProducts, parseRoll, parseSize, Product, type ProductDetails, ProductionError, type ProductState } from '@plastic/domain'
 import { cleanJenisName, jenisBarang, latin, PP_PACK, sizeAliases } from './jenis-barang.ts'
 import type { ImportReport } from './report.ts'
-import { ImportProblem, place, type Sheet, type SheetDay, type SheetKind } from './sheets.ts'
+import { rollMaterials } from './roll-pp.ts'
+import { ImportProblem, place, type Sheet, type SheetDay, type SheetKind, sheetKinds } from './sheets.ts'
 
 export interface PlannedEntry { productId: string; date: string; in: string; out: string; inIsAuto: boolean }
 export interface PlannedCount { productId: string; date: string; qty: string; note: string }
@@ -17,20 +18,21 @@ export interface ImportPlan {
 
 /** Расхождение до 0,05 — округление, а не правка остатка. */
 const TOLERANCE = 5
-const kinds: readonly SheetKind[] = ['lem', 'jenis']
+const kinds = sheetKinds
 
 const text = (hundredths: number) => String(hundredths / 100)
 const moves = (day: SheetDay | undefined) => day !== undefined && (day.in !== 0 || day.out !== 0)
 const shift = (date: string, days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
 const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => void (map.get(key)?.push(value) ?? map.set(key, [value]))
 
-interface Position { opening: number | null; days: Map<string, SheetDay>; rows: number[] }
+interface Position { opening: number | null; closing: number | null; days: Map<string, SheetDay>; rows: number[] }
 /** Лист, где одинаковые позиции уже сложены. dates — только дни, которые берутся с этого листа. */
 interface Page { kind: SheetKind; title: string; dates: string[]; positions: Map<string, Position> }
 
 /** Превращает листы в то, что будет записано в базу. Правила: PRD-11. */
 export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => crypto.randomUUID()): ImportPlan {
   const names = readNames(sheets)
+  checkLeftovers(sheets, names.of)
   const pages = sharePages(sheets, names.of)
   const lastDate = sheets.flatMap((sheet) => sheet.rows.flatMap((row) => [...row.days].filter(([, day]) => moves(day)).map(([date]) => date))).sort().at(-1)
   if (!lastDate) throw new ImportProblem(['В файлах нет движения'])
@@ -77,7 +79,7 @@ export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => 
           gone.push(`${name}: на листе ${previous!.title} остаток ${text(left)}, на листе ${page.title} такой позиции нет`)
         }
       }
-      for (const [name, { opening, days }] of page.positions) {
+      for (const [name, { opening, closing, days }] of page.positions) {
         if (!prepared) {
           idOf(name)
           if (opening !== null || !excel.has(name)) excel.set(name, opening)
@@ -102,6 +104,11 @@ export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => 
           balances.set(name, (balances.get(name) ?? 0) + day.in - day.out)
           if (day.balance !== null) compare(name, date, day.balance, 'Excel: SALDO')
           if (date <= lastDate) excel.set(name, day.balance)
+        }
+        // Месяц мог закончиться без движения: остаток на его конец верен и для последнего дня с движением.
+        if (closing !== null && !prepared) {
+          compare(name, [page.dates.at(-1)!, lastDate].sort()[0]!, closing, 'Excel: TOTAL')
+          excel.set(name, closing)
         }
       }
       previous = page
@@ -144,7 +151,7 @@ export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => 
       })),
       products: products.length,
       hidden: products.filter((product) => product.status === 'hidden').map((product) => product.name),
-      entries: { jenis: list.filter((entry) => entry.kind === 'jenis').length, lem: list.filter((entry) => entry.kind === 'lem').length },
+      entries: Object.fromEntries(kinds.map((kind) => [kind, list.filter((entry) => entry.kind === kind).length])) as ImportReport['entries'],
       days: days.length,
       openings,
       renamed: names.renamed,
@@ -161,7 +168,10 @@ export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => 
       missing: kinds.flatMap((kind) => missingDates(sheets.filter((sheet) => sheet.kind === kind), lastDate).map((date) => ({ kind, date }))),
       months: shownMonths,
       rounded: sheets.flatMap((sheet) => sheet.rounded),
+      restored: sheets.flatMap((sheet) => sheet.restored),
       notes: sheets.flatMap((sheet) => sheet.notes),
+      leftovers: sheets.flatMap(({ leftovers = [] }) => leftovers.map(({ cell, date }) => `${cell}: ${date}`)),
+      countSheets: sheets.flatMap((sheet) => (sheet.countSheet === undefined ? [] : [{ sheet: place(sheet), numbers: sheet.countSheet }])),
     },
   }
 }
@@ -172,15 +182,17 @@ function readNames(sheets: readonly Sheet[]) {
   const found = new Map<string, string>()
   const renamed = new Map<string, string>()
   const problems: string[] = []
-  const table = new Map(jenisBarang.map((details, index) => [details.name, { details, sortOrder: index + 1 }]))
+  const listed = (list: readonly ProductDetails[]) => new Map(list.map((details, index) => [details.name, { details, sortOrder: index + 1 }]))
+  const [jenis, materials] = [listed(jenisBarang), listed(rollMaterials)]
+  const find = { lem: (raw: string) => readSize('lem', raw), roll: (raw: string) => readSize('roll', raw), jenis: (raw: string) => jenis.get(cleanJenisName(raw)), pp: (raw: string) => materials.get(raw) }
   for (const sheet of sheets) {
     const { kind, rows } = sheet
     for (const { row, name: raw } of rows) {
       const key = `${kind}|${raw}`
       if (found.has(key)) continue
-      const position = kind === 'lem' ? readSize(raw) : table.get(cleanJenisName(raw))
+      const position = find[kind](raw)
       if (!position) {
-        problems.push(`${place(sheet)}!A${row}: ${kind === 'lem' ? 'непонятный размер' : 'незнакомая позиция'} «${raw}»`)
+        problems.push(`${place(sheet)}!A${row}: ${kind === 'lem' || kind === 'roll' ? 'непонятный размер' : 'незнакомая позиция'} «${raw}»`)
         continue
       }
       const { name } = position.details
@@ -194,26 +206,37 @@ function readNames(sheets: readonly Sheet[]) {
   return { known, of: (kind: SheetKind, raw: string) => found.get(`${kind}|${raw}`)!, renamed: [...renamed].map(([from, to]) => ({ from, to })) }
 }
 
-function readSize(raw: string): { details: ProductDetails; sortOrder: number } | null {
+function readSize(kind: 'lem' | 'roll', raw: string): { details: ProductDetails; sortOrder: number } | null {
   try {
-    const { name } = parseSize(latin(raw))
-    return { details: { kind: 'lem', name: sizeAliases[name] ?? name, line: null, unit: 'kg', kgPerPack: null }, sortOrder: 0 }
+    const { name } = (kind === 'lem' ? parseSize : parseRoll)(latin(raw))
+    return { details: { kind, name: kind === 'lem' ? (sizeAliases[name] ?? name) : name, line: null, unit: 'kg', kgPerPack: null }, sortOrder: 0 }
   } catch (error) {
     if (error instanceof ProductionError) return null
     throw error
   }
 }
 
+/** Колонки прошлого месяца можно пропустить, только если их движение уже есть на его листе: иначе оно потерялось бы. */
+function checkLeftovers(sheets: readonly Sheet[], nameOf: (kind: SheetKind, raw: string) => string): void {
+  const problems = sheets.flatMap(({ kind, leftovers = [] }) => leftovers.flatMap(({ cell, date, moves: list }) => list
+    .filter(({ name, in: income, out }) => !sheets.some((sheet) => sheet.kind === kind && sheet.rows.some((row) => {
+      const day = row.days.get(date)
+      return nameOf(kind, row.name) === nameOf(kind, name) && day?.in === income && day.out === out
+    })))
+    .map(({ name }) => `${cell}: дата ${date} из прошлого месяца, а движения ${name} на его листе нет`)))
+  if (problems.length > 0) throw new ImportProblem(problems)
+}
+
 /** Складывает одинаковые позиции и решает, с какого листа брать каждый день. */
 function sharePages(sheets: readonly Sheet[], nameOf: (kind: SheetKind, raw: string) => string): Page[] {
-  const pages = [...sheets]
+  const pages = sheets.filter((sheet) => sheet.dates.length > 0)
     .sort((a, b) => a.dates[0]!.localeCompare(b.dates[0]!) || a.dates.at(-1)!.localeCompare(b.dates.at(-1)!))
     .map((sheet): Page => {
       const positions = new Map<string, Position>()
       for (const row of sheet.rows) {
         const name = nameOf(sheet.kind, row.name)
         const same = positions.get(name)
-        positions.set(name, same ? add(same, row) : { opening: row.opening, days: row.days, rows: [row.row] })
+        positions.set(name, same ? add(same, row) : { opening: row.opening, closing: row.closing ?? null, days: row.days, rows: [row.row] })
       }
       return { kind: sheet.kind, title: place(sheet), dates: sheet.dates, positions }
     })
@@ -253,7 +276,7 @@ function add(position: Position, row: Sheet['rows'][number]): Position {
     days.set(date, same ? { in: same.in + day.in, out: same.out + day.out, balance: same.balance === null || day.balance === null ? null : same.balance + day.balance } : day)
   }
   const opening = position.opening === null && row.opening === null ? null : (position.opening ?? 0) + (row.opening ?? 0)
-  return { opening, days, rows: [...position.rows, row.row] }
+  return { opening, closing: position.closing, days, rows: [...position.rows, row.row] }
 }
 
 function missingDates(sheets: readonly Sheet[], lastDate: string): string[] {

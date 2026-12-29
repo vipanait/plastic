@@ -1,8 +1,8 @@
-import type { ReportDays, TotalsReport } from '@plastic/contracts'
+import type { ReportDays, ReportSection, TotalsReport } from '@plastic/contracts'
 import type { Api } from '../../shared/api-client.ts'
 import { splitByMonths } from './periods.ts'
 
-export interface ExportMonth { month: string; from: string; to: string; jenis: ReportDays; lem: ReportDays }
+export interface ExportMonth { month: string; from: string; to: string; parts: Record<ReportSection, ReportDays> }
 export interface ExportData { from: string; to: string; months: ExportMonth[]; totals: TotalsReport }
 
 /** Данные меняются быстрее, чем читаются. */
@@ -21,8 +21,8 @@ export async function loadExport(api: Pick<Api, 'reportDays' | 'reportTotals'>, 
     const months: ExportMonth[] = []
     for (const part of parts) {
       progress((months.length / parts.length) * 100)
-      const [jenis, lem] = await Promise.all([api.reportDays(part.from, part.to, 'jenis'), api.reportDays(part.from, part.to, 'lem')])
-      months.push({ ...part, jenis, lem })
+      const [jenis, lem, roll] = await Promise.all((['jenis', 'lem', 'roll'] as const).map((section) => api.reportDays(part.from, part.to, section)))
+      months.push({ ...part, parts: { jenis: jenis!, lem: lem!, roll: roll! } })
     }
     const fresh = await api.reportTotals(from, to)
     if (JSON.stringify(fresh) === JSON.stringify(totals)) {

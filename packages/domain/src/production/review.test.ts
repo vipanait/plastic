@@ -3,17 +3,23 @@ import { describe, expect, it } from 'vitest'
 import { daysToReview, isLow } from './review.ts'
 
 describe('дни без полных записей', () => {
-  const day = (date: string, lem: number, jenis: number) => ({ date, filled: { lem, jenis } })
+  const day = (date: string, lem: number, jenis: number, roll = 0) => ({ date, filled: { lem, jenis, roll } })
   const days = [day('2026-03-06', 2, 3), day('2026-03-05', 0, 0), day('2026-03-04', 0, 1), day('2026-03-03', 4, 0), day('2026-03-02', 1, 1)]
   it('видно, какой части не хватает; пропущенные даты тоже есть, сегодняшней нет', () => {
-    expect(daysToReview({ from: '2026-03-02', to: '2026-03-10', today: '2026-03-08', first: '2026-01-01' }, days)).toEqual([
-      { date: '2026-03-07', status: 'empty' }, { date: '2026-03-05', status: 'empty' }, { date: '2026-03-04', status: 'jenis_only' }, { date: '2026-03-03', status: 'lem_only' },
+    expect(daysToReview({ from: '2026-03-02', to: '2026-03-10', today: '2026-03-08', first: '2026-01-01', firstRoll: null }, days)).toEqual([
+      { date: '2026-03-07', status: 'empty', missing: ['lem', 'jenis'] }, { date: '2026-03-05', status: 'empty', missing: ['lem', 'jenis'] }, { date: '2026-03-04', status: 'partial', missing: ['lem'] }, { date: '2026-03-03', status: 'partial', missing: ['jenis'] },
+    ])
+  })
+  it('с первого дня Roll PP нужна и она', () => {
+    const list = [day('2026-03-04', 1, 1), day('2026-03-05', 1, 1, 2), day('2026-03-06', 1, 1), day('2026-03-07', 0, 1, 1)]
+    expect(daysToReview({ from: '2026-03-04', to: '2026-03-07', today: '2026-03-08', first: '2026-01-01', firstRoll: '2026-03-05' }, list)).toEqual([
+      { date: '2026-03-07', status: 'partial', missing: ['lem'] }, { date: '2026-03-06', status: 'partial', missing: ['roll'] },
     ])
   })
   it('дни до начала учёта не проверяются', () => {
-    expect(daysToReview({ from: '2026-03-01', to: '2026-03-04', today: '2026-03-08', first: '2026-03-04' }, days)).toEqual([{ date: '2026-03-04', status: 'jenis_only' }])
-    expect(daysToReview({ from: '2026-03-01', to: '2026-03-04', today: '2026-03-08', first: null }, [])).toEqual([])
-    expect(daysToReview({ from: '2026-03-08', to: '2026-03-08', today: '2026-03-08', first: '2026-01-01' }, [])).toEqual([])
+    expect(daysToReview({ from: '2026-03-01', to: '2026-03-04', today: '2026-03-08', first: '2026-03-04', firstRoll: null }, days)).toEqual([{ date: '2026-03-04', status: 'partial', missing: ['lem'] }])
+    expect(daysToReview({ from: '2026-03-01', to: '2026-03-04', today: '2026-03-08', first: null, firstRoll: null }, [])).toEqual([])
+    expect(daysToReview({ from: '2026-03-08', to: '2026-03-08', today: '2026-03-08', first: '2026-01-01', firstRoll: null }, [])).toEqual([])
   })
 })
 

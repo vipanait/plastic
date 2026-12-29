@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDayBrief, formatPeriod } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
+import { partNames } from '../../shared/sections.ts'
 import { useKept } from '../../shared/use-kept.ts'
 import { useReportView } from './report-view.ts'
 import ReviewChanges from './ReviewChanges.vue'
@@ -38,7 +39,7 @@ const days = computed(() => (all.value ? props.review?.days : props.review?.days
         <v-list class="pt-0">
           <v-list-item
             v-for="day in days" :key="day.date" :to="periodLink({ from: day.date, to: day.date }, { product: undefined })" :active="false" min-height="48" :append-icon="mdiChevronRight"
-            :title="formatDayBrief(day.date, locale as Locale, to)" :subtitle="$t(`review.${day.status}`)"
+            :title="formatDayBrief(day.date, locale as Locale, to)" :subtitle="day.status === 'empty' ? $t('review.empty') : $t('review.missing', { parts: day.missing.map((part) => partNames[part]).join(', ') })"
           />
         </v-list>
         <v-card-actions v-if="review!.days.length > SHORT">

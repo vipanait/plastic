@@ -30,7 +30,7 @@ const charts: TotalsReport['charts'] = {
     { from: '2026-03-08', to: '2026-03-10', finished: flow('5', '0'), lem: flow('0', '0'), losses: [{ line: 'flexible', percent: null }] },
   ],
   summary: { finished: { ...flow('30', '10'), closing: '2000' }, lem: { ...flow('1500.5', '20'), closing: '45.5' }, loss: { kg: '10', percent: '25' } },
-  stock: [{ product_id: biji.id, name: 'BIJI', unit: 'kg', closing: '107', days: 89 }],
+  stock: [{ product_id: biji.id, name: 'BIJI', line: null, unit: 'kg', closing: '107', days: 89 }],
 }
 const jenis = {
   from: '2026-03-01', to: TODAY,
@@ -504,7 +504,7 @@ it('скачивается файл за выбранный период', async
   await open({
     api: {
       [`GET /v1/reports/totals?${period}`]: () => json(report),
-      ...Object.fromEntries(['from=2026-02-28&to=2026-02-28', 'from=2026-03-01&to=2026-03-02'].flatMap((part) => ['jenis', 'lem'].map((section) =>
+      ...Object.fromEntries(['from=2026-02-28&to=2026-02-28', 'from=2026-03-01&to=2026-03-02'].flatMap((part) => ['jenis', 'lem', 'roll'].map((section) =>
         [`GET /v1/reports/days?${part}&section=${section}`, () => json({ from: part.slice(5, 15), to: part.slice(19), products: [] })]))),
     },
   })
@@ -547,4 +547,19 @@ it('нет сети при выгрузке: диалог остаётся с п
   document.querySelector<HTMLFormElement>('#export-form')!.requestSubmit()
   await flushPromises()
   expect(text()).toContain('Cannot reach the server')
+})
+
+it('таблица Roll PP: коды, сырьё и отходы; позиция ведёт в свою таблицу по дням', async () => {
+  const ppf = product('BIJI PPF', { line: 'pp', unit: 'pack', kg_per_pack: '25', last_in: '2026-03-05' })
+  const flow = { produced: '1200.5', used: '900', out_other: '50', closing: '250.5' }
+  await open({
+    path: `${TABLES}&section=roll`,
+    api: { [`GET /v1/reports/totals?${MARCH}`]: () => json({ ...report, products: [...report.products, ppf], roll: { ...flow, codes: [{ code: 'R3', ...flow }], items: [{ product_id: ppf.id, in: '8', out: '2', closing: '6' }] } }) },
+  })
+  const cells = [...document.querySelectorAll<HTMLElement>('#table-roll tr')].map((line) => [...line.children].map((cell) => cell.textContent!.trim()))
+  expect(cells).toEqual([
+    ['Size code', 'Produced, kg', 'To gluing machine, kg', 'Other out, kg', 'Balance, kg'], ['R3', '1,200.5', '900', '50', '250.5'], ['Total', '1,200.5', '900', '50', '250.5'],
+    ['PP materials and waste', 'In', 'Out', 'Balance'], ['BIJI PPF', '8 packs', '2 packs', '6 packs'],
+  ])
+  expect(document.querySelector('#table-roll a')!.getAttribute('href')).toContain('mode=days&section=roll')
 })

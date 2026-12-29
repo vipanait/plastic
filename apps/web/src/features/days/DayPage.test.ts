@@ -145,10 +145,10 @@ it('прежняя причина «брак» видна у старой зап
   await click(button('BIJI: Details'))
   const select = site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Reason')!
   const titles = () => select.props('items').map((option: { title: string }) => option.title)
-  expect(titles()).toEqual(['Longsong', 'Remelted', 'Other', 'Defect'])
+  expect(titles()).toEqual(['Longsong', 'Remelted', 'Other', 'Defect (BS)'])
   select.vm.$emit('update:modelValue', 'longsong')
   await flushPromises()
-  expect(titles()).toContain('Defect')
+  expect(titles()).toContain('Defect (BS)')
 })
 
 it('непонятное число: день не отправлен, неверная позиция на виду', async () => {
@@ -763,4 +763,19 @@ it('клавиатура уменьшила экран во время поис�
   field('Search').blur()
   await nextTick()
   expect(pinned()).toBe(false)
+})
+
+it('рулоны PP: короткий список, как у размеров, свои причины расхода и подсказка про общий запас BS', async () => {
+  const roll = (name: string, change = {}) => item(name, { kind: 'roll', size_code: 'R3', ...change })
+  const site = await open([
+    roll('10X0.3', { opening: '100', entry: entry({ out: '30', out_other: '5', out_reason: 'sablon' }) }), roll('12X0.3'),
+    item('BIJI PPF', { line: 'pp' }), item('BS PP BLOW', { kind: 'waste', line: 'pp' }),
+  ])
+  expect(panels().map((panel) => panel.textContent!.trim())).toEqual(['Roll PP sizesFilled: 1', 'PP materials', 'PP waste'])
+  expect(field('10X0.3: Out')).toBeTruthy()
+  expect(field('12X0.3: Out')).toBeNull()
+  expect(document.querySelector('main')!.textContent).toContain('Plain BS (Blow, Lem, Longsong) is kept together')
+  await click(button('10X0.3: Details'))
+  const select = site.page.findAllComponents({ name: 'VSelect' }).find((found) => found.props('label') === 'Reason')!
+  expect(select.props('items').map((option: { title: string }) => option.title)).toEqual(['Printing (sablon)', 'Defect (BS)', 'Other'])
 })

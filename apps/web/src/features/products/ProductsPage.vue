@@ -21,7 +21,7 @@ const list = useProducts(api)
 const { products, filtered, onlyHidden, shown, query, kindFilter, showHidden, page, pages, loading, busy, error } = list
 onMounted(list.load)
 
-const kinds = computed(() => (['lem', 'raw', 'semi', 'finished', 'waste'] as const).map((value) => ({ value, title: t(`kind.${value}`) })))
+const kinds = computed(() => (['lem', 'raw', 'semi', 'finished', 'waste', 'roll'] as const).map((value) => ({ value, title: t(`kind.${value}`) })))
 const kindOptions = computed(() => [{ value: null, title: t('products.allKinds') }, ...kinds.value])
 const unitText = useUnit()
 const details = (product: Product) =>

@@ -1,4 +1,4 @@
-import type { DayAmounts, DayStatus, OutReason, Product, Role, StockLine, Usual } from '@plastic/domain'
+import type { DayAmounts, DayFilled, DayStatus, OutReason, Product, Role, StockLine, Usual } from '@plastic/domain'
 
 export interface WorkDayInfo {
   updatedAt: Date
@@ -7,7 +7,7 @@ export interface WorkDayInfo {
 }
 
 /** День в списке. filled — сколько позиций внесено в каждой части. */
-export interface ListedDay extends WorkDayInfo { date: string; status: DayStatus; filled: { lem: number; jenis: number } }
+export interface ListedDay extends WorkDayInfo { date: string; status: DayStatus; filled: DayFilled }
 
 export interface DayProduct {
   product: Product
@@ -41,6 +41,8 @@ export interface DayRecord {
 export interface DayRepository {
   /** Дни с записями, от новых к старым. */
   list(from: string, to: string): Promise<ListedDay[]>
+  /** Первый день с записью Roll PP. */
+  firstRoll(): Promise<string | null>
   info(date: string): Promise<WorkDayInfo | null>
   /** Без списка: активные позиции и скрытые с записью за день. Порядок любой. */
   read(date: string, productIds?: string[]): Promise<DayProduct[]>

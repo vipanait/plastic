@@ -12,8 +12,8 @@ import { readWorkbook } from '../src/infrastructure/excel/read-workbook.ts'
 import { ask, askHidden } from './prompt.ts'
 
 // Перенос из Excel: спецификация, PRD-11. Без --replace только проверяет файлы.
-const usage = `Запуск: pnpm --filter @plastic/api import-excel --jenis <файл> --mesin-lem <файл> [--replace]
-Файлов за разные годы может быть несколько: повторите оба параметра одинаковое число раз.
+const usage = `Запуск: pnpm --filter @plastic/api import-excel --jenis <файл> --mesin-lem <файл> --roll <файл> [--replace]
+Файлов за разные годы может быть несколько: повторите все параметры одинаковое число раз.
 Если в пути есть пробелы, возьмите его в кавычки: "JENIS BARANG.xlsx".`
 const NOTHING_CHANGED = 'Ничего не изменено.'
 
@@ -27,7 +27,7 @@ async function main(): Promise<number> {
   }
   try {
     const sheets: Sheet[] = []
-    for (const [kind, paths] of [['jenis', input.jenis], ['lem', input.lem]] as const) {
+    for (const [kind, paths] of [['jenis', input.jenis], ['lem', input.lem], ['roll', input.roll]] as const) {
       for (const path of paths) sheets.push(...(await readFileOf(kind, path)))
     }
     const plan = buildPlan(sheets)
@@ -37,7 +37,7 @@ async function main(): Promise<number> {
       console.log('\nЭто проверка. База не изменена. Чтобы загрузить данные, добавьте --replace.')
       return 0
     }
-    return await load(plan, [...input.jenis, ...input.lem])
+    return await load(plan, [...input.jenis, ...input.lem, ...input.roll])
   } catch (error) {
     if (!(error instanceof ImportProblem)) throw error
     console.error(`${error.message}\n${NOTHING_CHANGED}`)
@@ -100,7 +100,12 @@ function target(url: string): string {
   return `База: ${hostname}${project ? `, проект ${project}` : ''}`
 }
 
-async function readFileOf(kind: SheetKind, path: string): Promise<Sheet[]> {
+/** В файле рулонов есть и листы сырья. */
+function fileOf(kind: SheetKind) {
+  return kind === 'pp' ? 'roll' : kind
+}
+
+async function readFileOf(kind: 'jenis' | 'lem' | 'roll', path: string): Promise<Sheet[]> {
   if (!existsSync(path)) throw new ImportProblem([`Файл не найден: ${path}`])
   let sheets: Sheet[]
   try {
@@ -109,20 +114,24 @@ async function readFileOf(kind: SheetKind, path: string): Promise<Sheet[]> {
     if (error instanceof ImportProblem) throw error
     throw new ImportProblem([`Не удалось прочитать ${path}. Нужен файл .xlsx`])
   }
-  const other = sheets.find((sheet) => sheet.kind !== kind)
+  const other = sheets.find((sheet) => fileOf(sheet.kind) !== kind)
   if (other) throw new ImportProblem([`Файл ${basename(path)}, лист ${other.title}: это ${kindNames[other.kind]}, а ожидается ${kindNames[kind]}`])
+  if (kind === 'roll') {
+    const missing = (['roll', 'pp'] as const).find((needed) => !sheets.some((sheet) => sheet.kind === needed && sheet.dates.length > 0))
+    if (missing) throw new ImportProblem([`Файл ${basename(path)}: нет листов ${kindNames[missing]}`])
+  }
   return sheets
 }
 
-function readArgs(): { jenis: string[]; lem: string[]; replace: boolean } | null {
+function readArgs(): { jenis: string[]; lem: string[]; roll: string[]; replace: boolean } | null {
   try {
     const { values } = parseArgs({
-      options: { jenis: { type: 'string', multiple: true }, 'mesin-lem': { type: 'string', multiple: true }, replace: { type: 'boolean' } },
+      options: { jenis: { type: 'string', multiple: true }, 'mesin-lem': { type: 'string', multiple: true }, roll: { type: 'string', multiple: true }, replace: { type: 'boolean' } },
     })
     // pnpm запускает команду из apps/api, а путь человек пишет от своей папки.
     const from = process.env.INIT_CWD ?? process.cwd()
-    const [jenis, lem] = [values.jenis ?? [], values['mesin-lem'] ?? []].map((paths) => paths.map((path) => resolve(from, path)))
-    return jenis!.length > 0 && jenis!.length === lem!.length ? { jenis: jenis!, lem: lem!, replace: values.replace ?? false } : null
+    const [jenis = [], lem = [], roll = []] = [values.jenis, values['mesin-lem'], values.roll].map((paths) => (paths ?? []).map((path) => resolve(from, path)))
+    return jenis.length > 0 && jenis.length === lem.length && jenis.length === roll.length ? { jenis, lem, roll, replace: values.replace ?? false } : null
   } catch {
     return null
   }

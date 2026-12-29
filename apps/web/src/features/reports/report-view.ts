@@ -1,4 +1,4 @@
-import { type ChangeReason, changeReasonSchema, type Comparison, comparisonSchema, type FlowMetric, flowMetricSchema, type StockPart, stockPartSchema, type StockShow, stockShowSchema, type StockSort, stockSortSchema, totalKeySchema } from '@plastic/contracts'
+import { type ChangeReason, changeReasonSchema, type Comparison, comparisonSchema, type FlowMetric, flowMetricSchema, type ReportSection, reportSectionSchema, type StockPart, stockPartSchema, type StockShow, stockShowSchema, type StockSort, stockSortSchema, totalKeySchema } from '@plastic/contracts'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -8,9 +8,9 @@ export type ReportTab = (typeof views)[number]
 const modes = ['total', 'days'] as const
 export type TablesMode = (typeof modes)[number]
 /** Таблицы итогов, на которые можно сослаться. */
-const totalSections = ['lem', 'processing', ...totalKeySchema.options, 'size_codes'] as const
+const totalSections = ['lem', 'roll', 'processing', ...totalKeySchema.options, 'size_codes'] as const
 export type TotalSection = (typeof totalSections)[number]
-const daySections = ['jenis', 'lem'] as const
+const daySections = reportSectionSchema.options
 const groups = ['finished', 'lem'] as const
 const measures = ['in', 'out', 'closing'] as const
 /** С чем можно сравнить период. */
@@ -22,8 +22,8 @@ export type CodeFilter = (typeof codeFilters)[number]
 export interface ReportView {
   view: ReportTab
   mode: TablesMode
-  /** Раскрытая таблица итогов, а в режиме по дням — часть: jenis или lem. */
-  section?: TotalSection | 'jenis' | undefined
+  /** Раскрытая таблица итогов, а в режиме по дням — таблица фабрики. */
+  section?: TotalSection | ReportSection | undefined
   /** Главное число, у которого открыта расшифровка по позициям. */
   detail?: FlowMetric | undefined
   /** Группа на графике и в расшифровке. */

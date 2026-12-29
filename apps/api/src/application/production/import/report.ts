@@ -1,4 +1,4 @@
-import type { SheetKind } from './sheets.ts'
+import { type SheetKind, sheetKinds } from './sheets.ts'
 
 interface Difference { name: string; date: string; excel: string; computed: string }
 
@@ -26,23 +26,29 @@ export interface ImportReport {
   missing: { kind: SheetKind; date: string }[]
   months: { kind: SheetKind; month: string; in: string; out: string }[]
   rounded: string[]
+  restored: string[]
   notes: string[]
+  /** Пропущенные колонки прошлого месяца. */
+  leftovers: string[]
+  /** Листы пересчёта склада, которые не перенесены. */
+  countSheets: { sheet: string; numbers: number }[]
 }
 
-export const kindNames: Readonly<Record<SheetKind, string>> = { jenis: 'Jenis Barang', lem: 'Mesin Lem' }
+export const kindNames: Readonly<Record<SheetKind, string>> = { jenis: 'Jenis Barang', lem: 'Mesin Lem', roll: 'Roll PP', pp: 'Jenis PP' }
 
 export function formatReport(report: ImportReport): string {
   const section = (title: string, lines: string[]) => (lines.length === 0 ? [] : ['', `${title} (${lines.length}):`, ...lines.map((line) => `  ${line}`)])
   const difference = ({ name, date, excel, computed }: Difference) => `${name}, ${date}: в Excel ${excel}, по расчёту ${computed}`
-  const periods = (['jenis', 'lem'] as const).flatMap((kind) => (report.periods[kind] ? [{ kind, ...report.periods[kind] }] : []))
+  const periods = sheetKinds.flatMap((kind) => (report.periods[kind] ? [{ kind, ...report.periods[kind] }] : []))
   return [
     ...periods.map(({ kind, first, last }) => `${kindNames[kind]}: ${first} — ${last}`),
     ...(new Set(periods.map((period) => period.last)).size > 1
-      ? ['ВНИМАНИЕ: таблицы кончаются в разные дни. Проверьте, что оба файла скачаны сегодня.']
+      ? ['ВНИМАНИЕ: таблицы кончаются в разные дни. Проверьте, что все файлы скачаны сегодня.']
       : []),
+    ...report.countSheets.map(({ sheet, numbers }) => `ВНИМАНИЕ: лист пересчёта ${sheet} не перенесён, чисел на нём: ${numbers}. Внесите пересчёт на сайте.`),
     `Дней с записями: ${report.days}`,
     `Позиций: ${report.products}, из них сразу скрыто: ${report.hidden.length}`,
-    `Записей: ${kindNames.jenis} — ${report.entries.jenis}, ${kindNames.lem} — ${report.entries.lem}`,
+    `Записей: ${sheetKinds.map((kind) => `${kindNames[kind]} — ${report.entries[kind]}`).join(', ')}`,
     `Начальных остатков: ${report.openings}`,
     ...section('Названия исправлены', report.renamed.map(({ from, to }) => `${from} → ${to}`)),
     ...section('Одинаковые строки сложены', report.merged.map(({ sheet, name, rows }) => `${name}: лист ${sheet}, строки ${rows.join(', ')}`)),
@@ -54,6 +60,8 @@ export function formatReport(report: ImportReport): string {
     ...section('Дней нет в файле', ranges(report.missing)),
     ...section('Скрыты: нет движения и остатка', report.hidden),
     ...section('Суммы по месяцам', report.months.map(({ kind, month, in: income, out }) => `${month} ${kindNames[kind]}: приход ${income}, расход ${out}`)),
+    ...section('Excel превратил число в дату или текст, прочитано так', report.restored),
+    ...section('Колонки прошлого месяца пропущены, их движение уже есть на своём листе', report.leftovers),
     ...section('Округлено до двух знаков', report.rounded),
     ...section('Заметки из файлов, перенесите нужное вручную', report.notes),
   ].join('\n')

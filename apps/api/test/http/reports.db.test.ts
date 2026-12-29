@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/composition.ts'
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.ts'
 import { createDb } from '../../src/infrastructure/db/client.ts'
-import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertSize, resetDb } from '../db/helpers.ts'
+import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertRoll, insertSize, resetDb } from '../db/helpers.ts'
 import { issuer, jwks, token } from './tokens.ts'
 
 const DAY = '2026-03-10'
@@ -87,6 +87,37 @@ describe('отчёт за день', () => {
   })
 })
 
+describe('рулоны PP', () => {
+  const PERIOD = 'from=2026-03-01&to=2026-03-10'
+  beforeEach(async () => {
+    const roll = await insertRoll('10X0.10')
+    const ppf = await insertProduct({ name: 'PPF', line: 'pp', unit: 'pack', kg_per_pack: 25 })
+    await insertCount({ product_id: roll, count_date: '2026-02-28', qty: 10 })
+    await insertEntry({ product_id: roll, work_date: '2026-03-02', qty_in: 50, qty_out: 30, qty_out_other: 5, out_reason: 'sablon' })
+    await insertEntry({ product_id: ppf, work_date: '2026-03-02', qty_in: 8, qty_out: 2 })
+  })
+  it('итоги по кодам и сырьё отдельно от закупки', async () => {
+    const report = await read(`/v1/reports/totals?${PERIOD}`)
+    const flow = { produced: '50', used: '25', out_other: '5', closing: '30' }
+    const ppf = report.products.find((row: any) => row.name === 'PPF')
+    expect(report.roll).toEqual({ ...flow, codes: [{ code: 'R10', ...flow }], items: [{ product_id: ppf.id, in: '8', out: '2', closing: '6' }] })
+    expect(report.products.find((row: any) => row.name === '10X0.10')).toMatchObject({ kind: 'roll', size_code: 'R10' })
+    expect(report.tables.purchase.items.map((row: any) => row.product_id)).toEqual([ids.biji])
+    expect(report.reasons).toContainEqual({ reason: 'sablon', kg: '5' })
+  })
+  it('сырьё с остатком, но без движения за период: в ответе есть и его название', async () => {
+    const report = await read('/v1/reports/totals?from=2026-03-05&to=2026-03-10')
+    expect(report.roll.items).toEqual([{ product_id: expect.any(String), in: '0', out: '0', closing: '6' }])
+    expect(report.products.find((row: any) => row.id === report.roll.items[0].product_id)).toMatchObject({ name: 'PPF' })
+  })
+  it('своя таблица по дням, в Jenis Barang их нет', async () => {
+    const names = async (section: string) => (await read(`/v1/reports/days?${PERIOD}&section=${section}`)).products.map((row: any) => row.name)
+    expect(await names('roll')).toEqual(['10X0.10', 'PPF'])
+    expect(await names('jenis')).not.toContain('PPF')
+    expect(await names('lem')).toEqual(['9X20 L', '10X20'])
+  })
+})
+
 describe('итоги', () => {
   it('формулы за месяц', async () => {
     const report = await read('/v1/reports/totals?from=2026-03-01&to=2026-03-10')
@@ -122,8 +153,8 @@ describe('итоги', () => {
   it('запас сырья: расход за 30 дней до конца периода, даже если сам период короче', async () => {
     const stock = async (to: string) => (await read(`/v1/reports/totals?from=${to}&to=${to}`)).charts.stock
     // 36 кг за 30 дней: 28 + 8, без переплавки. Расход 5 февраля старше 30 дней.
-    expect(await stock('2026-03-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', unit: 'kg', closing: '107', days: 89 }])
-    expect(await stock('2026-02-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', unit: 'kg', closing: '130', days: 390 }])
+    expect(await stock('2026-03-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', line: null, unit: 'kg', closing: '107', days: 89 }])
+    expect(await stock('2026-02-10')).toEqual([{ product_id: ids.biji, name: 'BIJI', line: null, unit: 'kg', closing: '130', days: 390 }])
     await admin`update app.products set status = 'hidden' where id = ${ids.biji}`
     expect(await stock('2026-03-10')).toEqual([])
   })

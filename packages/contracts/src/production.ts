@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
-export const productKindSchema = z.enum(['lem', 'raw', 'semi', 'finished', 'waste'])
-export const productLineSchema = z.enum(['flexible', 'warna', 'pop_ice'])
+export const productKindSchema = z.enum(['lem', 'raw', 'semi', 'finished', 'waste', 'roll'])
+export const productLineSchema = z.enum(['flexible', 'warna', 'pop_ice', 'pp'])
+/** Таблицы фабрики: Mesin Lem, Jenis Barang, Roll PP. */
+export const productPartSchema = z.enum(['lem', 'jenis', 'roll'])
 export const productUnitSchema = z.enum(['kg', 'pack'])
 export const productStatusSchema = z.enum(['active', 'hidden'])
 
@@ -13,7 +15,7 @@ export const productSchema = z.object({
   unit: productUnitSchema,
   /** Количества передаются строками, чтобы не терять точность. */
   kg_per_pack: z.string().nullable(),
-  /** Код размера Mesin Lem, у остальных позиций пусто. */
+  /** Код размера Mesin Lem или рулона, у остальных позиций пусто. */
   size_code: z.string().nullable(),
   is_pp_pack: z.boolean(),
   status: productStatusSchema,
@@ -46,6 +48,7 @@ export const updateProductSchema = z
 
 export type ProductKind = z.infer<typeof productKindSchema>
 export type ProductLine = z.infer<typeof productLineSchema>
+export type ProductPart = z.infer<typeof productPartSchema>
 export type ProductUnit = z.infer<typeof productUnitSchema>
 export type ProductStatus = z.infer<typeof productStatusSchema>
 export type Product = z.infer<typeof productSchema>

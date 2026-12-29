@@ -54,13 +54,15 @@ function findChanges(lines: DayProduct[], input: SaveDayInput, saved: { productI
   const hidden: DayIssue[] = []
   const changes: DayChange[] = []
   const add = (line: DayProduct, wanted: DayAmounts, version: number | null) => {
-    const { id: productId, isPpPack, status } = line.product.state
+    const { id: productId, isPpPack, status, kind } = line.product.state
     const before = current(line)
     const inIsAuto = wanted.inIsAuto && isPpPack
     let after: DayAmounts
     try {
       const income = inIsAuto ? sumOfSizesL([...sizes.values()].map((value) => ({ mark: 'L', in: value }))) : wanted.in
       after = checkAmounts({ ...wanted, inIsAuto, in: income })
+      // На печать отдают только рулоны (PRD-15).
+      if (after.outReason === 'sablon' && kind !== 'roll') throw new ProductionError('INVALID_PARTS')
     } catch (error) {
       if (!(error instanceof ProductionError)) throw error
       invalid.push({ productId, code: error.code === 'INVALID_QUANTITY' ? 'INVALID_QUANTITY' : 'INVALID_PARTS' })

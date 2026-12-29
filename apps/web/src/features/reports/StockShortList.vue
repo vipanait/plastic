@@ -30,7 +30,7 @@ const rows = computed(() => props.stock.slice(0, SHORT))
       <v-table v-if="rows.length > 0">
         <tbody>
           <tr v-for="row in rows" :key="row.product_id">
-            <td class="text-break px-0 py-2"><ProductLink :product="{ id: row.product_id, name: row.name, kind: 'raw' }" measure="closing" /><div v-if="Number(row.closing) > 0" class="text-body-small text-medium-emphasis">{{ amount(row.closing, row.unit) }}</div></td>
+            <td class="text-break px-0 py-2"><ProductLink :product="{ id: row.product_id, name: row.name, kind: 'raw', line: row.line }" measure="closing" /><div v-if="Number(row.closing) > 0" class="text-body-small text-medium-emphasis">{{ amount(row.closing, row.unit) }}</div></td>
             <td class="text-end px-0 py-2 font-weight-medium">{{ cover(row) }}</td>
           </tr>
         </tbody>

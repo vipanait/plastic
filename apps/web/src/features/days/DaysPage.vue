@@ -5,9 +5,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { productParts } from '@plastic/domain'
 import { formatDay, formatDayBrief, formatTime } from '../../shared/dates.ts'
 import LoadError from '../../shared/LoadError.vue'
 import LoadingState from '../../shared/LoadingState.vue'
+import { partNames } from '../../shared/sections.ts'
 import { whenShown } from '../../shared/when-shown.ts'
 import { useSession } from '../auth/session.ts'
 import DayPickerDialog from './DayPickerDialog.vue'
@@ -24,10 +26,7 @@ onMounted(load)
 whenShown(load)
 
 const today = computed(() => recent.value[0])
-const parts = computed(() => [
-  { title: 'Mesin Lem', count: today.value?.filled?.lem ?? 0 },
-  { title: 'Jenis Barang', count: today.value?.filled?.jenis ?? 0 },
-])
+const parts = computed(() => productParts.map((part) => ({ title: partNames[part], count: today.value?.filled?.[part] ?? 0 })))
 const day = (date: string) => formatDay(date, locale.value as Locale)
 /** На телефоне рядом стоит статус, и полная дата не помещается. */
 const pastDay = (date: string) => (mobile.value ? formatDayBrief(date, locale.value as Locale, list.value!.today) : day(date))
@@ -55,7 +54,7 @@ const openDay = (date: string) => router.push(`/days/${date}`)
             <p class="text-headline-small">{{ day(today.date) }}</p>
           </div>
           <v-row density="comfortable">
-            <v-col v-for="part in parts" :key="part.title" cols="6">
+            <v-col v-for="part in parts" :key="part.title" cols="6" sm="4">
               <div class="text-body-medium">{{ part.title }}</div>
               <div class="text-title-large">{{ $t('common.items', { n: $n(part.count) }, part.count) }}</div>
             </v-col>

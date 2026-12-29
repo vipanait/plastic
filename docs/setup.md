@@ -240,12 +240,12 @@ request before merging** (одобрений 0: свой pull request одобр
    git switch main && git pull && pnpm install
    ```
 
-2. Скачайте обе таблицы: в Google Таблицах **Файл → Скачать → Microsoft Excel (.xlsx)**. Не кладите файлы в папку проекта:
+2. Скачайте все три таблицы, Jenis Barang, Mesin Lem и Roll PP, в один день: в Google Таблицах **Файл → Скачать → Microsoft Excel (.xlsx)**. Не кладите файлы в папку проекта:
    репозиторий публичный.
 3. Проверьте файлы. База при этом не меняется. Вместо путей перетащите файлы в окно Терминала, тогда кавычки не нужны:
 
    ```bash
-   pnpm --filter @plastic/api import-excel --jenis "ПУТЬ К JENIS BARANG.xlsx" --mesin-lem "ПУТЬ К MESIN LEM.xlsx"
+   pnpm --filter @plastic/api import-excel --jenis "ПУТЬ К JENIS BARANG.xlsx" --mesin-lem "ПУТЬ К MESIN LEM.xlsx" --roll "ПУТЬ К ROLL.xlsx"
    ```
 
 4. Прочитайте отчёт: исправленные названия, дни, которых нет в файле, пересчёты и заметки. Если перенос остановился, в тексте
@@ -255,7 +255,7 @@ request before merging** (одобрений 0: свой pull request одобр
    GitHub сохранённую строку не показывает: соберите её заново, как в шаге 6. Перед загрузкой команда назовёт базу:
 
    ```bash
-   pnpm --filter @plastic/api import-excel --jenis "ПУТЬ К JENIS BARANG.xlsx" --mesin-lem "ПУТЬ К MESIN LEM.xlsx" --replace
+   pnpm --filter @plastic/api import-excel --jenis "ПУТЬ К JENIS BARANG.xlsx" --mesin-lem "ПУТЬ К MESIN LEM.xlsx" --roll "ПУТЬ К ROLL.xlsx" --replace
    ```
 
 6. Если люди уже вносили данные на сайте, команда покажет, сколько строк пропадёт, и удалит их только после слова `replace`.
@@ -263,7 +263,7 @@ request before merging** (одобрений 0: свой pull request одобр
 
 После загрузки команда сама сверяет остатки и суммы с Excel. Если что-то не сошлось, в базе остаются прежние данные.
 
-Когда фабрика заведёт файлы на новый год, укажите оба года: повторите `--jenis` и `--mesin-lem` для каждого файла.
+Когда фабрика заведёт файлы на новый год, укажите оба года: повторите `--jenis`, `--mesin-lem` и `--roll` для каждого файла.
 
 **Готово, если** команда написала «Загружено», а на сайте в разделе «Продукция» (Barang) появились позиции.
 

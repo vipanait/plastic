@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/composition.ts'
 import { createTokenVerifier } from '../../src/infrastructure/auth/token-verifier.ts'
 import { createDb } from '../../src/infrastructure/db/client.ts'
-import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertSize, resetDb } from '../db/helpers.ts'
+import { admin, apiUrl, insertCount, insertEntry, insertMember, insertProduct, insertRoll, insertSize, resetDb } from '../db/helpers.ts'
 import { issuer, jwks, token } from './tokens.ts'
 
 const DAY = '2026-03-10'
@@ -106,6 +106,13 @@ describe('запись', () => {
     const [a, b, c] = [await insertProduct(), await insertProduct({ name: 'B' }), await insertProduct({ name: 'C' })]
     const result = await save([entry(a, { in: '1', returned: '2' }), entry(b, { in: '1' }), entry(c, { out: '1', out_other: '1' })])
     expect(result).toEqual(rejected(400, 'INVALID_PARTS', [{ product_id: a, code: 'INVALID_PARTS' }, { product_id: c, code: 'INVALID_PARTS' }]))
+  })
+
+  it('на печать отдают только рулоны', async () => {
+    const [size, roll] = [await insertSize('10X20'), await insertRoll('10X0.3')]
+    const change = { in: '5', out: '2', out_other: '2', out_reason: 'sablon' }
+    expect(await save([entry(size, change)])).toEqual(rejected(400, 'INVALID_PARTS', [{ product_id: size, code: 'INVALID_PARTS' }]))
+    expect((await save([entry(roll, change)])).status).toBe(200)
   })
 
   it('неверные запросы и закрытые дни', async () => {

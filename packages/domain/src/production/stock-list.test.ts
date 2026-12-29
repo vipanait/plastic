@@ -57,6 +57,8 @@ describe('отбор', () => {
     expect(names(items, { part: 'pop_ice' })).toEqual(['ES'])
     expect(names(items, { part: 'lem' })).toEqual(['10X20', '10X20 L', '10X20 PP'])
     expect(names(items, { part: 'lem_sale' })).toEqual(['10X20'])
+    const raw = [item('1', [], { name: 'BIJI' }), item('1', [], { name: 'PPF', line: 'pp' }), ...items]
+    expect([names(raw, { part: 'raw' }), names(raw, { part: 'pp_raw' })]).toEqual([['BIJI', 'PPF'], ['PPF']])
   })
   it('поиск по названию и коду, сортировка', () => {
     const size = item('1', [], { id: 'b', name: '10X20', kind: 'lem', size: { width: '10', length: '20', thickness: null, mark: null } as unknown as ProductState['size'] })

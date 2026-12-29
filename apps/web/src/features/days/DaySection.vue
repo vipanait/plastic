@@ -14,7 +14,7 @@ const { lgAndUp } = useDisplay()
 const STEP = 50
 const all = ref(false)
 const limit = ref(STEP)
-const short = computed(() => props.section.key === 'lem' && !props.searching && !all.value)
+const short = computed(() => (props.section.key === 'lem' || props.section.key === 'roll') && !props.searching && !all.value)
 const found = computed(() => (short.value ? props.section.rows.filter((row) => row.listed) : props.section.rows))
 const shown = computed(() => found.value.slice(0, limit.value))
 
@@ -30,6 +30,7 @@ defineExpose({
 
 <template>
   <div>
+    <p v-if="section.key === 'pp_waste'" class="text-body-medium text-medium-emphasis py-2">{{ $t('dayForm.ppWaste') }}</p>
     <p v-if="short && found.length === 0" class="py-4">{{ $t('dayForm.findSize') }}</p>
     <component
       :is="lgAndUp ? DayTable : DayCards" v-else :rows="shown" :sizes-l="sizesL" :busy="busy"

@@ -7,6 +7,7 @@ import { useQuantity } from '../../shared/numbers.ts'
 import ProductLink from './ProductLink.vue'
 import ProcessingTable from './ProcessingTable.vue'
 import { useReportView } from './report-view.ts'
+import RollTable from './RollTable.vue'
 import SalesTable from './SalesTable.vue'
 import SizeCodesTable from './SizeCodesTable.vue'
 
@@ -27,7 +28,7 @@ const incoming = new Set<TotalKey>(['production', 'purchase', 'returned'])
 const lemKeys = ['produced', 'sold', 'to_pp_pack', 'longsong_pp', 'out_other', 'closing'] as const
 
 const titles = computed((): Record<string, string> => ({
-  lem: 'Mesin Lem, kg', processing: `${t('report.processing')}, kg`, size_codes: `${t('report.sizeCodes')}, kg`,
+  lem: 'Mesin Lem, kg', roll: 'Roll PP', processing: `${t('report.processing')}, kg`, size_codes: `${t('report.sizeCodes')}, kg`,
   ...Object.fromEntries(totalKeys.map((key) => [key, t(`total.${key}`)])),
 }))
 /** Таблица, на которую ведёт ссылка, раскрывается и оказывается на виду. Только один раз: при смене периода и по «Назад» экран не прыгает. */
@@ -58,6 +59,9 @@ function closeSection() {
             </tbody>
           </v-table>
         </v-expansion-panel-text>
+      </v-expansion-panel>
+      <v-expansion-panel v-if="report.roll.codes.length + report.roll.items.length > 0" id="table-roll" value="roll" title="Roll PP">
+        <v-expansion-panel-text><RollTable :roll="report.roll" :products="products" /></v-expansion-panel-text>
       </v-expansion-panel>
       <v-expansion-panel id="table-processing" value="processing" :title="titles.processing">
         <v-expansion-panel-text>

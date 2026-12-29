@@ -13,12 +13,17 @@ import { makeWorkbook } from '../excel/make-workbook.ts'
 const db = createDb(migrationsUrl)
 let jenis: string
 let lem: string
+let roll: string
 beforeAll(async () => {
   jenis = await makeWorkbook([
     { title: 'JANUARI', from: '2026-01-30', days: 2, rows: [['BIJI PPY', 100, [50, 20.5], [null, 10]], ['PP PACK', null, [7, 2]], ['PIGMENT V', null]] },
     { title: 'FEBRUARI', from: '2026-02-01', days: 2, rows: [['BIJI PPY', 130, [1, null]], ['PP PACK', 5], ['PIGMENT V', null]] },
   ])
   lem = await makeWorkbook([{ title: 'JANUARI', a1: 'UKURAN M.LEM', from: '2026-01-30', days: 4, rows: [['10X20', 8, [null, 3]], ['12X30X0,8 L', null, [7, 1]]] }])
+  roll = await makeWorkbook(
+    [{ title: 'JANUARI', a1: 'UKURAN ROLL', from: '2026-01-30', days: 2, rows: [['10X0.10', 20, [6, 4]]] }],
+    [{ title: 'JENIS PP JANUARI', opening: { C: 9 }, days: [['2026-01-30', { D: 2, E: 7, Q: 1.5 }], ['2026-01-31', { E: 7 }]] }],
+  )
 })
 beforeEach(resetDb)
 afterAll(() => Promise.all([db.$client.end(), admin.end()]))
@@ -37,10 +42,12 @@ function run(args: string[], { url = migrationsUrl as string | null, answer = ''
     child.on('close', (code) => done({ code, output }))
   })
 }
-const files = () => ['--jenis', jenis, '--mesin-lem', lem]
+const files = () => ['--jenis', jenis, '--mesin-lem', lem, '--roll', roll]
 const load = (options?: Parameters<typeof run>[1]) => run([...files(), '--replace'], options)
 const saved = async () => ({
-  products: [...(await admin`select name, kind, line, unit, is_pp_pack, status, size_width, size_mark, created_by from app.products order by name`)],
+  products: [...(await admin`select name, kind, line, unit, is_pp_pack, status, size_width, size_mark, created_by from app.products where line is distinct from 'pp' order by name`)],
+  // Сырьё и отходы рулонов: одинаковые для любого файла.
+  materials: Number((await admin`select count(*) as amount from app.products where line = 'pp'`)[0]!.amount),
   entries: [...(await admin`select name, work_date::text as date, qty_in, qty_out, in_is_auto, d.updated_by from app.day_entries d join app.products p on p.id = d.product_id order by name, date`)],
   counts: [...(await admin`select name, count_date::text as date, qty, source, note from app.stock_counts c join app.products p on p.id = c.product_id order by name, date`)],
   days: (await admin`select work_date::text as date from app.work_days order by 1`).map((row) => row.date),
@@ -65,32 +72,39 @@ it('загружает позиции, дни, записи и пересчёт�
   expect(code).toBe(0)
   expect(await saved()).toEqual({
     products: [
+      { name: '10X0.10', kind: 'roll', line: null, unit: 'kg', is_pp_pack: false, status: 'active', size_width: '10.00', size_mark: null, created_by: null },
       { name: '10X20', kind: 'lem', line: null, unit: 'kg', is_pp_pack: false, status: 'active', size_width: '10.00', size_mark: null, created_by: null },
       { name: '12X30X0.8 L', kind: 'lem', line: null, unit: 'kg', is_pp_pack: false, status: 'active', size_width: '12.00', size_mark: 'L', created_by: null },
       { name: 'BIJI PPY', kind: 'raw', line: null, unit: 'kg', is_pp_pack: false, status: 'active', size_width: null, size_mark: null, created_by: null },
       { name: 'PIGMENT V', kind: 'raw', line: null, unit: 'kg', is_pp_pack: false, status: 'hidden', size_width: null, size_mark: null, created_by: null },
       { name: 'PP PACK', kind: 'raw', line: null, unit: 'kg', is_pp_pack: true, status: 'active', size_width: null, size_mark: null, created_by: null },
     ],
+    materials: 11,
     entries: [
+      { name: '10X0.10', date: '2026-01-30', qty_in: '6.00', qty_out: '4.00', in_is_auto: false, updated_by: null },
       { name: '10X20', date: '2026-01-30', qty_in: '0.00', qty_out: '3.00', in_is_auto: false, updated_by: null },
       { name: '12X30X0.8 L', date: '2026-01-30', qty_in: '7.00', qty_out: '1.00', in_is_auto: false, updated_by: null },
+      { name: 'BIJI PPF', date: '2026-01-30', qty_in: '0.00', qty_out: '2.00', in_is_auto: false, updated_by: null },
       { name: 'BIJI PPY', date: '2026-01-30', qty_in: '50.00', qty_out: '20.50', in_is_auto: false, updated_by: null },
       { name: 'BIJI PPY', date: '2026-01-31', qty_in: '0.00', qty_out: '10.00', in_is_auto: false, updated_by: null },
       { name: 'BIJI PPY', date: '2026-02-01', qty_in: '1.00', qty_out: '0.00', in_is_auto: false, updated_by: null },
+      { name: 'BS PP BLOW', date: '2026-01-30', qty_in: '1.50', qty_out: '0.00', in_is_auto: false, updated_by: null },
       { name: 'PP PACK', date: '2026-01-30', qty_in: '7.00', qty_out: '2.00', in_is_auto: true, updated_by: null },
     ],
     counts: [
+      { name: '10X0.10', date: '2026-01-29', qty: '20.00', source: 'import', note: 'Excel: SALDO AWAL' },
       { name: '10X20', date: '2026-01-29', qty: '8.00', source: 'import', note: 'Excel: SALDO AWAL' },
+      { name: 'BIJI PPF', date: '2026-01-29', qty: '9.00', source: 'import', note: 'Excel: SALDO AWAL' },
       { name: 'BIJI PPY', date: '2026-01-29', qty: '100.00', source: 'import', note: 'Excel: SALDO AWAL' },
       { name: 'BIJI PPY', date: '2026-01-31', qty: '130.00', source: 'import', note: 'Excel: SALDO AWAL' },
     ],
     days: ['2026-01-30', '2026-01-31', '2026-02-01'],
-    imports: [{ date: '2026-02-01', entry_count: 6, files: 2 }],
+    imports: [{ date: '2026-02-01', entry_count: 9, files: 3 }],
   })
   expect(await admin`select 1 from app.members`).toHaveLength(1)
   expect([...(await admin`select actor_kind, action, entity, before, after from app.audit_log order by id offset 1`)]).toEqual([{
     actor_kind: 'system', action: 'production.imported', entity: 'import', before: { entries: 0, products: 0, counts: 0 },
-    after: { last_date: '2026-02-01', products: 5, entries: 6, counts: 3, checksums: [expect.stringMatching(/^[0-9a-f]{64}$/), expect.stringMatching(/^[0-9a-f]{64}$/)] },
+    after: { last_date: '2026-02-01', products: 17, entries: 9, counts: 5, checksums: Array.from({ length: 3 }, () => expect.stringMatching(/^[0-9a-f]{64}$/)) },
   }])
   expect(await admin`select 1 from app.audit_log l join app.imports i on i.id = l.entity_id`).toHaveLength(1)
 })
@@ -117,14 +131,14 @@ it.each([
     expect(await amount()).toBe(1)
   }
   expect((await load({ answer: 'replace\n' })).code).toBe(0)
-  expect(await amount()).toBe(5)
+  expect(await amount()).toBe(17)
   // Журнал хранит, сколько введённых людьми строк удалено.
   const [record] = await admin`select before from app.audit_log where action = 'production.imported'`
   expect(Object.values(record!.before as object).reduce((sum: number, count: number) => sum + count, 0)).toBe(1)
 })
 
 it('пока вы подтверждали, появились новые записи: загрузка останавливается', async () => {
-  const plan = buildPlan([...(await readWorkbook(jenis)), ...(await readWorkbook(lem))])
+  const plan = buildPlan((await Promise.all([jenis, lem, roll].map(readWorkbook))).flat())
   const confirmed = await countPersonData(db)
   await insertCount({ product_id: await insertProduct(), count_date: '2026-03-01', qty: 1 })
   await expect(replaceProduction(db, plan, [], confirmed)).rejects.toThrow('появились новые данные')
@@ -134,7 +148,7 @@ it('пока вы подтверждали, появились новые зап
 it('сбой или расхождение после вставки оставляет прежние данные', async () => {
   await load()
   const before = await saved()
-  const plan = buildPlan([...(await readWorkbook(jenis)), ...(await readWorkbook(lem))])
+  const plan = buildPlan((await Promise.all([jenis, lem, roll].map(readWorkbook))).flat())
   const none = { entries: 0, products: 0, counts: 0 }
   const [entry] = plan.entries
   await expect(replaceProduction(db, { ...plan, entries: [...plan.entries, entry!] }, [], none)).rejects.toThrow()
@@ -144,22 +158,26 @@ it('сбой или расхождение после вставки остав�
 })
 
 it('пути к файлам считаются от папки, где вызвали команду', async () => {
-  const args = ['--jenis', basename(jenis), '--mesin-lem', lem]
+  const args = ['--jenis', basename(jenis), '--mesin-lem', lem, '--roll', roll]
   expect((await run(args, { url: null, cwd: dirname(jenis) })).code).toBe(0)
 })
 
 it('понятные ошибки, код 1, без технических подробностей', async () => {
   const broken = await makeWorkbook([{ title: 'JANUARI', from: '2026-01-01', days: 1, rows: [['EMBER', 1, [1, null]]] }])
+  const noMaterials = await makeWorkbook([{ title: 'JANUARI', a1: 'UKURAN ROLL', from: '2026-01-30', days: 1, rows: [['10X0.3', 20, [6, 4]]] }])
   const text = `${broken}.txt`
   await writeFile(text, 'не таблица')
   for (const [args, expected] of [
-    [['--jenis', broken, '--mesin-lem', lem], 'JANUARI!A3'],
-    [['--jenis', lem, '--mesin-lem', jenis], 'Mesin Lem'],
+    [['--jenis', broken, '--mesin-lem', lem, '--roll', roll], 'JANUARI!A3'],
+    [['--jenis', lem, '--mesin-lem', jenis, '--roll', roll], 'Mesin Lem'],
+    [['--jenis', jenis, '--mesin-lem', roll, '--roll', lem], 'Jenis PP'],
+    [['--jenis', jenis, '--mesin-lem', lem, '--roll', noMaterials], 'нет листов Jenis PP'],
     [['--jenis', jenis], 'Запуск:'],
-    [['--jenis', jenis, '--jenis', jenis, '--mesin-lem', lem], 'Запуск:'],
+    [['--jenis', jenis, '--mesin-lem', lem], 'Запуск:'],
+    [['--jenis', jenis, ...files()], 'Запуск:'],
     [[...files(), '--force'], 'Запуск:'],
-    [['--jenis', '/нет/такого.xlsx', '--mesin-lem', lem], 'Файл не найден'],
-    [['--jenis', text, '--mesin-lem', lem], 'Не удалось прочитать'],
+    [['--jenis', '/нет/такого.xlsx', '--mesin-lem', lem, '--roll', roll], 'Файл не найден'],
+    [['--jenis', text, '--mesin-lem', lem, '--roll', roll], 'Не удалось прочитать'],
   ] as const) {
     const { code, output } = await run([...args], { url: null })
     expect(output).toContain(expected)
@@ -221,7 +239,7 @@ it('связь прервалась во время сохранения: ком
   proxy.close()
   expect(output).toContain('неизвестно')
   // База успела сохранить: обещание «ничего не изменено» было бы ложью.
-  expect(await amount()).toBe(5)
+  expect(await amount()).toBe(17)
   expect(output).not.toContain('Ничего не изменено')
   expect(code).toBe(1)
 })

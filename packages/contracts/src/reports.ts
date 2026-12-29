@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { periodDays, requestedDate } from './dates.ts'
 import { dayAmountsSchema, outReasonSchema } from './days.ts'
 import { roleSchema } from './access.ts'
-import { productKindSchema, productLineSchema, productStatusSchema, productUnitSchema } from './production.ts'
+import { productKindSchema, productLineSchema, productPartSchema, productStatusSchema, productUnitSchema } from './production.ts'
 
 export const MAX_TOTALS_DAYS = 366
 export const MAX_REPORT_DAYS = 31
@@ -11,7 +11,7 @@ const fits = (max: number) => ({ from, to }: { from: string; to: string }) => pe
 /** Без даты — сегодня. */
 export const dayReportQuerySchema = z.object({ date: requestedDate.optional() })
 export const totalsQuerySchema = z.object({ from: requestedDate, to: requestedDate }).refine(fits(MAX_TOTALS_DAYS), { path: ['from'] })
-export const reportSectionSchema = z.enum(['jenis', 'lem'])
+export const reportSectionSchema = z.enum(['jenis', 'lem', 'roll'])
 export const reportDaysQuerySchema = z
   .object({ from: requestedDate, to: requestedDate, section: reportSectionSchema })
   .refine(fits(MAX_REPORT_DAYS), { path: ['from'] })
@@ -80,13 +80,12 @@ export const comparisonReportSchema = z.object({
   }).nullable(),
 })
 
-export const gapStatusSchema = z.enum(['empty', 'lem_only', 'jenis_only'])
 export const reviewSchema = z.object({
   from: z.iso.date(), to: z.iso.date(),
   /** Сколько действующего сырья на конец периода хватит меньше чем на 7 дней или ушло в минус. */
   low: z.int(),
-  /** Дни без записей или с записями только в одной части, от новых к старым. Без сегодняшнего и без дат до первой записи. */
-  days: z.array(z.object({ date: z.iso.date(), status: gapStatusSchema })),
+  /** Дни без записей или с записями не во всех таблицах, от новых к старым. Без сегодняшнего и без дат до первой записи. */
+  days: z.array(z.object({ date: z.iso.date(), status: z.enum(['empty', 'partial']), missing: z.array(productPartSchema) })),
   /** Сколько необычных операций: то же, что total в changes без фильтров. */
   changes: z.int(),
 })
@@ -113,14 +112,14 @@ export const changesSchema = z.object({
 })
 
 export const stockShowSchema = z.enum(['all', 'low', 'zero', 'idle'])
-export const stockPartSchema = z.enum(['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste'])
+export const stockPartSchema = z.enum(['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_raw', 'pp_waste'])
 export const stockSortSchema = z.enum(['form', 'name', 'cover', 'balance', 'last_move'])
 export const stockQuerySchema = z.object({
   /** Остаток на конец этого дня. */
   date: requestedDate,
   /** low — сырьё на исходе, zero — нулевой остаток, idle — остаток есть, а движения нет 60 дней или дольше. */
   show: stockShowSchema.optional(),
-  /** finished — вместе с Pop Ice, lem_sale — размеры без L и PP. */
+  /** finished — вместе с Pop Ice, lem_sale — размеры без L и PP, pp_raw и pp_waste — сырьё и отходы рулонов. */
   part: stockPartSchema.optional(),
   q: z.string().max(80).optional(), sort: stockSortSchema.optional(), page: z.coerce.number().int().min(1).max(1000).default(1),
 })
@@ -157,8 +156,9 @@ export const reportChartsSchema = z.object({
   /** Кг. finished — готовая продукция, lem — размеры без L и PP. */
   summary: z.object({ finished: closingFlowSchema, lem: closingFlowSchema, loss: z.object({ kg: z.string(), percent: z.string().nullable() }) }),
   /** Сырьё, которое расходовали в последние 30 дней периода: на сколько дней хватит остатка. */
-  stock: z.array(z.object({ product_id: z.uuid(), name: z.string(), unit: productUnitSchema, closing: z.string(), days: z.int() })),
+  stock: z.array(z.object({ product_id: z.uuid(), name: z.string(), line: productLineSchema.nullable(), unit: productUnitSchema, closing: z.string(), days: z.int() })),
 })
+const rollFlow = { produced: z.string(), used: z.string(), out_other: z.string(), closing: z.string() }
 const sizeCodeSchema = z.object({ code: z.string(), closing: z.string() })
 export const totalsReportSchema = z.object({
   from: z.iso.date(), to: z.iso.date(), today: z.iso.date(),
@@ -168,6 +168,11 @@ export const totalsReportSchema = z.object({
   reasons: z.array(z.object({ reason: outReasonSchema, kg: z.string() })),
   processing: z.array(processingSchema),
   lem: z.object({ produced: z.string(), sold: z.string(), to_pp_pack: z.string(), longsong_pp: z.string(), out_other: z.string(), closing: z.string() }),
+  /** Рулоны PP в кг, used — на клеевую машину. items — сырьё и отходы PP в единице позиции. */
+  roll: z.object({
+    ...rollFlow, codes: z.array(z.object({ code: z.string(), ...rollFlow })),
+    items: z.array(z.object({ product_id: z.uuid(), in: z.string(), out: z.string(), closing: z.string() })),
+  }),
   size_codes: z.array(sizeCodeSchema),
   /** Все коды справочника, в том числе с нулевой суммой. В выгрузку не входят. */
   all_size_codes: z.array(sizeCodeSchema),
@@ -202,7 +207,6 @@ export type ReportDetails = z.infer<typeof reportDetailsSchema>
 export type Comparison = z.infer<typeof comparisonSchema>
 export type ComparedKind = z.infer<typeof comparedKindSchema>
 export type ComparisonReport = z.infer<typeof comparisonReportSchema>
-export type GapStatus = z.infer<typeof gapStatusSchema>
 export type Review = z.infer<typeof reviewSchema>
 export type ChangeReason = z.infer<typeof changeReasonSchema>
 export type Changes = z.infer<typeof changesSchema>
