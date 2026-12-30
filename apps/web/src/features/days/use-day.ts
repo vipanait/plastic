@@ -193,8 +193,12 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
   const sections = computed(() => full.value
     .map((section) => ({ ...section, rows: section.rows.filter((row) => (!onlyFilled.value || row.listed) && matches(row)) }))
     .filter((section) => section.rows.length > 0))
+  /** Краска нужна в Sablon и в общей форме. Поиск и фильтр действуют и на неё. */
+  const foundInks = computed(() => (stage === 'sablon' || stage === null ? inks.value.filter(({ field }) => foldName(inkNames[field]).includes(foldName(query.value))) : []))
+  const shownInks = computed(() => foundInks.value.filter((ink) => !onlyFilled.value || ink.text.trim() !== '' || ink.changed))
+  const nothingFound = computed(() => sections.value.length + shownInks.value.length === 0)
   /** Список пуст только из-за фильтра: без него запрос что-то находит. */
-  const hiddenByFilter = computed(() => onlyFilled.value && sections.value.length === 0 && own.value.some(matches))
+  const hiddenByFilter = computed(() => onlyFilled.value && nothingFound.value && (own.value.some(matches) || foundInks.value.length > 0))
 
   /** Снимает только то, что прячет позицию, и называет её раздел. */
   function reveal(id: string): SectionName | null {
@@ -369,7 +373,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
   }
 
   return {
-    day, rows, sections, inks, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, editInk, save, mark, reveal, inStage, taken,
+    day, rows, sections, shownInks, nothingFound, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, editInk, save, mark, reveal, inStage, taken,
     /** Человек подтвердил все заданные вопросы. */
     confirm(): Promise<SaveResult> {
       confirmed.value = [...confirmed.value, ...issues.value.map(({ product_id, code, column }) => ({ product_id, code, ...(column ? { column } : {}) }))]

@@ -29,7 +29,7 @@ it('на компьютере таблица: дни от старых к нов
   })
   expect(cells().map(([date]) => date)).toEqual(['Wed, Mar 4', 'Thu, Mar 5', 'Fri, Mar 6', 'Sat, Mar 7', 'Sun, Mar 8', 'Mon, Mar 9', 'Tue, Mar 10'])
   expect(cells()[5]!.slice(1)).toEqual(['Done', 'No work', 'Has data', 'Not filled', 'Not filled', 'Partly filled'])
-  expect(cells()[3]!.at(-1)).toBe('Filled')
+  expect(cells()[3]!.at(-1)).toBe('FilledData from Excel')
   await click(document.querySelector<HTMLElement>('a[aria-label="Mon, Mar 9, Mesin Lem: Has data"]')!)
   expect(site.path()).toBe('/days/2026-03-09/lem')
 })
@@ -46,7 +46,7 @@ it('сверху самый ранний незаконченный день, с
   const full = ['2026-03-04', '2026-03-05', '2026-03-06', '2026-03-07'].map((date) => listed(date, 'full'))
   const one = (date: string) => ({ [`GET /v1/days?from=${date}&to=${date}`]: () => json({ today: TODAY, first_open: '2026-03-04', days: [] }) })
   const site = await open({ list: { days: [...full, listed('2026-03-08', 'partial')] }, api: { ...one('2026-03-08'), ...one(TODAY) } })
-  expect(card()).toMatch(/Day to finish.*Partly filled.*Sunday, March 8, 2026.*0 of 5 stages done.*Last changed by Budi Santoso/)
+  expect(card()).toMatch(/Day to finish.*Partly filled.*Sunday, March 8, 2026.*0 of 5 stages done.*Stages not finished.*Roll PP.*Sablon.*Last changed by Budi Santoso/)
   await click(button('Open today'))
   expect(site.path()).toBe(`/days/${TODAY}`)
   await site.router.push('/days')
@@ -133,4 +133,10 @@ it('вернулись к открытой вкладке на следующи�
   document.dispatchEvent(new Event('visibilitychange'))
   await flushPromises()
   expect(cells().at(-1)![0]).toBe('Wed, Mar 11')
+})
+
+it('«Данные из Excel» пишем только у дня, который не вносили на сайте', async () => {
+  await open({ list: { days: [listed('2026-03-07', 'full', null), listed('2026-03-09', 'full')] } })
+  expect(cells()[3]!.at(-1)).toBe('FilledData from Excel')
+  expect(cells()[5]!.at(-1)).toBe('Filled')
 })

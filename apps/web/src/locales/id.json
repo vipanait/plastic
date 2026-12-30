@@ -556,18 +556,22 @@
     "unmark": "Tandai belum selesai",
     "next": "Lanjut: {stage}",
     "toDays": "Ke daftar hari",
-    "packWaits": "Mesin Lem belum diisi, jadi Masuk PP PACK masih 0. Angkanya akan muncul sendiri.",
+    "packWaits": "Mesin Lem belum diisi, jadi Masuk PP PACK masih 0. Jumlahnya akan terisi otomatis.",
     "lemWaste": "BS Mesin Lem",
     "toPrint": "Ke sablon",
-    "outAll": "Keluar semua",
+    "outAll": "Total keluar",
     "printing": "Roll ke mesin sablon",
-    "printingHint": "Isi berat roll yang dicetak. Angka ini bagian dari Keluar roll itu di Roll PP.",
-    "rollHint": "Keluar adalah jumlah semua roll yang keluar, termasuk yang ke sablon.",
+    "printingHint": "Berat roll untuk sablon sudah termasuk dalam Keluar di Roll PP. Jangan dihitung dua kali.",
+    "rollHint": "Keluar adalah total semua roll yang keluar, termasuk yang ke sablon.",
     "printTaken": "Hari ini roll ini sudah punya Keluar lainnya dengan alasan lain. Ubah di tahap Roll PP.",
-    "inks": "Bahan printing",
+    "inks": "Bahan sablon",
     "inksHint": "Isi jumlah yang keluar hari ini. Saldo tidak dicatat.",
     "ink_kg": "CAT (kg)",
     "thinner_l": "TINER (liter)",
-    "printRejected": "Belum disimpan. Roll ini sudah punya Keluar lainnya dengan alasan lain: {names}"
+    "printRejected": "Belum disimpan. Roll ini sudah punya Keluar lainnya dengan alasan lain: {names}",
+    "left": "Tahap yang belum selesai",
+    "oldData": "Data dari Excel",
+    "noneTitle": "Tidak ada kerja?",
+    "noneText": "Tahap ini akan ditandai selesai tanpa kerja. Tanda ini bisa dihapus nanti."
   }
 }

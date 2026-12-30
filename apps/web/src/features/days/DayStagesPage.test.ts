@@ -99,8 +99,8 @@ it('этап: только свои позиции; «Сохранить, гот
   expect(field('BIJI: In')).toBeNull()
   await type(field('Search'), '10X20')
   await type(field('10X20: In'), '5')
-  expect(footer()).toEqual(['Save for now', 'Save, done'])
-  await click(button('Save, done'))
+  expect(footer()).toEqual(['Save for now', 'Save and finish'])
+  await click(button('Save and finish'))
   expect(site.calls.filter((call) => call.method !== 'GET').map((call) => call.method)).toEqual(['PATCH', 'PUT'])
   expect(marks(site)).toEqual([['lem', 'done']])
   expect(text()).toContain('Stage marked as done')
@@ -123,7 +123,7 @@ it('сервер спросил подтверждение: отметка ст�
   const ask = () => json({ error: { code: 'CONFIRMATION_REQUIRED', items: [{ product_id: raw.id, code: 'UNUSUALLY_LARGE', column: 'in' }] } }, 409)
   const site = await openStage('raw', [raw], { api: { [PATCH]: ask, [put('raw')]: () => json(day([raw], { stages: stages({ raw: 'done' }) })) } })
   await type(field('BIJI: In'), '9000')
-  await click(button('Save, done'))
+  await click(button('Save and finish'))
   expect(marks(site)).toEqual([])
   await click(button('Fix'))
   site.handlers[PATCH] = () => json(day([{ ...raw, entry: entry({ in: '9000' }) }], { stages: stages({ raw: 'started' }) }))
@@ -132,7 +132,7 @@ it('сервер спросил подтверждение: отметка ст�
 
   site.handlers[PATCH] = ask
   await type(field('BIJI: In'), '9500')
-  await click(button('Save, done'))
+  await click(button('Save and finish'))
   site.handlers[PATCH] = () => json(day([{ ...raw, entry: entry({ in: '9500' }) }], { stages: stages({ raw: 'started' }) }))
   await click(button('All correct'))
   expect(marks(site)).toEqual([['raw', 'done']])
@@ -144,7 +144,7 @@ it('отметка не сохранилась: числа уже сохране
     api: { [PATCH]: () => json(day([{ ...raw, entry: entry({ in: '5' }) }], { stages: stages({ raw: 'started' }) })), [put('raw')]: () => failure('INTERNAL_ERROR', 500) },
   })
   await type(field('BIJI: In'), '5')
-  await click(button('Save, done'))
+  await click(button('Save and finish'))
   expect(text()).toContain('Server error. Try again.')
   site.handlers[put('raw')] = () => json(day([raw], { stages: stages({ raw: 'done' }) }))
   await click(button('Done'))
@@ -190,4 +190,44 @@ it.each([1280, 390])('Sablon: рулоны на печать одним поле
   expect(site.calls.find((call) => call.method === 'PATCH')!.body).toMatchObject({
     entries: [{ product_id: roll.id, out: '10', out_other: '4', out_reason: 'sablon' }], inks: { before: { ink_kg: '0', thinner_l: '0' }, after: { ink_kg: '1.5', thinner_l: '0' } },
   })
+})
+
+it('«Работы не было» отмечается только после подтверждения с этапом и датой', async () => {
+  const site = await openStage('lem', [size('10X20')], { api: { [put('lem')]: () => json(day([], { stages: stages({ lem: 'none' }) })) } })
+  await click(button('No work'))
+  const dialog = document.querySelector<HTMLElement>('.v-dialog')!
+  expect(dialog.textContent).toMatch(/No work\?.*Mesin Lem · Tuesday, March 10, 2026/)
+  expect(marks(site)).toEqual([])
+  await click(button('No work', dialog))
+  expect(marks(site)).toEqual([['lem', 'none']])
+  expect(text()).toContain('Marked: no work')
+})
+
+it('Enter ведёт к следующему числу мимо «Подробнее», Shift+Enter — обратно', async () => {
+  await openStage('raw', [item('A'), item('B')])
+  const press = (shiftKey = false) => focused().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, shiftKey }))
+  field('A: In').focus()
+  press()
+  expect(focused()).toBe(field('A: Out'))
+  press()
+  expect(focused()).toBe(field('B: In'))
+  press(true)
+  expect(focused()).toBe(field('A: Out'))
+})
+
+it('краску находит поиск, а фильтр заполненных показывает только внесённую', async () => {
+  await openStage('sablon', [item('10X0.3', { kind: 'roll' })], { change: { inks: { ink_kg: '2', thinner_l: '0' } } })
+  await type(field('Search'), 'tiner')
+  expect(field('TINER, thinner (litres)')).toBeTruthy()
+  expect(field('CAT, ink (kg)')).toBeNull()
+  expect(text()).not.toContain('Nothing found')
+  await type(field('Search'), '')
+  await click(field('Only with data'))
+  expect(field('CAT, ink (kg)')).toBeTruthy()
+  expect(field('TINER, thinner (litres)')).toBeNull()
+})
+
+it('дата и этап остаются в верхней панели', async () => {
+  await openStage('lem', [size('10X20')])
+  expect(document.querySelector('.v-app-bar')!.textContent).toMatch(/Tue, Mar 10.* · Mesin Lem/)
 })

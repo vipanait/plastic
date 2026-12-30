@@ -550,7 +550,7 @@
     "dayOffTitle": "Mark as a day off?",
     "dayOffText": "Every stage will be marked “No work”. You can remove the mark later.",
     "saveLater": "Save for now",
-    "saveDone": "Save, done",
+    "saveDone": "Save and finish",
     "done": "Done",
     "none": "No work",
     "unmark": "Mark as not done",
@@ -561,13 +561,17 @@
     "toPrint": "To printing",
     "outAll": "Total out",
     "printing": "Rolls sent to printing",
-    "printingHint": "Enter the weight of the rolls that were printed. It is part of that roll’s Out in Roll PP.",
+    "printingHint": "The weight sent to printing is included in Out in Roll PP. Do not count it twice.",
     "rollHint": "Out is everything that left, including rolls sent to printing.",
     "printTaken": "This roll already has other out for another reason on this day. Change it in the Roll PP stage.",
     "inks": "Printing materials",
     "inksHint": "Enter how much was used on this day. Stock is not kept.",
     "ink_kg": "CAT, ink (kg)",
     "thinner_l": "TINER, thinner (litres)",
-    "printRejected": "Not saved. These rolls already have other out for another reason: {names}"
+    "printRejected": "Not saved. These rolls already have other out for another reason: {names}",
+    "left": "Stages not finished",
+    "oldData": "Data from Excel",
+    "noneTitle": "No work?",
+    "noneText": "This stage will be marked as finished without work. You can remove the mark later."
   }
 }

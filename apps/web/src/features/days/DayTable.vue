@@ -21,7 +21,7 @@ const fieldColumn = { width: '20%', minWidth: '168px' }
 </script>
 
 <template>
-  <v-table>
+  <v-table fixed-header>
     <thead>
       <tr>
         <th class="px-2" style="width: 34%">{{ $t('productForm.name') }}</th>
@@ -63,3 +63,17 @@ const fieldColumn = { width: '20%', minWidth: '168px' }
     </tbody>
   </v-table>
 </template>
+
+<style scoped>
+/* Прокручивается страница, а не таблица: заголовок держится под верхней панелью, и видно, где приход, а где расход. */
+.v-table :deep(.v-table__wrapper) {
+  overflow: visible;
+}
+.v-table--fixed-header :deep(.v-table__wrapper > table > thead) {
+  top: var(--v-layout-top);
+}
+/* Под заголовком браузер не оставит поле, на которое перешли с клавиатуры. */
+td :deep(:is(input, button)) {
+  scroll-margin-top: 72px;
+}
+</style>

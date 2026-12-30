@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Locale } from '@plastic/contracts'
 import { mdiCalendar, mdiChevronRight, mdiPencil } from '@mdi/js'
-import { dayStages } from '@plastic/domain'
+import { dayStages, isClosed } from '@plastic/domain'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -28,6 +28,10 @@ whenShown(load)
 
 type Listed = (typeof recent.value)[number]
 const first = computed(() => dayToFinish(recent.value))
+/** Какие участки ещё не закончены: у каждого свой человек. */
+const open = computed(() => dayStages.filter((stage) => first.value && !isClosed(first.value.stages[stage].status)))
+/** День заполнен, но ни отметок, ни автора у него нет: его перенесли из Excel. */
+const isOld = (item: Listed) => item.status === 'full' && !item.updated_by && closedCount(item.stages) === 0
 const isToday = computed(() => first.value?.date === list.value?.today)
 const day = (date: string) => formatDay(date, locale.value as Locale)
 const brief = (date: string) => formatDayBrief(date, locale.value as Locale, list.value!.today)
@@ -54,6 +58,10 @@ const openDay = (date: string) => router.push(`/days/${date}`)
             </div>
             <p class="text-headline-small">{{ day(first.date) }}</p>
             <p class="text-body-medium">{{ $t('stages.ready', { n: closedCount(first.stages), total: dayStages.length }) }}</p>
+          </div>
+          <div v-if="open.length > 0 && !isOld(first)">
+            <p class="text-body-medium mb-2">{{ $t('stages.left') }}</p>
+            <div class="d-flex flex-wrap ga-2"><v-chip v-for="stage in open" :key="stage" :to="`/days/${first.date}/${stage}`" variant="outlined">{{ $t(`stageShort.${stage}`) }}</v-chip></div>
           </div>
           <p v-if="change(first)" class="text-body-medium text-break">{{ $t('dayForm.changedBy', change(first)!) }}</p>
           <div class="d-flex flex-wrap ga-2">
@@ -84,7 +92,7 @@ const openDay = (date: string) => router.push(`/days/${date}`)
               <td v-for="stage in dayStages" :key="stage" class="px-2">
                 <RouterLink :to="`/days/${item.date}/${stage}`" class="text-decoration-none text-high-emphasis" :aria-label="`${brief(item.date)}, ${$t(`stage.${stage}`)}: ${$t(`stageStatus.${item.stages[stage].status}`)}`"><StageChip :status="item.stages[stage].status" /></RouterLink>
               </td>
-              <td class="px-2"><DayStatusChip :status="item.status" /></td>
+              <td class="px-2"><DayStatusChip :status="item.status" /><div v-if="isOld(item)" class="text-body-small text-medium-emphasis">{{ $t('stages.oldData') }}</div></td>
             </tr>
           </tbody>
         </v-table>
@@ -93,6 +101,7 @@ const openDay = (date: string) => router.push(`/days/${date}`)
         <v-list-item v-for="(item, n) in recent" :key="item.date" :to="`/days/${item.date}`" :border="n > 0 ? 't' : false">
           <v-list-item-title class="text-title-medium text-wrap">{{ brief(item.date) }}</v-list-item-title>
           <!-- Не VListItemSubtitle: он обрезает длинное имя вместе со временем. -->
+          <div v-if="isOld(item)" class="text-body-medium text-medium-emphasis">{{ $t('stages.oldData') }}</div>
           <div v-if="closedCount(item.stages) > 0" class="text-body-medium text-medium-emphasis">{{ $t('stages.ready', { n: closedCount(item.stages), total: dayStages.length }) }}</div>
           <div v-else-if="item.filled" class="text-body-medium text-medium-emphasis">{{ $t('days.filled', item.filled) }}</div>
           <div v-if="change(item)" class="text-body-medium text-medium-emphasis text-break">{{ change(item)!.name }}, {{ change(item)!.time }}</div>

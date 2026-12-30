@@ -35,7 +35,7 @@ const { mobile, height, lgAndUp } = useDisplay()
 const { api, askBeforeLeave } = useSession()
 const notice = useNotice()
 const form = useDay(api, props.date, useQuantity(), props.stage)
-const { day, rows, sections, inks, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter } = form
+const { day, rows, sections, shownInks, nothingFound, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter } = form
 
 /** На телефоне сначала открыт первый раздел и те, где уже есть числа. */
 const opened = ref<SectionName[]>(['printing', ...sectionKeys])
@@ -70,6 +70,17 @@ watch(() => query.value.trim(), () => {
   if (start && start.getBoundingClientRect().top < mainRect.value.top + (stickySearch.value ? 64 : 0)) start.scrollIntoView({ block: 'start' })
 }, { flush: 'post' })
 
+/** Enter ведёт к следующему числу, как в Excel, Shift+Enter — к прежнему. Tab по-прежнему проходит и кнопки. */
+function nextField(event: KeyboardEvent) {
+  const fields = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLInputElement>('input[inputmode=decimal]:not(:disabled)')]
+    // Свёрнутый раздел остаётся на странице, но его полей не видно.
+    .filter((field) => field.closest<HTMLElement>('.v-expansion-panel-text')?.style.display !== 'none')
+  const place = fields.indexOf(event.target as HTMLInputElement)
+  if (place < 0 || event.isComposing) return
+  event.preventDefault()
+  fields[place + (event.shiftKey ? -1 : 1)]?.focus()
+}
+
 const details = ref<Target | null>(null)
 const detailsRow = computed(() => rows.value.find((row) => row.product.id === details.value?.id))
 const panels = ref<ComponentPublicInstance | null>(null)
@@ -94,9 +105,8 @@ async function goTo({ id, field }: Target) {
   const { signal } = jump = new AbortController()
   for (const type of ['pointerdown', 'keydown', 'focusin']) window.addEventListener(type, stopJump, { capture: true, signal })
   if (isInk(id)) {
-    // При поиске этих полей не видно.
-    query.value = ''
-    onlyFilled.value = false
+    // Поиск мог спрятать это поле. Фильтр не мешает: число с ошибкой он показывает.
+    if (!shownInks.value.some((ink) => ink.field === id)) query.value = ''
     await nextTick()
     stopJump()
     const place = document.getElementById(placeId(id, 'out'))
@@ -133,8 +143,8 @@ const packWaits = computed(() => props.stage === 'raw' && sizesL.value === '0' &
 const titleOf = (key: SectionName) => (key === 'printing' ? 'stages.printing' : props.stage === 'lem' && key === 'pp_waste' ? 'stages.lemWaste' : sectionTitle(key))
 const hints: Partial<Record<SectionName, string>> = { printing: 'stages.printingHint', roll: 'stages.rollHint', pp_waste: 'dayForm.ppWaste' }
 const hintOf = (key: SectionName) => { const hint = props.stage === 'sablon' && key === 'pp_waste' ? undefined : hints[key]; return hint && t(hint) }
-/** Краска нужна в Sablon и в общей форме. Поиск и фильтр ищут позиции, а это не позиция. */
-const showsInks = computed(() => (props.stage === 'sablon' || props.stage === null) && !filtered.value)
+/** На телефоне две кнопки делят строку поровну: панель не меняет высоту, а кнопки не переезжают. */
+const stageButton = computed(() => (mobile.value ? { minHeight: 48, class: 'flex-1-1-0 px-1 text-wrap' } : { minHeight: 48, size: 'large' }))
 /** После сохранения отметить этап законченным. Сервер мог задать вопрос, поэтому помним до ответа на него. */
 let finishing = false
 async function finish() {
@@ -150,6 +160,11 @@ async function mark(value: StageMark | null) {
   } catch (cause) {
     notice.fail(cause)
   }
+}
+const askingNone = ref(false)
+async function markNone() {
+  await mark('none')
+  askingNone.value = false
 }
 const goNext = () => router.push(next.value ? { path: `/days/${props.date}/${next.value}`, query: route.query } : '/days')
 
@@ -267,7 +282,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
       <div class="flex-grow-1">
         <h1 class="text-title-large">{{ mobile ? formatDayBrief(date, locale as Locale, today) : formatDay(date, locale as Locale) }}</h1>
         <div class="d-flex flex-wrap align-center ga-2">
-          <span v-if="stage" class="text-title-medium">{{ $t(`stage.${stage}`) }}</span>
+          <span v-if="stage" class="text-title-medium">{{ $t(mobile ? `stageShort.${stage}` : `stage.${stage}`) }}</span>
           <StageChip v-if="progress" :status="progress.status" />
           <v-chip v-if="date !== today" color="warning" size="small">{{ $t('dayForm.notToday') }}</v-chip>
         </div>
@@ -284,7 +299,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
       <v-row>
       <v-col v-if="stage && lgAndUp" cols="3"><StageList :date="date" :stages="day.stages" narrow /></v-col>
       <v-col cols="12" :lg="stage ? 9 : 12">
-      <v-alert v-if="packWaits" type="info" variant="tonal" density="compact" class="mb-4" :text="$t('stages.packWaits')" />
+      <v-alert v-if="packWaits" icon="$info" variant="tonal" density="compact" class="mb-4" :text="$t('stages.packWaits')" />
       <v-row density="comfortable" class="mb-2">
         <!-- Список стоит в этой же сетке: закреплённый поиск держится, пока на экране его сетка. -->
         <v-col cols="12" :md="mobile ? 12 : 8" :class="{ 'py-2': mobile, 'position-sticky bg-background': stickySearch }" :style="stickySearch ? { top: 'var(--v-layout-top)', zIndex: 2 } : {}">
@@ -294,14 +309,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
           />
         </v-col>
         <v-col cols="12" :md="mobile ? 12 : 4" :class="{ 'under-search': stickySearch }"><v-switch ref="filterSwitch" v-model="onlyFilled" :label="$t('dayForm.onlyFilled')" color="primary" :density="mobile ? 'compact' : 'default'" hide-details /></v-col>
-        <v-col ref="list" cols="12" :class="{ 'under-search': stickySearch }">
+        <v-col ref="list" cols="12" :class="{ 'under-search': stickySearch }" @keydown.enter="nextField">
           <v-empty-state v-if="hiddenByFilter" :icon="mdiMagnify" :title="$t(query.trim() ? 'dayForm.nothingFilledFound' : 'dayForm.nothingFilled')">
             <template #actions><v-btn variant="tonal" color="primary" @click="showEverything">{{ $t('dayForm.showEverything') }}</v-btn></template>
           </v-empty-state>
-          <v-empty-state v-else-if="sections.length === 0" :icon="mdiMagnify" :title="$t('dayForm.nothing')" :text="$t('dayForm.askAdmin')">
+          <v-empty-state v-else-if="nothingFound" :icon="mdiMagnify" :title="$t('dayForm.nothing')" :text="$t('dayForm.askAdmin')">
             <template v-if="query.trim()" #actions><v-btn variant="tonal" color="primary" @click="clearSearch">{{ $t('dayForm.clearSearch') }}</v-btn></template>
           </v-empty-state>
-          <v-expansion-panels v-else ref="panels" :model-value="shownPanels" :readonly="filtered" multiple @update:model-value="opened = $event as SectionName[]">
+          <v-expansion-panels v-else-if="sections.length > 0" ref="panels" :model-value="shownPanels" :readonly="filtered" multiple @update:model-value="opened = $event as SectionName[]">
             <v-expansion-panel v-for="section in sections" :key="section.key" :value="section.key">
               <v-expansion-panel-title>
                 <span class="text-title-medium">{{ $t(titleOf(section.key)) }}</span>
@@ -316,8 +331,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
               </v-expansion-panel-text>
             </v-expansion-panel>
           </v-expansion-panels>
-          <InkFields v-if="showsInks" class="mt-4" :inks="inks" :busy="busy" @edit="form.editInk" />
-          <p v-if="sections.length > 0" class="mt-4">{{ $t('dayForm.askAdmin') }}</p>
+          <InkFields v-if="shownInks.length > 0" :class="{ 'mt-4': sections.length > 0 }" :inks="shownInks" :busy="busy" @edit="form.editInk" />
+          <p v-if="!nothingFound" class="mt-4">{{ $t('dayForm.askAdmin') }}</p>
         </v-col>
       </v-row>
       </v-col>
@@ -328,15 +343,15 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
   <v-footer v-if="day" app border="t" class="px-0">
     <!-- На широком экране кнопка стоит под формой, а не у края окна. -->
     <v-container class="d-flex flex-wrap align-center justify-end ga-2 py-0">
-      <span class="flex-grow-1">{{ dirty ? $t('dayForm.changes', { n: changes }) : '' }}</span>
+      <span v-if="!mobile || !stage" class="flex-grow-1">{{ dirty ? $t('dayForm.changes', { n: changes }) : '' }}</span>
       <template v-if="stage && marked && !dirty">
-        <v-btn variant="text" min-height="48" :disabled="busy" @click="mark(null)">{{ $t('stages.unmark') }}</v-btn>
-        <v-btn color="primary" variant="flat" size="large" min-height="48" class="text-wrap" @click="goNext">{{ next ? $t('stages.next', { stage: $t(`stageShort.${next}`) }) : $t('stages.toDays') }}</v-btn>
+        <v-btn variant="text" v-bind="stageButton" :disabled="busy" @click="mark(null)">{{ $t('stages.unmark') }}</v-btn>
+        <v-btn color="primary" variant="flat" v-bind="stageButton" @click="goNext">{{ next ? $t('stages.next', { stage: $t(`stageShort.${next}`) }) : $t('stages.toDays') }}</v-btn>
       </template>
       <template v-else-if="stage">
-        <v-btn ref="saveButton" variant="tonal" color="primary" size="large" min-height="48" :disabled="!dirty || busy" @click="save(form.save)">{{ $t(marked ? 'common.save' : 'stages.saveLater') }}</v-btn>
-        <v-btn v-if="!marked && !dirty && progress!.filled === 0" color="primary" variant="flat" size="large" min-height="48" :loading="busy" @click="mark('none')">{{ $t('stages.none') }}</v-btn>
-        <v-btn v-else-if="!marked" color="primary" variant="flat" size="large" min-height="48" :loading="busy" @click="finish">{{ $t(dirty ? 'stages.saveDone' : 'stages.done') }}</v-btn>
+        <v-btn ref="saveButton" variant="tonal" color="primary" v-bind="stageButton" :disabled="!dirty || busy" @click="save(form.save)">{{ $t(marked ? 'common.save' : 'stages.saveLater') }}</v-btn>
+        <v-btn v-if="!marked && !dirty && progress!.filled === 0" color="primary" variant="outlined" v-bind="stageButton" :disabled="busy" @click="askingNone = true">{{ $t('stages.none') }}</v-btn>
+        <v-btn v-else-if="!marked" color="primary" variant="flat" v-bind="stageButton" :loading="busy" @click="finish">{{ $t(dirty ? 'stages.saveDone' : 'stages.done') }}</v-btn>
       </template>
       <v-btn v-else ref="saveButton" color="primary" variant="flat" size="large" min-height="48" :disabled="!dirty" :loading="busy" @click="save(form.save)">{{ $t('common.save') }}</v-btn>
     </v-container>
@@ -349,6 +364,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
   <ConfirmDayDialog
     :model-value="asking !== null" :issues="issues" :rows="rows" :can-confirm="asking === 'confirm'" :busy="busy"
     @update:model-value="closeQuestion" @confirm="save(form.confirm)" @fix="fix"
+  />
+  <ConfirmDialog
+    v-if="stage" v-model="askingNone" :title="$t('stages.noneTitle')" :subtitle="`${$t(`stageShort.${stage}`)} · ${mobile ? formatDayBrief(date, locale as Locale, date) : formatDay(date, locale as Locale)}`" :text="$t('stages.noneText')"
+    :action="$t('stages.none')" color="primary" :busy="busy" @confirm="markNone"
   />
   <ConflictDialog v-if="conflicts.length > 0" :conflicts="conflicts" :busy="busy" @resolve="(choices) => save(() => form.resolve(choices))" />
   <DayHistoryDialog v-if="history" :model-value="true" :date="date" :product-id="history.productId" @update:model-value="closeHistory" />

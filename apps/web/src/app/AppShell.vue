@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import type { Role } from '@plastic/contracts'
+import type { Locale, Role } from '@plastic/contracts'
 import { mdiAccountCircleOutline, mdiAccountMultipleOutline, mdiCalendarEdit, mdiClose, mdiFileChartOutline, mdiLogout, mdiPackageVariantClosed } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import LanguageSwitch from '../features/auth/LanguageSwitch.vue'
 import { useSession } from '../features/auth/session.ts'
+import { formatDayBrief, toWorkDate } from '../shared/dates.ts'
 import PersonAvatar from '../shared/PersonAvatar.vue'
 
 const route = useRoute()
 const { mobile } = useDisplay()
 const { me, signOut } = useSession()
+const { t, locale } = useI18n()
+/** Форма длинная, и её заголовок уходит вверх. Дату и этап нужно видеть всегда: вносят чаще прошедшие дни. */
+const title = computed(() => {
+  const { date, stage } = route.params
+  if (typeof date === 'string' && typeof stage === 'string') {
+    return `${formatDayBrief(date, locale.value as Locale, toWorkDate(new Date()))} · ${t(stage === 'all' ? 'stages.all' : `stageShort.${stage}`)}`
+  }
+  return t(mobile.value && route.meta.title ? route.meta.title : 'app.short')
+})
 
 const pages: { to: string; icon: string; title: string; roles: Role[] }[] = [
   { to: '/reports', icon: mdiFileChartOutline, title: 'nav.report', roles: ['admin'] },
@@ -30,7 +41,7 @@ const closeOnPhone = () => { if (mobile.value) drawer.value = false }
     <template v-if="hasMenu && mobile" #prepend>
       <v-app-bar-nav-icon :aria-label="$t('nav.menu')" @click="drawer = true" />
     </template>
-    <v-app-bar-title>{{ $t(mobile && route.meta.title ? route.meta.title : 'app.short') }}</v-app-bar-title>
+    <v-app-bar-title>{{ title }}</v-app-bar-title>
     <template #append>
       <template v-if="!mobile">
         <LanguageSwitch />
