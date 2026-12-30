@@ -30,7 +30,7 @@ defineExpose({
 
 <template>
   <div>
-    <v-alert v-if="hint" variant="tonal" density="compact" class="my-2" :text="hint" />
+    <v-alert v-if="hint" role="note" variant="tonal" density="compact" class="my-2" :text="hint" />
     <p v-if="short && found.length === 0" class="py-4">{{ $t('dayForm.findSize') }}</p>
     <component
       :is="lgAndUp ? DayTable : DayCards" v-else :rows="shown" :sizes-l="sizesL" :busy="busy" :printing="section.key === 'printing'"

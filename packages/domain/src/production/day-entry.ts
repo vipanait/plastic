@@ -41,8 +41,8 @@ export const sameAmounts = (a: DayAmounts, b: DayAmounts): boolean =>
 
 /**
  * Сколько рулона ушло на печать. Это часть общего расхода, поэтому неважно, кто внёс число первым: этап Roll PP или Sablon (PRD-16).
- * Расход растёт, если печать больше него. Если весь расход и был печатью, он меняется вместе с ней, но не уменьшается, когда
- * общий расход уже подтверждён (keepTotal).
+ * Расход растёт, если печать больше него. Если весь расход и был печатью, он меняется вместе с ней: иначе опечатка в печати
+ * осталась бы лишним расходом. keepTotal — общий расход сейчас вносит сам этап Roll PP, и уменьшать его нельзя.
  */
 export function withPrinting(amounts: DayAmounts, qty: string, keepTotal: boolean): DayAmounts {
   const printed = amounts.outReason === 'sablon' ? amounts.outOther : '0'

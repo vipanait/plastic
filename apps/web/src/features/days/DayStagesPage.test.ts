@@ -201,6 +201,7 @@ it('«Работы не было» отмечается только после 
   await click(button('No work', dialog))
   expect(marks(site)).toEqual([['lem', 'none']])
   expect(text()).toContain('Marked: no work')
+  await until(() => expect(focused().textContent).toContain('Next: '))
 })
 
 it('Enter ведёт к следующему числу мимо «Подробнее», Shift+Enter — обратно', async () => {
@@ -217,7 +218,7 @@ it('Enter ведёт к следующему числу мимо «Подроб�
 
 it('краску находит поиск, а фильтр заполненных показывает только внесённую', async () => {
   await openStage('sablon', [item('10X0.3', { kind: 'roll' })], { change: { inks: { ink_kg: '2', thinner_l: '0' } } })
-  await type(field('Search'), 'tiner')
+  await type(field('Search'), 'thinner')
   expect(field('TINER, thinner (litres)')).toBeTruthy()
   expect(field('CAT, ink (kg)')).toBeNull()
   expect(text()).not.toContain('Nothing found')

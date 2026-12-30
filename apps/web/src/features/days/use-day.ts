@@ -43,6 +43,8 @@ export type SectionName = SectionKey | 'printing'
 export const inkNames = { ink_kg: 'CAT', thinner_l: 'TINER' } as const satisfies Record<keyof Inks, string>
 export type InkField = keyof Inks
 const inkFields = Object.keys(inkNames) as InkField[]
+/** По каким словам их находит поиск: в английской подписи есть и перевод. */
+const inkWords = { ink_kg: ['CAT', 'ink'], thinner_l: ['TINER', 'thinner'] } as const satisfies Record<InkField, readonly string[]>
 export const isInk = (id: string): id is InkField => id in inkNames
 export interface InkRow { field: InkField; text: string; wrong: boolean; changed: boolean }
 
@@ -114,7 +116,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
   })
 
   function printed(product: DayProduct, text: string): Draft {
-    const draft = toDraft(readable(text) ? withPrinting(stored(product), read(text), day.value?.stages.roll.status === 'done') : stored(product))
+    const draft = toDraft(readable(text) ? withPrinting(stored(product), read(text), false) : stored(product))
     return { ...draft, outOther: text }
   }
 
@@ -194,7 +196,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
     .map((section) => ({ ...section, rows: section.rows.filter((row) => (!onlyFilled.value || row.listed) && matches(row)) }))
     .filter((section) => section.rows.length > 0))
   /** Краска нужна в Sablon и в общей форме. Поиск и фильтр действуют и на неё. */
-  const foundInks = computed(() => (stage === 'sablon' || stage === null ? inks.value.filter(({ field }) => foldName(inkNames[field]).includes(foldName(query.value))) : []))
+  const foundInks = computed(() => (stage === 'sablon' || stage === null ? inks.value.filter(({ field }) => inkWords[field].some((word) => foldName(word).includes(foldName(query.value)))) : []))
   const shownInks = computed(() => foundInks.value.filter((ink) => !onlyFilled.value || ink.text.trim() !== '' || ink.changed))
   const nothingFound = computed(() => sections.value.length + shownInks.value.length === 0)
   /** Список пуст только из-за фильтра: без него запрос что-то находит. */
@@ -332,7 +334,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
         const now = toDraft(stored(product))
         if (now.outReason !== null && now.outReason !== 'sablon') {
           delete prints.value[product.id]
-          taken.value.push(product.name)
+          if (!sameField('outOther', before, { ...before, outOther: print })) taken.value.push(product.name)
           continue
         }
         const changedPart = !(sameField('outOther', now, before) && now.outReason === before.outReason)

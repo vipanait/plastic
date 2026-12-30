@@ -79,7 +79,7 @@ it('печать — часть расхода рулона, в каком бы 
   expect(withPrinting(amounts('20', '20', 'sablon'), '15', false)).toEqual(amounts('15', '15', 'sablon'))
   expect(withPrinting(amounts('100', '20', 'sablon'), '0', false)).toEqual(amounts('100'))
   expect(withPrinting(amounts('20', '20', 'sablon'), '0', false)).toEqual(amounts('0'))
-  // Этап Roll PP закончен: его общий расход печать не уменьшает.
+  // Общий расход сейчас вносит этап Roll PP: печать его не уменьшает.
   expect(withPrinting(amounts('20', '20', 'sablon'), '15', true)).toEqual(amounts('20', '15', 'sablon'))
   expect(withPrinting(amounts('20', '20', 'sablon'), '25', true)).toEqual(amounts('25', '25', 'sablon'))
 })

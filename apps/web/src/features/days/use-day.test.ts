@@ -335,9 +335,9 @@ it('краска: отправляется с прежними числами; �
 
 const rollEntry = (out: string, out_other = '0', out_reason: 'sablon' | 'defect' | null = null, version = 1) => entry({ out, out_other, out_reason, version })
 /** Два человека вносят один рулон: я начал с before, а в базе уже now. */
-const together = async (stage: DayStage, before: ReturnType<typeof entry> | null, now: ReturnType<typeof entry>, done = false) => {
+const together = async (stage: DayStage, before: ReturnType<typeof entry> | null, now: ReturnType<typeof entry>) => {
   const roll = item('10X0.3', { kind: 'roll', opening: '500', entry: before })
-  const found = await setup(day([roll], done ? { stages: stages({ roll: 'done' }) } : {}), stage)
+  const found = await setup(day([roll]), stage)
   found.api.saveDay.mockRejectedValueOnce(reject('VERSION_CONFLICT', [{ product_id: roll.id, code: 'VERSION_CONFLICT' }]))
   found.api.getDay.mockResolvedValue(day([{ ...roll, entry: now }]))
   return { ...found, roll }
@@ -375,11 +375,23 @@ it.each(['5', '10'])('у рулона появился брак: печать %s
   expect(api.saveDay).toHaveBeenCalledTimes(1)
 })
 
-it('исправление печати уменьшает общий расход, только пока Roll PP не закончен', async () => {
-  for (const [done, out] of [[false, '15'], [true, '20']] as const) {
-    const roll = item('10X0.3', { kind: 'roll', entry: rollEntry('20', '20', 'sablon') })
-    const { form, row } = await setup(day([roll], { stages: stages({ roll: done ? 'done' : 'started' }) }), 'sablon')
-    form.edit(roll.id, { outOther: '15' })
-    expect(row(roll.id).draft).toMatchObject({ out, outOther: '15' })
-  }
+it('опечатка в печати исправляется целиком, даже если Roll PP уже закончен', async () => {
+  const roll = item('10X0.3', { kind: 'roll', opening: '500', entry: rollEntry('300', '300', 'sablon') })
+  const { form, row } = await setup(day([roll], { stages: stages({ roll: 'done' }) }), 'sablon')
+  form.edit(roll.id, { outOther: '30' })
+  expect(row(roll.id)).toMatchObject({ draft: { out: '30', outOther: '30' }, closing: '470' })
+  form.edit(roll.id, { outOther: '' })
+  expect(row(roll.id).closing).toBe('500')
+})
+
+it('печать набрали и стёрли, а у рулона появился брак: сообщать не о чем', async () => {
+  const [x, y] = [item('X', { kind: 'roll', opening: '500' }), item('Y', { kind: 'roll', opening: '500' })]
+  const { api, form, sent } = await setup(day([x, y]), 'sablon')
+  form.edit(x.id, { outOther: '5' })
+  form.edit(x.id, { outOther: '' })
+  form.edit(y.id, { outOther: '7' })
+  api.saveDay.mockRejectedValueOnce(reject('VERSION_CONFLICT', [{ product_id: y.id, code: 'VERSION_CONFLICT' }]))
+  api.getDay.mockResolvedValue(day([{ ...x, entry: rollEntry('5', '5', 'defect') }, { ...y, entry: rollEntry('50') }]))
+  expect(await form.save()).toBe('saved')
+  expect(sent().entries).toMatchObject([{ product_id: y.id, out: '50', out_other: '7' }])
 })

@@ -166,6 +166,13 @@ async function markNone() {
   await mark('none')
   askingNone.value = false
 }
+/** Кнопка, открывшая вопрос, могла исчезнуть: дальше с клавиатуры идут с той, что на её месте. */
+const stageButtons = ref<HTMLElement | null>(null)
+watch(askingNone, async (open) => {
+  if (open) return
+  await nextTick()
+  stageButtons.value?.querySelector<HTMLElement>('.v-btn:last-of-type')?.focus({ preventScroll: true })
+})
 const goNext = () => router.push(next.value ? { path: `/days/${props.date}/${next.value}`, query: route.query } : '/days')
 
 const asking = ref<'confirm' | 'shortage' | null>(null)
@@ -342,7 +349,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
 
   <v-footer v-if="day" app border="t" class="px-0">
     <!-- На широком экране кнопка стоит под формой, а не у края окна. -->
-    <v-container class="d-flex flex-wrap align-center justify-end ga-2 py-0">
+    <v-container class="py-0">
+      <div ref="stageButtons" class="d-flex flex-wrap align-center justify-end ga-2">
       <span v-if="!mobile || !stage" class="flex-grow-1">{{ dirty ? $t('dayForm.changes', { n: changes }) : '' }}</span>
       <template v-if="stage && marked && !dirty">
         <v-btn variant="text" v-bind="stageButton" :disabled="busy" @click="mark(null)">{{ $t('stages.unmark') }}</v-btn>
@@ -354,6 +362,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
         <v-btn v-else-if="!marked" color="primary" variant="flat" v-bind="stageButton" :loading="busy" @click="finish">{{ $t(dirty ? 'stages.saveDone' : 'stages.done') }}</v-btn>
       </template>
       <v-btn v-else ref="saveButton" color="primary" variant="flat" size="large" min-height="48" :disabled="!dirty" :loading="busy" @click="save(form.save)">{{ $t('common.save') }}</v-btn>
+      </div>
     </v-container>
   </v-footer>
 
@@ -366,7 +375,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
     @update:model-value="closeQuestion" @confirm="save(form.confirm)" @fix="fix"
   />
   <ConfirmDialog
-    v-if="stage" v-model="askingNone" :title="$t('stages.noneTitle')" :subtitle="`${$t(`stageShort.${stage}`)} · ${mobile ? formatDayBrief(date, locale as Locale, date) : formatDay(date, locale as Locale)}`" :text="$t('stages.noneText')"
+    v-if="stage" v-model="askingNone" :title="$t('stages.noneTitle')" :subtitle="`${$t(`stageShort.${stage}`)} · ${mobile ? formatDayBrief(date, locale as Locale, today) : formatDay(date, locale as Locale)}`" :text="$t('stages.noneText')"
     :action="$t('stages.none')" color="primary" :busy="busy" @confirm="markNone"
   />
   <ConflictDialog v-if="conflicts.length > 0" :conflicts="conflicts" :busy="busy" @resolve="(choices) => save(() => form.resolve(choices))" />
@@ -379,6 +388,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnOnClose))
 </template>
 
 <style scoped>
+/* Длинная подпись на узком телефоне переносится, а не обрезается. */
+.v-footer .text-wrap :deep(.v-btn__content) {
+  white-space: normal;
+}
 /* Закреплённый поиск вместе с отступами занимает 64px. С этим запасом браузер не оставит под ним поле, на которое перешли с клавиатуры. */
 .under-search,
 .under-search :deep(:is(input, button)) {
