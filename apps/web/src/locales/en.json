@@ -62,7 +62,8 @@
     "waste": "Waste",
     "roll": "Roll PP sizes",
     "pp_raw": "PP materials",
-    "pp_waste": "PP waste"
+    "pp_waste": "PP waste",
+    "pp_finished": "Printed rolls"
   },
   "line": {
     "flexible": "Flexible",
@@ -162,7 +163,9 @@
     "productShown": "Item is back in the form",
     "daySaved": "Day saved",
     "countSaved": "Balance corrected",
-    "countCancelled": "Correction cancelled"
+    "countCancelled": "Correction cancelled",
+    "stageMarked": "Stage marked as done",
+    "stageUnmarked": "Mark removed"
   },
   "error": {
     "INVALID_NAME": "Enter a name",
@@ -211,15 +214,15 @@
     "today": "Today",
     "fill": "Fill in",
     "continue": "Continue",
-    "last": "Last 7 days",
     "other": "Another day",
     "askAdmin": "For an older day, ask an administrator.",
-    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis} · Roll\u00a0PP:\u00a0{roll}"
+    "filled": "Mesin Lem: {lem} · Jenis Barang: {jenis} · Roll PP: {roll}"
   },
   "dayStatus": {
     "full": "Filled",
     "partial": "Partly filled",
-    "empty": "Empty"
+    "empty": "Empty",
+    "title": "Day status"
   },
   "dayForm": {
     "searchPlaceholder": "Name or size, for example 10X20",
@@ -503,7 +506,8 @@
     "more": "Show more ({n} of {total})",
     "noDays": "No such days in this period",
     "noRecords": "{n} day without records | {n} days without records",
-    "missing": "Not filled in: {parts}"
+    "missing": "Not filled in: {parts}",
+    "stages": "Stages not done: {parts}"
   },
   "rollTotal": {
     "produced": "Produced",
@@ -511,5 +515,57 @@
     "out_other": "Other out",
     "closing": "Balance",
     "items": "PP materials and waste"
+  },
+  "stage": {
+    "roll": "Roll PP",
+    "sablon": "Sablon (printing)",
+    "lem": "Mesin Lem",
+    "raw": "Raw material and semi-finished",
+    "goods": "Finished goods and waste"
+  },
+  "stageShort": {
+    "roll": "Roll PP",
+    "sablon": "Sablon",
+    "lem": "Mesin Lem",
+    "raw": "Raw material",
+    "goods": "Finished goods"
+  },
+  "stageStatus": {
+    "done": "Done",
+    "none": "No work",
+    "started": "Has data",
+    "empty": "Not filled"
+  },
+  "stages": {
+    "title": "Stages",
+    "all": "All items",
+    "day": "Day",
+    "board": "Last 7 days",
+    "toFinish": "Day to finish",
+    "ready": "{n} of {total} stages done",
+    "open": "Open today",
+    "markedBy": "{name}, {time}",
+    "dayOff": "Day off: no work",
+    "dayOffTitle": "Mark as a day off?",
+    "dayOffText": "Every stage will be marked “No work”. You can remove the mark later.",
+    "saveLater": "Save for now",
+    "saveDone": "Save, done",
+    "done": "Done",
+    "none": "No work",
+    "unmark": "Mark as not done",
+    "next": "Next: {stage}",
+    "toDays": "Back to days",
+    "packWaits": "Mesin Lem is not filled in yet, so PP PACK In is still 0. The number will appear by itself.",
+    "lemWaste": "Mesin Lem BS",
+    "toPrint": "To printing",
+    "outAll": "Total out",
+    "printing": "Rolls sent to printing",
+    "printingHint": "Enter the weight of the rolls that were printed. It is part of that roll’s Out in Roll PP.",
+    "rollHint": "Out is everything that left, including rolls sent to printing.",
+    "printTaken": "This roll already has other out for another reason on this day. Change it in the Roll PP stage.",
+    "inks": "Printing materials",
+    "inksHint": "Enter how much was used on this day. Stock is not kept.",
+    "ink_kg": "CAT, ink (kg)",
+    "thinner_l": "TINER, thinner (litres)"
   }
 }

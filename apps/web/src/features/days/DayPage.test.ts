@@ -11,8 +11,10 @@ type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
 const rejected = (code: string, items: object[]) => json({ error: { code, items } }, 409)
 const open = (products: DayProduct[], options: { me?: object; width?: number; api?: Api; change?: Partial<Day>; transitions?: boolean } = {}) =>
   openSite({
-    path: `/days/${TODAY}`, width: options.width ?? 1280, transitions: options.transitions ?? false,
-    api: { 'GET /v1/me': () => json(options.me ?? budi), [GET]: () => json(day(products, options.change)), ...options.api },
+    path: `/days/${TODAY}/all`, width: options.width ?? 1280, transitions: options.transitions ?? false,
+    api: {
+      [`GET /v1/days?from=${TODAY}&to=${TODAY}`]: () => json({ today: TODAY, first_open: null, days: [] }),
+      'GET /v1/me': () => json(options.me ?? budi), [GET]: () => json(day(products, options.change)), ...options.api },
   })
 const field = (label: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
 const row = (name: string) => [...document.querySelectorAll<HTMLElement>('main tbody tr, main .v-list-item')].find((found) => found.textContent!.includes(name))!
@@ -222,18 +224,18 @@ it('оба изменили одно число: видно чужое, выбо
 it('уход с несохранёнными числами спрашивает, после сохранения — нет', async () => {
   const site = await open([item('BIJI')])
   await click(button('Back to the list'))
-  expect(site.path()).toBe('/days')
-  await site.router.push(`/days/${TODAY}`)
+  expect(site.path()).toBe(`/days/${TODAY}`)
+  await site.router.push(`/days/${TODAY}/all`)
   await flushPromises()
   await type(field('BIJI: In'), '4')
   await click(button('Back to the list'))
-  expect(site.path()).toBe(`/days/${TODAY}`)
+  expect(site.path()).toBe(`/days/${TODAY}/all`)
   expect(dialog()!.textContent).toContain('Leave without saving?')
   await click(button('Cancel'))
   expect(field('BIJI: In').value).toBe('4')
   await click(button('Back to the list'))
   await click(button('Leave'))
-  expect(site.path()).toBe('/days')
+  expect(site.path()).toBe(`/days/${TODAY}`)
 })
 
 it('закрытие вкладки с несохранёнными числами предупреждает', async () => {
@@ -265,7 +267,7 @@ it.each([1280, 390])('история дня: кто, роль и что было
       [HISTORY]: () => json({
         imported: true, counts: [],
         changes: [
-          { at: '2026-03-10T07:20:00.000Z', by: { name: 'Dewi', role: 'admin' }, items: [
+          { at: '2026-03-10T07:20:00.000Z', by: { name: 'Dewi', role: 'admin' }, inks: null, items: [
             { product_id: biji.id, name: 'BIJI', before: { ...zero, in: '7', out: '25' }, after: { ...zero, in: '7', out: '250', out_other: '10', out_reason: 'defect' }, confirmed: ['UNUSUALLY_LARGE'] },
             { product_id: 'x', name: 'PP PACK', before: zero, after: { ...zero, in: '40', in_is_auto: true }, confirmed: [] },
           ] },
@@ -314,7 +316,7 @@ it('вход устарел при сохранении: числа на мес�
   await click(button('Save'))
   expect(dialog()!.textContent).toContain('Sign in again')
   await click(button('Cancel'))
-  expect(site.path()).toBe(`/days/${TODAY}`)
+  expect(site.path()).toBe(`/days/${TODAY}/all`)
   expect(field('BIJI: In').value).toBe('4')
   site.handlers[PATCH] = () => json(day([biji]))
   await click(button('Save'))
@@ -342,7 +344,7 @@ it('двойное нажатие отправляет день один раз'
 it('переход сразу на другой день тоже спрашивает', async () => {
   const site = await open([item('BIJI')], { api: { 'GET /v1/days/2026-03-09': () => json(day([item('OTHER')], { date: '2026-03-09' })) } })
   await type(field('BIJI: In'), '4')
-  void site.router.push('/days/2026-03-09')
+  void site.router.push('/days/2026-03-09/all')
   await flushPromises()
   expect(dialog()!.textContent).toContain('Leave without saving?')
   await click(button('Leave'))
@@ -365,14 +367,14 @@ it('на телефоне после повтора загрузки первы�
   expect(field('BIJI: In')).toBeTruthy()
 })
 
-it('несуществующая дата в адресе ведёт к списку дней', async () => {
-  const site = await openSite({ path: '/days/2026-13-45' })
+it.each(['', '/all', '/lem'])('несуществующая дата в адресе ведёт к списку дней (%s)', async (end) => {
+  const site = await openSite({ path: `/days/2026-13-45${end}` })
   expect(site.path()).toBe('/days')
 })
 
 it('в истории видно, что автоматический приход заменили вручную тем же числом', async () => {
   const pack = item('PP PACK', { is_pp_pack: true })
-  await open([pack], { api: { [HISTORY]: () => json({ imported: false, counts: [], changes: [{ at: '2026-03-10T07:20:00.000Z', by: { name: 'Budi', role: 'worker' }, items: [
+  await open([pack], { api: { [HISTORY]: () => json({ imported: false, counts: [], changes: [{ at: '2026-03-10T07:20:00.000Z', by: { name: 'Budi', role: 'worker' }, inks: null, items: [
     { product_id: pack.id, name: 'PP PACK', before: { ...zero, in: '40', in_is_auto: true }, after: { ...zero, in: '40' }, confirmed: [] },
   ] }] }) } })
   await click(button('History'))
@@ -601,7 +603,7 @@ it('нехватка на другую дату: «Исправить» пока
   expect(dialog()!.textContent).toContain('Thursday, March 12, 2026')
   await click(button('Fix'))
   await until(() => expect(focused()).toBe(button('ROLL: Details')))
-  expect(site.path()).toBe(`/days/${TODAY}`)
+  expect(site.path()).toBe(`/days/${TODAY}/all`)
   expect(sent(site)).toHaveLength(1)
 })
 

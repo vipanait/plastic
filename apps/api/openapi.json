@@ -1859,6 +1859,203 @@
                               "roll"
                             ]
                           },
+                          "stages": {
+                            "type": "object",
+                            "properties": {
+                              "roll": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "none",
+                                      "started",
+                                      "empty"
+                                    ]
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "marked_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date-time"
+                                  },
+                                  "marked_by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "filled",
+                                  "marked_at",
+                                  "marked_by"
+                                ]
+                              },
+                              "sablon": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "none",
+                                      "started",
+                                      "empty"
+                                    ]
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "marked_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date-time"
+                                  },
+                                  "marked_by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "filled",
+                                  "marked_at",
+                                  "marked_by"
+                                ]
+                              },
+                              "lem": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "none",
+                                      "started",
+                                      "empty"
+                                    ]
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "marked_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date-time"
+                                  },
+                                  "marked_by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "filled",
+                                  "marked_at",
+                                  "marked_by"
+                                ]
+                              },
+                              "raw": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "none",
+                                      "started",
+                                      "empty"
+                                    ]
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "marked_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date-time"
+                                  },
+                                  "marked_by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "filled",
+                                  "marked_at",
+                                  "marked_by"
+                                ]
+                              },
+                              "goods": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "none",
+                                      "started",
+                                      "empty"
+                                    ]
+                                  },
+                                  "filled": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "marked_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "date-time"
+                                  },
+                                  "marked_by": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "filled",
+                                  "marked_at",
+                                  "marked_by"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "roll",
+                              "sablon",
+                              "lem",
+                              "raw",
+                              "goods"
+                            ]
+                          },
                           "updated_at": {
                             "type": "string",
                             "format": "date-time"
@@ -1874,6 +2071,7 @@
                           "date",
                           "status",
                           "filled",
+                          "stages",
                           "updated_at",
                           "updated_by"
                         ]
@@ -2043,6 +2241,219 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "stages": {
+                      "type": "object",
+                      "properties": {
+                        "roll": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "sablon": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "lem": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "raw": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "goods": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "roll",
+                        "sablon",
+                        "lem",
+                        "raw",
+                        "goods"
+                      ]
+                    },
+                    "inks": {
+                      "type": "object",
+                      "properties": {
+                        "ink_kg": {
+                          "type": "string"
+                        },
+                        "thinner_l": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ink_kg",
+                        "thinner_l"
+                      ],
+                      "additionalProperties": false
                     },
                     "products": {
                       "type": "array",
@@ -2238,6 +2649,8 @@
                     "today",
                     "updated_at",
                     "updated_by",
+                    "stages",
+                    "inks",
                     "products"
                   ]
                 }
@@ -2430,7 +2843,6 @@
                       ],
                       "additionalProperties": false
                     },
-                    "minItems": 1,
                     "maxItems": 2000
                   },
                   "confirmed": {
@@ -2470,6 +2882,48 @@
                       "additionalProperties": false
                     },
                     "maxItems": 10000
+                  },
+                  "inks": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "type": "object",
+                        "properties": {
+                          "ink_kg": {
+                            "type": "string"
+                          },
+                          "thinner_l": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "ink_kg",
+                          "thinner_l"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "after": {
+                        "type": "object",
+                        "properties": {
+                          "ink_kg": {
+                            "type": "string"
+                          },
+                          "thinner_l": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "ink_kg",
+                          "thinner_l"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2509,6 +2963,219 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "stages": {
+                      "type": "object",
+                      "properties": {
+                        "roll": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "sablon": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "lem": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "raw": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "goods": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "roll",
+                        "sablon",
+                        "lem",
+                        "raw",
+                        "goods"
+                      ]
+                    },
+                    "inks": {
+                      "type": "object",
+                      "properties": {
+                        "ink_kg": {
+                          "type": "string"
+                        },
+                        "thinner_l": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ink_kg",
+                        "thinner_l"
+                      ],
+                      "additionalProperties": false
                     },
                     "products": {
                       "type": "array",
@@ -2704,6 +3371,620 @@
                     "today",
                     "updated_at",
                     "updated_by",
+                    "stages",
+                    "inks",
+                    "products"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "INVALID_EMAIL",
+                            "INVALID_NAME",
+                            "UNAUTHENTICATED",
+                            "ACCESS_NOT_ALLOWED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "MEMBER_NOT_FOUND",
+                            "EMAIL_ALREADY_EXISTS",
+                            "VERSION_CONFLICT",
+                            "LAST_ADMIN",
+                            "CANNOT_CHANGE_SELF",
+                            "INVALID_QUANTITY",
+                            "INVALID_SIZE",
+                            "INVALID_PRODUCT_NAME",
+                            "INVALID_PRODUCT",
+                            "PRODUCT_NOT_FOUND",
+                            "PRODUCT_ALREADY_EXISTS",
+                            "PRODUCT_HAS_ENTRIES",
+                            "PRODUCT_HAS_BALANCE",
+                            "PP_PACK_REQUIRED",
+                            "PRODUCT_HIDDEN",
+                            "COUNT_NOT_FOUND",
+                            "INVALID_PARTS",
+                            "DATE_IN_FUTURE",
+                            "DAY_CLOSED",
+                            "NOT_ENOUGH_STOCK",
+                            "CONFIRMATION_REQUIRED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "product_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string",
+                                "enum": [
+                                  "VERSION_CONFLICT",
+                                  "PRODUCT_NOT_FOUND",
+                                  "PRODUCT_HIDDEN",
+                                  "INVALID_QUANTITY",
+                                  "INVALID_PARTS",
+                                  "NOT_ENOUGH_STOCK",
+                                  "UNUSUALLY_LARGE",
+                                  "UNUSUAL_COLUMN"
+                                ]
+                              },
+                              "column": {
+                                "type": "string",
+                                "enum": [
+                                  "in",
+                                  "out"
+                                ]
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "product_id",
+                              "code"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/days/{date}/stages/{stage}": {
+      "put": {
+        "summary": "Отметить этап дня",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "roll",
+                "sablon",
+                "lem",
+                "raw",
+                "goods"
+              ]
+            },
+            "required": true,
+            "name": "stage",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mark": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "done",
+                      "none",
+                      null
+                    ]
+                  }
+                },
+                "required": [
+                  "mark"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Отмечено, день прочитан заново",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "today": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "updated_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "updated_by": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stages": {
+                      "type": "object",
+                      "properties": {
+                        "roll": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "sablon": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "lem": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "raw": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        },
+                        "goods": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "none",
+                                "started",
+                                "empty"
+                              ]
+                            },
+                            "filled": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "marked_at": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "format": "date-time"
+                            },
+                            "marked_by": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filled",
+                            "marked_at",
+                            "marked_by"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "roll",
+                        "sablon",
+                        "lem",
+                        "raw",
+                        "goods"
+                      ]
+                    },
+                    "inks": {
+                      "type": "object",
+                      "properties": {
+                        "ink_kg": {
+                          "type": "string"
+                        },
+                        "thinner_l": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ink_kg",
+                        "thinner_l"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "lem",
+                              "raw",
+                              "semi",
+                              "finished",
+                              "waste",
+                              "roll"
+                            ]
+                          },
+                          "line": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flexible",
+                              "warna",
+                              "pop_ice",
+                              "pp",
+                              null
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "kg",
+                              "pack"
+                            ]
+                          },
+                          "kg_per_pack": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_mark": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "L",
+                              "PP",
+                              null
+                            ]
+                          },
+                          "is_pp_pack": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "hidden"
+                            ]
+                          },
+                          "opening": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "entry": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "in": {
+                                "type": "string"
+                              },
+                              "returned": {
+                                "type": "string"
+                              },
+                              "out": {
+                                "type": "string"
+                              },
+                              "out_other": {
+                                "type": "string"
+                              },
+                              "out_reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "longsong",
+                                  "remelt",
+                                  "defect",
+                                  "sablon",
+                                  "other",
+                                  null
+                                ]
+                              },
+                              "in_is_auto": {
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "in",
+                              "returned",
+                              "out",
+                              "out_other",
+                              "out_reason",
+                              "in_is_auto",
+                              "version"
+                            ]
+                          },
+                          "usual": {
+                            "type": "object",
+                            "properties": {
+                              "in_max": {
+                                "type": "string"
+                              },
+                              "in_count": {
+                                "type": "integer"
+                              },
+                              "out_max": {
+                                "type": "string"
+                              },
+                              "out_count": {
+                                "type": "integer"
+                              },
+                              "entries": {
+                                "type": "integer"
+                              },
+                              "in_filled": {
+                                "type": "integer"
+                              },
+                              "out_filled": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "in_max",
+                              "in_count",
+                              "out_max",
+                              "out_count",
+                              "entries",
+                              "in_filled",
+                              "out_filled"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "line",
+                          "name",
+                          "unit",
+                          "kg_per_pack",
+                          "size_code",
+                          "size_mark",
+                          "is_pp_pack",
+                          "status",
+                          "opening",
+                          "count",
+                          "entry",
+                          "usual"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "today",
+                    "updated_at",
+                    "updated_by",
+                    "stages",
+                    "inks",
                     "products"
                   ]
                 }
@@ -2992,12 +4273,57 @@
                                 "confirmed"
                               ]
                             }
+                          },
+                          "inks": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "before": {
+                                "type": "object",
+                                "properties": {
+                                  "ink_kg": {
+                                    "type": "string"
+                                  },
+                                  "thinner_l": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "ink_kg",
+                                  "thinner_l"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "after": {
+                                "type": "object",
+                                "properties": {
+                                  "ink_kg": {
+                                    "type": "string"
+                                  },
+                                  "thinner_l": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "ink_kg",
+                                  "thinner_l"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "before",
+                              "after"
+                            ]
                           }
                         },
                         "required": [
                           "at",
                           "by",
-                          "items"
+                          "items",
+                          "inks"
                         ]
                       }
                     },
@@ -6353,12 +7679,26 @@
                                 "roll"
                               ]
                             }
+                          },
+                          "stages": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "roll",
+                                "sablon",
+                                "lem",
+                                "raw",
+                                "goods"
+                              ]
+                            }
                           }
                         },
                         "required": [
                           "date",
                           "status",
-                          "missing"
+                          "missing",
+                          "stages"
                         ]
                       }
                     },
@@ -6945,6 +8285,7 @@
                 "pop_ice",
                 "waste",
                 "roll",
+                "pp_finished",
                 "pp_raw",
                 "pp_waste"
               ]

@@ -79,7 +79,7 @@ it('загружает позиции, дни, записи и пересчёт�
       { name: 'PIGMENT V', kind: 'raw', line: null, unit: 'kg', is_pp_pack: false, status: 'hidden', size_width: null, size_mark: null, created_by: null },
       { name: 'PP PACK', kind: 'raw', line: null, unit: 'kg', is_pp_pack: true, status: 'active', size_width: null, size_mark: null, created_by: null },
     ],
-    materials: 11,
+    materials: 12,
     entries: [
       { name: '10X0.10', date: '2026-01-30', qty_in: '6.00', qty_out: '4.00', in_is_auto: false, updated_by: null },
       { name: '10X20', date: '2026-01-30', qty_in: '0.00', qty_out: '3.00', in_is_auto: false, updated_by: null },
@@ -104,7 +104,7 @@ it('загружает позиции, дни, записи и пересчёт�
   expect(await admin`select 1 from app.members`).toHaveLength(1)
   expect([...(await admin`select actor_kind, action, entity, before, after from app.audit_log order by id offset 1`)]).toEqual([{
     actor_kind: 'system', action: 'production.imported', entity: 'import', before: { entries: 0, products: 0, counts: 0 },
-    after: { last_date: '2026-02-01', products: 17, entries: 9, counts: 5, checksums: Array.from({ length: 3 }, () => expect.stringMatching(/^[0-9a-f]{64}$/)) },
+    after: { last_date: '2026-02-01', products: 18, entries: 9, counts: 5, checksums: Array.from({ length: 3 }, () => expect.stringMatching(/^[0-9a-f]{64}$/)) },
   }])
   expect(await admin`select 1 from app.audit_log l join app.imports i on i.id = l.entity_id`).toHaveLength(1)
 })
@@ -131,7 +131,7 @@ it.each([
     expect(await amount()).toBe(1)
   }
   expect((await load({ answer: 'replace\n' })).code).toBe(0)
-  expect(await amount()).toBe(17)
+  expect(await amount()).toBe(18)
   // Журнал хранит, сколько введённых людьми строк удалено.
   const [record] = await admin`select before from app.audit_log where action = 'production.imported'`
   expect(Object.values(record!.before as object).reduce((sum: number, count: number) => sum + count, 0)).toBe(1)
@@ -239,7 +239,7 @@ it('связь прервалась во время сохранения: ком
   proxy.close()
   expect(output).toContain('неизвестно')
   // База успела сохранить: обещание «ничего не изменено» было бы ложью.
-  expect(await amount()).toBe(17)
+  expect(await amount()).toBe(18)
   expect(output).not.toContain('Ничего не изменено')
   expect(code).toBe(1)
 })

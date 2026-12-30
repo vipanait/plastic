@@ -262,7 +262,7 @@ describe('рулоны PP', () => {
   })
   it('лист пересчёта не мешает переносу и назван в отчёте', () => {
     const result = plan(sheet('lem', '2026-01-01', [['10X20', 0, [1, 0]]]), { ...sheet('lem', '2026-01-01', []), title: 'SO', dates: [], countSheet: 4 })
-    expect(formatReport(result.report)).toContain('лист пересчёта x.xlsx: SO не перенесён, чисел на нём: 4')
+    expect(formatReport(result.report)).toContain('лист x.xlsx: SO не перенесён, чисел на нём: 4')
   })
   it('незнакомое сырьё и размер останавливают', () => {
     expect(problem(sheet('pp', '2026-01-01', [['EMBER', 0, [1, 0]]]))).toContain('незнакомая позиция «EMBER»')

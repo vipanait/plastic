@@ -12,7 +12,7 @@ const deps = (overrides: Partial<AppDeps> = {}): AppDeps => ({
   tokens: { verify: async () => 'user' },
   getCurrentMember: async () => member,
   listMembers: unused, addMember: unused, updateMember: unused, changeLocale: unused,
-  listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused, saveDay: unused, dayHistory: unused,
+  listProducts: unused, addProduct: unused, updateProduct: unused, listDays: unused, getDay: unused, saveDay: unused, markStage: unused, dayHistory: unused,
   getStockCount: unused, addStockCount: unused, changeStockCount: unused,
   getDayReport: unused, getTotals: unused, getReportDays: unused, getReportDetails: unused, getComparison: unused, getReview: unused, getChanges: unused, getStock: unused,
   pingDb: async () => {},
@@ -48,6 +48,7 @@ it('роли маршрутов совпадают со спецификацие
     'GET /v1/days': all,
     'GET /v1/days/:date': all,
     'PATCH /v1/days/:date': all,
+    'PUT /v1/days/:date/stages/:stage': all,
     'GET /v1/days/:date/history': all,
   })
 })

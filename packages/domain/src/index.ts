@@ -6,8 +6,12 @@ export { ensureAdminRemains, ensureNotSelf } from './access/policies.ts'
 export { type Locale, locales, type MemberStatus, memberStatuses, type Role, roles } from './access/role.ts'
 export { balanceAt, type Movement, type StockCount } from './production/balance.ts'
 export {
-  checkAmounts, type DayAmounts, type DayFilled, type DayStatus, dayStatus, emptyAmounts, emptyFilled, type OutReason, outReasons, sameAmounts, sumOfSizesL,
+  checkAmounts, type DayAmounts, type DayFilled, type DayProgress, type DayStatus, dayStatus, emptyAmounts, emptyFilled, emptyProgress, type OutReason, outReasons,
+  sameAmounts, sumOfSizesL, checkInks, filledInks, type Inks, noInks, sameInks, withPrinting,
 } from './production/day-entry.ts'
+export {
+  type DayStage, dayStages, isClosed, type StageMark, stageMarks, stageOf, type StageProgress, type StageStatus, stageStatus,
+} from './production/day-stage.ts'
 export {
   type Change, type ComparedKind, comparedKinds, comparePeriods, type Comparison, comparisonPeriod, comparisons, type FirstDates, type GroupChanges, historyOf, type NoComparison, noComparisons, type PeriodChanges,
 } from './production/comparison.ts'

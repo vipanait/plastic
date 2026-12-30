@@ -1,4 +1,4 @@
-import { parseQuantity, Product, type ProductPart, productSize } from '@plastic/domain'
+import { type DayStage, parseQuantity, Product, type ProductPart, productSize } from '@plastic/domain'
 import { and, eq, getTableColumns, max, sql } from 'drizzle-orm'
 import type { CatalogueItem, ProductRepository } from '../../application/production/ports.ts'
 import { balancesAt } from './balances.ts'
@@ -9,6 +9,13 @@ type Row = typeof products.$inferSelect
 
 /** Таблица фабрики. То же правило, что partOf в домене. */
 export const productPart = sql<ProductPart>`case when app.products.kind = 'lem' then 'lem' when app.products.kind = 'roll' or app.products.line = 'pp' then 'roll' else 'jenis' end`
+
+/** Этап дня. То же правило, что stageOf в домене. */
+export const dayStage = sql<DayStage>`case
+  when app.products.kind = 'lem' or (app.products.kind = 'waste' and app.products.line = 'pp' and app.products.name_normalized = 'BS PP LEM') then 'lem'
+  when app.products.line = 'pp' and (app.products.kind = 'finished' or (app.products.kind = 'waste' and app.products.name_normalized = 'BS PP SABLON')) then 'sablon'
+  when app.products.kind = 'roll' or app.products.line = 'pp' then 'roll'
+  when app.products.kind in ('raw', 'semi') then 'raw' else 'goods' end`
 
 // Имя таблицы написано полностью: Drizzle подставил бы просто id, а в stock_counts есть свой.
 const hasEntries = sql<boolean>`(

@@ -1,6 +1,6 @@
 import { checkDayOpen, type Role } from '@plastic/domain'
 import type { CountRecord } from './count-ports.ts'
-import type { AuditedAmounts, DayRecord } from './day-ports.ts'
+import type { AuditedAmounts, AuditedInks, DayRecord } from './day-ports.ts'
 import { isLimited } from './list-days.ts'
 import type { ProductionUnitOfWork } from './ports.ts'
 
@@ -8,6 +8,7 @@ export interface DayHistoryDto {
   /** От новых к старым. */
   changes: (Pick<DayRecord, 'at' | 'by'> & {
     items: { productId: string; name: string; before: AuditedAmounts; after: AuditedAmounts; confirmed: string[] }[]
+    inks: { before: AuditedInks; after: AuditedInks } | null
   })[]
   /** Пересчёты склада за этот день, от новых к старым. */
   counts: CountRecord[]
@@ -28,7 +29,8 @@ export const dayHistory =
           before: before.entries.find((item) => item.product_id === entry.product_id)!, after: entry,
           confirmed: [...new Set(after.confirmed.filter((item) => item.product_id === entry.product_id).map((item) => item.code))],
         })),
-      })).filter((change) => change.items.length > 0)
+        inks: !productId && before.inks && after.inks ? { before: before.inks, after: after.inks } : null,
+      })).filter((change) => change.items.length > 0 || change.inks)
 
       const first = new Map(changes.flatMap((change) => change.items).map((item) => [item.productId, item.before]))
       const changedImport = [...first.values()].some((before) => before.in !== '0' || before.out !== '0')

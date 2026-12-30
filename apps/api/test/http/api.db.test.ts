@@ -56,6 +56,7 @@ const samples: Record<string, { path: () => string; body?: () => unknown; ok: nu
   'PATCH /v1/products/:id': { path: () => `/v1/products/${productId}`, body: () => ({ version: 1, name: 'BIJI' }), ok: 200 },
   'GET /v1/days': { path: () => '/v1/days', ok: 200 },
   'GET /v1/days/:date': { path: () => '/v1/days/2026-03-10', ok: 200 },
+  'PUT /v1/days/:date/stages/:stage': { path: () => '/v1/days/2026-03-10/stages/lem', body: () => ({ mark: 'done' }), ok: 200 },
   'GET /v1/days/:date/history': { path: () => '/v1/days/2026-03-10/history', ok: 200 },
   'GET /v1/reports/day': { path: () => '/v1/reports/day', ok: 200 },
   'GET /v1/reports/totals': { path: () => '/v1/reports/totals?from=2026-03-01&to=2026-03-10', ok: 200 },

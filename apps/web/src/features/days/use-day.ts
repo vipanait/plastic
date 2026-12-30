@@ -1,7 +1,7 @@
-import type { Day, DayIssue, DayProduct, DayWarning, SaveDay } from '@plastic/contracts'
+import type { Day, DayIssue, DayProduct, DayStage, DayWarning, Inks, SaveDay, StageMark } from '@plastic/contracts'
 import {
   checkAmounts, closingBalance, type Column, type DayAmounts, emptyAmounts, findWarnings, firstShortage, type OutReason, parseQuantity, sameAmounts,
-  sumOfSizesL, type Warning,
+  stageOf, sumOfSizesL, type Warning, withPrinting,
 } from '@plastic/domain'
 import { computed, ref } from 'vue'
 import { type Api, ApiError } from '../../shared/api-client.ts'
@@ -37,8 +37,17 @@ export interface Row {
   shortage: string | null
 }
 
+/** printing — рулоны, отданные на печать: вносят только эту часть их расхода (PRD-16). */
+export type SectionName = SectionKey | 'printing'
+/** Краска и растворитель на печать: только расход, без остатка (PRD-16). На фабрике их зовут так на любом языке. */
+export const inkNames = { ink_kg: 'CAT', thinner_l: 'TINER' } as const satisfies Record<keyof Inks, string>
+export type InkField = keyof Inks
+const inkFields = Object.keys(inkNames) as InkField[]
+export const isInk = (id: string): id is InkField => id in inkNames
+export interface InkRow { field: InkField; text: string; wrong: boolean; changed: boolean }
+
 export interface Section {
-  key: SectionKey
+  key: SectionName
   rows: Row[]
   /** Сколько строк внесено и сколько полей с ошибкой во всём разделе, а не только в найденном. */
   filled: number
@@ -75,10 +84,14 @@ function sameField(field: keyof Draft, a: Draft, b: Draft): boolean {
   return a[field] === b[field] || (readable(a[field]) && readable(b[field]) && read(a[field]) === read(b[field]))
 }
 
-/** Форма одного дня: введённые числа живут здесь, пока их не сохранят. */
-export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, format: (value: string) => string) {
+/** Форма одного дня: введённые числа живут здесь, пока их не сохранят. stage — показать только позиции этапа, null — все. */
+export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date: string, format: (value: string) => string, stage: DayStage | null = null) {
   const day = ref<Day | null>(null)
   const drafts = ref<Record<string, Draft>>({})
+  /** Сколько рулона ушло на печать. Остальной его расход вносят в другом этапе, поэтому здесь его не храним. */
+  const prints = ref<Record<string, string>>({})
+  const inkDrafts = ref<Partial<Inks>>({})
+  const isPrinting = (product: DayProduct) => stage === 'sablon' && product.kind === 'roll'
   const loading = ref(false)
   const busy = ref(false)
   /** Ключ текста, если день не загрузился. */
@@ -96,6 +109,11 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
     in: toText(amounts.in), returned: toText(amounts.returned), out: toText(amounts.out), outOther: toText(amounts.outOther),
     outReason: amounts.outReason, inIsAuto: amounts.inIsAuto,
   })
+
+  function printed(product: DayProduct, text: string): Draft {
+    const draft = toDraft(readable(text) ? withPrinting(stored(product), read(text)) : stored(product))
+    return { ...draft, outOther: text }
+  }
 
   const sizesL = computed(() =>
     sumOfSizesL((day.value?.products ?? []).filter((product) => product.size_mark === 'L').map((product) => {
@@ -141,33 +159,47 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   const untouched = computed(() => new Map((day.value?.products ?? []).map((product) => [product.id, build(product, undefined, stored(product).in)])))
   const rows = computed(() =>
     (day.value?.products ?? []).map((product) => {
-      const edited = drafts.value[product.id]
+      const print = prints.value[product.id]
+      const edited = print === undefined ? drafts.value[product.id] : printed(product, print)
       return edited || product.is_pp_pack ? build(product, edited, sizesL.value) : untouched.value.get(product.id)!
     }))
+  const inks = computed((): InkRow[] => inkFields.map((field) => {
+    const saved = day.value?.inks[field] ?? '0'
+    const text = inkDrafts.value[field] ?? toText(saved)
+    const wrong = !readable(text)
+    return { field, text, wrong, changed: wrong || read(text) !== saved }
+  }))
   const changed = computed(() => rows.value.filter((row) => row.changed))
-  const dirty = computed(() => changed.value.length > 0)
+  const changes = computed(() => changed.value.length + inks.value.filter((ink) => ink.changed).length)
+  const dirty = computed(() => changes.value > 0)
 
   const wrongIn = (list: Row[]): Target[] => list.flatMap(({ product, wrong }) => wrongFields.filter((field) => wrong[field]).map((field) => ({ id: product.id, field })))
+  /** Остальные позиции дня нужны расчётам: PP PACK складывается из размеров другого этапа. */
+  const own = computed(() => (stage === null ? rows.value : rows.value.filter((row) => stageOf(row.product) === stage || isPrinting(row.product))))
   /** Вся форма по порядку, без поиска и фильтра. */
-  const full = computed((): Section[] => sectionKeys.map((key) => {
-    const all = rows.value.filter((row) => sectionOf(row.product) === key)
-    return { key, rows: all, filled: all.filter((row) => row.filled).length, wrong: wrongIn(all).length }
-  }))
-  const mistakes = computed(() => full.value.flatMap((section) => wrongIn(section.rows)))
+  const full = computed((): Section[] => {
+    const section = (key: SectionName, all: Row[], isFilled: (row: Row) => boolean): Section =>
+      ({ key, rows: all, filled: all.filter(isFilled).length, wrong: wrongIn(all).length })
+    const rest = sectionKeys.map((key) => section(key, own.value.filter((row) => sectionOf(row.product) === key && !isPrinting(row.product)), (row) => row.filled))
+    return stage === 'sablon' ? [section('printing', own.value.filter((row) => isPrinting(row.product)), (row) => row.draft.outReason === 'sablon'), ...rest] : rest
+  })
+  const mistakes = computed((): Target[] => [
+    ...full.value.flatMap((section) => wrongIn(section.rows)), ...inks.value.filter((ink) => ink.wrong).map(({ field }) => ({ id: field, field: 'out' as const })),
+  ])
   const matches = (row: Row) => foldName(row.product.name).includes(foldName(query.value))
   const sections = computed(() => full.value
     .map((section) => ({ ...section, rows: section.rows.filter((row) => (!onlyFilled.value || row.listed) && matches(row)) }))
     .filter((section) => section.rows.length > 0))
   /** Список пуст только из-за фильтра: без него запрос что-то находит. */
-  const hiddenByFilter = computed(() => onlyFilled.value && sections.value.length === 0 && rows.value.some(matches))
+  const hiddenByFilter = computed(() => onlyFilled.value && sections.value.length === 0 && own.value.some(matches))
 
   /** Снимает только то, что прячет позицию, и называет её раздел. */
-  function reveal(id: string): SectionKey | null {
-    const row = rows.value.find((item) => item.product.id === id)
+  function reveal(id: string): SectionName | null {
+    const row = own.value.find((item) => item.product.id === id)
     if (!row) return null
     if (!row.listed) onlyFilled.value = false
     if (!matches(row)) query.value = ''
-    return sectionOf(row.product)
+    return isPrinting(row.product) ? 'printing' : sectionOf(row.product)
   }
 
   async function load(): Promise<void> {
@@ -185,11 +217,20 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   function edit(id: string, change: Partial<Draft>): void {
     const row = rows.value.find((item) => item.product.id === id)
     if (!row) return
+    if (isPrinting(row.product)) {
+      if (change.outOther !== undefined) prints.value[id] = change.outOther
+      confirmed.value = confirmed.value.filter((item) => item.product_id !== id)
+      return
+    }
     const byHand = change.in !== undefined ? { inIsAuto: false } : {}
     drafts.value[id] = { ...row.draft, ...byHand, ...change }
     // Подтверждали прежнее число. У размера L вместе с ним изменился и PP PACK.
     const pack = row.product.size_mark === 'L' ? rows.value.find((item) => item.product.is_pp_pack)?.product.id : undefined
     confirmed.value = confirmed.value.filter((item) => item.product_id !== id && item.product_id !== pack)
+  }
+
+  function editInk(field: InkField, text: string): void {
+    inkDrafts.value[field] = text
   }
 
   async function save(): Promise<SaveResult> {
@@ -210,10 +251,14 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
         out_other: read(draft.outOther), out_reason: read(draft.outOther) === '0' ? null : draft.outReason, in_is_auto: draft.inIsAuto,
       })),
       confirmed: confirmed.value,
+      ...(inks.value.some((ink) => ink.changed)
+        ? { inks: { before: day.value!.inks, after: Object.fromEntries(inks.value.map(({ field, text }) => [field, read(text)])) as Inks } } : {}),
     }
     try {
       day.value = await api.saveDay(date, body)
       drafts.value = {}
+      prints.value = {}
+      inkDrafts.value = {}
       confirmed.value = []
       issues.value = []
       return 'saved'
@@ -231,6 +276,17 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
     }
   }
 
+  /** Отметка этапа. Сначала сохраняют числа: ответ заменяет день целиком. */
+  async function mark(value: StageMark | null): Promise<void> {
+    if (stage === null) return
+    busy.value = true
+    try {
+      day.value = await api.markStage(date, stage, value)
+    } finally {
+      busy.value = false
+    }
+  }
+
   /** Перечитывает день и накладывает на него мои числа. Вопрос остаётся, только если одну колонку изменили оба. */
   async function merge(): Promise<void> {
     const old = new Map((day.value?.products ?? []).map((product) => [product.id, toDraft(stored(product))]))
@@ -241,6 +297,16 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
     for (const product of fresh.products) {
       const mine = drafts.value[product.id]
       const before = old.get(product.id)
+      const print = prints.value[product.id]
+      if (print !== undefined && before) {
+        // Общий расход мог внести другой человек: он пересчитается сам. Вопрос — только если изменили и печать.
+        const now = toDraft(stored(product))
+        const changedPart = !(sameField('outOther', now, before) && now.outReason === before.outReason)
+        if (changedPart && !sameField('outOther', now, { ...now, outOther: print })) {
+          found.push({ productId: product.id, name: product.name, column: 'out', mine: print || '0', minePart: '', theirs: now.outOther || '0', theirsPart: '' })
+        }
+        continue
+      }
       if (!mine || !before) continue
       const now = toDraft(stored(product))
       const draft = { ...mine }
@@ -256,6 +322,13 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
       next[product.id] = draft
       theirs[product.id] = now
     }
+    for (const { field, text, changed: isMine } of inks.value) {
+      const [before, now] = [day.value?.inks[field] ?? '0', fresh.inks[field]]
+      if (!isMine) delete inkDrafts.value[field]
+      else if (now !== before && now !== read(text)) {
+        found.push({ productId: field, name: inkNames[field], column: 'out', mine: text || '0', minePart: '', theirs: toText(now) || '0', theirsPart: '' })
+      }
+    }
     day.value = fresh
     drafts.value = next
     conflicts.value = found
@@ -264,7 +337,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
   }
 
   return {
-    day, rows, sections, changed, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, save, reveal,
+    day, rows, sections, inks, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, editInk, save, mark, reveal,
     /** Человек подтвердил все заданные вопросы. */
     confirm(): Promise<SaveResult> {
       confirmed.value = [...confirmed.value, ...issues.value.map(({ product_id, code, column }) => ({ product_id, code, ...(column ? { column } : {}) }))]
@@ -273,7 +346,10 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay'>, date: string, forma
     /** Выбор по каждому расхождению, в порядке conflicts. */
     resolve(choices: readonly ('mine' | 'theirs')[]): Promise<SaveResult> {
       conflicts.value.forEach(({ productId, column }, index) => {
-        if (choices[index] === 'theirs') Object.assign(drafts.value[productId]!, pick(theirs[productId]!, column))
+        if (choices[index] !== 'theirs') return
+        if (isInk(productId)) delete inkDrafts.value[productId]
+        else if (productId in prints.value) delete prints.value[productId]
+        else Object.assign(drafts.value[productId]!, pick(theirs[productId]!, column))
       })
       conflicts.value = []
       return save()

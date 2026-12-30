@@ -132,7 +132,7 @@ describe('сводка', () => {
     await insertEntry({ product_id: ids.sizeL, work_date: '2026-03-09', qty_in: 5 })
     await insertEntry({ product_id: ids.pack, work_date: '2026-03-09', qty_in: 5, in_is_auto: true })
     expect((await review()).days).toEqual([
-      { date: '2026-03-09', status: 'partial', missing: ['jenis'] }, { date: '2026-03-08', status: 'empty', missing: ['lem', 'jenis'] }, { date: '2026-03-07', status: 'partial', missing: ['lem'] }, { date: '2026-03-05', status: 'partial', missing: ['jenis'] },
+      { date: '2026-03-09', status: 'partial', missing: ['jenis'], stages: [] }, { date: '2026-03-08', status: 'empty', missing: ['lem', 'jenis'], stages: [] }, { date: '2026-03-07', status: 'partial', missing: ['lem'], stages: [] }, { date: '2026-03-05', status: 'partial', missing: ['jenis'], stages: [] },
     ])
     expect((await review('from=2026-02-01&to=2026-03-04')).days).toEqual([])
   })

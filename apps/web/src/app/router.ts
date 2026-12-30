@@ -1,5 +1,5 @@
 import type { Role } from '@plastic/contracts'
-import { isWorkDate } from '@plastic/domain'
+import { dayStages, isWorkDate } from '@plastic/domain'
 import { createRouter, type RouterHistory } from 'vue-router'
 import CallbackPage from '../features/auth/CallbackPage.vue'
 import DeniedPage from '../features/auth/DeniedPage.vue'
@@ -7,6 +7,7 @@ import LoginPage from '../features/auth/LoginPage.vue'
 import type { Session } from '../features/auth/session.ts'
 import DayPage from '../features/days/DayPage.vue'
 import DaysPage from '../features/days/DaysPage.vue'
+import DayStagesPage from '../features/days/DayStagesPage.vue'
 import PrivacyPage from '../features/privacy/PrivacyPage.vue'
 import ProductsPage from '../features/products/ProductsPage.vue'
 import { periodQuery } from '../features/reports/periods.ts'
@@ -71,11 +72,19 @@ export const createPages = (history: RouterHistory) =>
       { path: '/days', component: DaysPage, meta: { title: 'nav.days' } },
       { path: '/reports', component: ReportPage, meta: { roles: ['admin'], title: 'nav.report' }, props: ({ query }) => ({ query: periodQuery(query) }) },
       {
-        path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayPage, meta: { title: 'nav.days' },
+        path: '/days/:date(\\d{4}-\\d{2}-\\d{2})', component: DayStagesPage, meta: { title: 'nav.days' },
         props: ({ params, query }) => ({
           date: params.date,
           // В отчёт возвращаемся с теми же вкладкой и фильтром.
           back: query.from === 'report' ? { path: '/reports', query: { date: params.date, ...viewParams(viewQuery(query)) } } : '/days',
+        }),
+        beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/days',
+      },
+      {
+        // all — одна форма на все этапы.
+        path: `/days/:date(\\d{4}-\\d{2}-\\d{2})/:stage(${dayStages.join('|')}|all)`, component: DayPage, meta: { title: 'nav.days' },
+        props: ({ params, query }) => ({
+          date: params.date, stage: params.stage === 'all' ? null : params.stage, back: { path: `/days/${String(params.date)}`, query },
         }),
         beforeEnter: (to) => isWorkDate(String(to.params.date)) || '/days',
       },

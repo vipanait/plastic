@@ -1,6 +1,6 @@
 import type {
-  AddMember, AddProduct, AddStockCount, ApiErrorBody, ChangeStockCount, Day, DayHistory, DayIssue, DayList, DayReport, ErrorCode, Locale, Me, Member, Product,
-  ChangeReason, Changes, ComparedKind, Comparison, ComparisonReport, FlowGroup, FlowMetric, ReportDays, ReportDetails, ReportSection, Review, Stock, SaveDay, StockCount, TotalsReport, UpdateMember, UpdateProduct,
+  AddMember, AddProduct, AddStockCount, ApiErrorBody, ChangeStockCount, Day, DayHistory, DayIssue, DayList, DayReport, DayStage, ErrorCode, Locale, Me, Member, Product,
+  ChangeReason, Changes, ComparedKind, Comparison, ComparisonReport, FlowGroup, FlowMetric, ReportDays, ReportDetails, ReportSection, Review, StageMark, Stock, SaveDay, StockCount, TotalsReport, UpdateMember, UpdateProduct,
 } from '@plastic/contracts'
 
 const TIMEOUT_MS = 20_000
@@ -81,6 +81,7 @@ export function createApi(deps: ApiDeps) {
     listDays: (period?: { from: string; to: string }) => request<DayList>('GET', `/v1/days${period ? `?from=${period.from}&to=${period.to}` : ''}`),
     getDay: (date: string) => request<Day>('GET', `/v1/days/${date}`),
     saveDay: (date: string, body: SaveDay) => request<Day>('PATCH', `/v1/days/${date}`, body),
+    markStage: (date: string, stage: DayStage, mark: StageMark | null) => request<Day>('PUT', `/v1/days/${date}/stages/${stage}`, { mark }),
     dayHistory: (date: string, productId?: string) =>
       request<DayHistory>('GET', `/v1/days/${date}/history${productId ? `?product_id=${productId}` : ''}`),
     getStockCount: (productId: string, date: string) => request<StockCount>('GET', `/v1/stock-counts?product_id=${productId}&date=${date}`),

@@ -5,7 +5,7 @@ import { compareSizes, parseRoll, parseSize, type Size } from './size.ts'
 /** Порядок разделов формы дня: productSections. */
 export const productKinds = ['lem', 'raw', 'semi', 'finished', 'waste', 'roll'] as const
 export type ProductKind = (typeof productKinds)[number]
-/** pp — сырьё и отходы производства рулонов, остальные линии связывают заготовки с готовой продукцией. */
+/** pp — сырьё, печать на рулонах и отходы производства рулонов, остальные линии связывают заготовки с готовой продукцией. */
 export const productLines = ['flexible', 'warna', 'pop_ice', 'pp'] as const
 export type ProductLine = (typeof productLines)[number]
 export const productUnits = ['kg', 'pack'] as const
@@ -20,7 +20,7 @@ const MAX_KG_PER_PACK = 1000
 export interface ProductDetails {
   kind: ProductKind
   name: string
-  /** Связывает заготовку с готовой продукцией. Пусто — позиция не участвует в переработке. pp бывает только у сырья и отходов. */
+  /** Связывает заготовку с готовой продукцией. Пусто — позиция не участвует в переработке. pp не бывает у заготовок. */
   line: ProductLine | null
   unit: ProductUnit
   kgPerPack: string | null
@@ -96,11 +96,11 @@ export function compareProducts(a: ProductState, b: ProductState): number {
 }
 
 /** Разделы формы дня и отчётов по порядку (PRD-9, PRD-15). */
-export const productSections = ['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_raw', 'pp_waste'] as const
+export const productSections = ['lem', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_finished', 'pp_raw', 'pp_waste'] as const
 export type ProductSection = (typeof productSections)[number]
 type Placed = Pick<ProductDetails, 'kind' | 'line'>
 export const sectionOf = ({ kind, line }: Placed): ProductSection =>
-  (kind === 'finished' && line === 'pop_ice' ? 'pop_ice' : line === 'pp' ? (kind === 'raw' ? 'pp_raw' : 'pp_waste') : kind)
+  (kind === 'finished' && line === 'pop_ice' ? 'pop_ice' : line === 'pp' ? (kind === 'raw' ? 'pp_raw' : kind === 'finished' ? 'pp_finished' : 'pp_waste') : kind)
 
 /** Таблица фабрики, к которой относится позиция: Mesin Lem, Jenis Barang или Roll PP. */
 export const productParts = ['lem', 'jenis', 'roll'] as const
@@ -114,7 +114,7 @@ function check(details: ProductDetails): ProductDetails & Pick<ProductState, 'na
     if (line !== null) throw new ProductionError('INVALID_PRODUCT', 'line')
     if (unit !== 'kg') throw new ProductionError('INVALID_PRODUCT', 'unit')
   }
-  const lineKinds: readonly ProductKind[] = line === 'pp' ? ['raw', 'waste'] : ['semi', 'finished']
+  const lineKinds: readonly ProductKind[] = line === 'pp' ? ['raw', 'finished', 'waste'] : ['semi', 'finished']
   if (line !== null && !lineKinds.includes(kind)) throw new ProductionError('INVALID_PRODUCT', 'line')
   const kgPerPack = checkWeight(unit, details.kgPerPack)
   const size = productSize(kind, details.name)

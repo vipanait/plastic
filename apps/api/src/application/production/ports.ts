@@ -8,7 +8,7 @@ export interface ProductionAuditLog {
   record(
     entry: { actor: Actor; entityId: string; before: object | null; after: object } & (
       | { action: 'product.added' | 'product.updated'; entity: 'product' }
-      | { action: 'day.saved'; entity: 'work_day' }
+      | { action: 'day.saved' | 'day.stage_marked'; entity: 'work_day' }
       | { action: 'count.saved' | 'count.cancelled'; entity: 'stock_count' }
     ),
   ): Promise<void>

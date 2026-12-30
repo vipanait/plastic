@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest'
-import { checkAmounts, type DayAmounts, dayStatus, emptyAmounts, missingParts, sameAmounts, sumOfSizesL } from './day-entry.ts'
+import { describe, expect, it } from 'vitest'
+import { checkAmounts, type DayAmounts, dayGaps, type DayProgress, dayStatus, emptyAmounts, emptyProgress, missingParts, sameAmounts, sumOfSizesL, withPrinting } from './day-entry.ts'
+import { type DayStage, dayStages, type StageMark } from './day-stage.ts'
 
 const amounts = (change: Partial<DayAmounts>): DayAmounts => ({ ...emptyAmounts, ...change })
 
@@ -36,7 +37,7 @@ it('приход PP PACK — сумма размеров L, другие раз�
 })
 
 it('статус дня: до первой записи Roll PP хватает двух таблиц, с этого дня нужны три', () => {
-  const status = (lem: number, jenis: number, roll: number, firstRoll: string | null = null) => dayStatus('2026-03-05', { lem, jenis, roll }, firstRoll)
+  const status = (lem: number, jenis: number, roll: number, firstRoll: string | null = null) => dayStatus('2026-03-05', { ...emptyProgress, filled: { lem, jenis, roll } }, firstRoll)
   expect([status(1, 1, 0), status(1, 0, 0), status(0, 1, 0), status(0, 0, 0)]).toEqual(['full', 'partial', 'partial', 'empty'])
   expect([status(1, 1, 0, '2026-03-06'), status(1, 1, 0, '2026-03-05'), status(1, 1, 1, '2026-03-05'), status(0, 0, 1, '2026-03-01')]).toEqual(['full', 'partial', 'full', 'partial'])
 })
@@ -44,4 +45,38 @@ it('статус дня: до первой записи Roll PP хватает �
 it('каких таблиц не хватает', () => {
   expect(missingParts('2026-03-05', { lem: 0, jenis: 2, roll: 0 }, null)).toEqual(['lem'])
   expect(missingParts('2026-03-05', { lem: 0, jenis: 2, roll: 0 }, '2026-03-01')).toEqual(['lem', 'roll'])
+})
+
+describe('день по этапам', () => {
+  const day = (marks: Partial<Record<DayStage, StageMark>>, change: Partial<DayProgress> = {}): DayProgress => ({
+    ...emptyProgress, imported: false, ...change,
+    stages: Object.fromEntries(dayStages.map((stage) => [stage, { filled: 0, mark: marks[stage] ?? null }])) as DayProgress['stages'],
+  })
+  const all = { roll: 'done', sablon: 'none', lem: 'done', raw: 'done', goods: 'done' } as const
+  const filled = { lem: 1, jenis: 1, roll: 1 }
+  it('закончен, когда отмечен каждый этап; выходной тоже закончен', () => {
+    expect(dayStatus('2026-03-05', day(all, { filled }), null)).toBe('full')
+    expect(dayStatus('2026-03-05', day({ roll: 'none', sablon: 'none', lem: 'none', raw: 'none', goods: 'none' }), null)).toBe('full')
+    expect(dayStatus('2026-03-05', day({ ...all, goods: undefined } as object, { filled }), null)).toBe('partial')
+    expect(dayGaps('2026-03-05', day({ roll: 'done' }, { filled }), null)).toEqual({ missing: [], stages: ['sablon', 'lem', 'raw', 'goods'] })
+  })
+  it('числа во всех таблицах без отметок — ещё не конец, без чисел и отметок — пусто', () => {
+    expect(dayStatus('2026-03-05', day({}, { filled }), null)).toBe('partial')
+    expect(dayStatus('2026-03-05', day({}), null)).toBe('empty')
+  })
+  it('день из Excel оценивается по таблицам, пока на нём нет отметок', () => {
+    expect(dayStatus('2026-03-05', day({}, { filled, imported: true }), null)).toBe('full')
+    expect(dayStatus('2026-03-05', day({ lem: 'done' }, { filled, imported: true }), null)).toBe('partial')
+  })
+})
+
+it('печать — часть расхода рулона, в каком бы порядке ни вносили', () => {
+  const amounts = (out: string, outOther = '0', outReason: DayAmounts['outReason'] = null) => ({ ...emptyAmounts, out, outOther, outReason })
+  expect(withPrinting(amounts('100'), '20')).toEqual(amounts('100', '20', 'sablon'))
+  expect(withPrinting(amounts('0'), '20')).toEqual(amounts('20', '20', 'sablon'))
+  expect(withPrinting(amounts('10'), '20')).toEqual(amounts('20', '20', 'sablon'))
+  // Весь расход был печатью: исправление меняет его вместе с ней.
+  expect(withPrinting(amounts('20', '20', 'sablon'), '15')).toEqual(amounts('15', '15', 'sablon'))
+  expect(withPrinting(amounts('100', '20', 'sablon'), '0')).toEqual(amounts('100'))
+  expect(withPrinting(amounts('20', '20', 'sablon'), '0')).toEqual(amounts('0'))
 })

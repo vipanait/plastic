@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { periodDays, requestedDate } from './dates.ts'
-import { dayAmountsSchema, outReasonSchema } from './days.ts'
+import { dayAmountsSchema, dayStageSchema, outReasonSchema } from './days.ts'
 import { roleSchema } from './access.ts'
 import { productKindSchema, productLineSchema, productPartSchema, productStatusSchema, productUnitSchema } from './production.ts'
 
@@ -85,7 +85,7 @@ export const reviewSchema = z.object({
   /** Сколько действующего сырья на конец периода хватит меньше чем на 7 дней или ушло в минус. */
   low: z.int(),
   /** Дни без записей или с записями не во всех таблицах, от новых к старым. Без сегодняшнего и без дат до первой записи. */
-  days: z.array(z.object({ date: z.iso.date(), status: z.enum(['empty', 'partial']), missing: z.array(productPartSchema) })),
+  days: z.array(z.object({ date: z.iso.date(), status: z.enum(['empty', 'partial']), missing: z.array(productPartSchema), stages: z.array(dayStageSchema) })),
   /** Сколько необычных операций: то же, что total в changes без фильтров. */
   changes: z.int(),
 })
@@ -112,14 +112,14 @@ export const changesSchema = z.object({
 })
 
 export const stockShowSchema = z.enum(['all', 'low', 'zero', 'idle'])
-export const stockPartSchema = z.enum(['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_raw', 'pp_waste'])
+export const stockPartSchema = z.enum(['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_finished', 'pp_raw', 'pp_waste'])
 export const stockSortSchema = z.enum(['form', 'name', 'cover', 'balance', 'last_move'])
 export const stockQuerySchema = z.object({
   /** Остаток на конец этого дня. */
   date: requestedDate,
   /** low — сырьё на исходе, zero — нулевой остаток, idle — остаток есть, а движения нет 60 дней или дольше. */
   show: stockShowSchema.optional(),
-  /** finished — вместе с Pop Ice, lem_sale — размеры без L и PP, pp_raw и pp_waste — сырьё и отходы рулонов. */
+  /** finished — вместе с Pop Ice, lem_sale — размеры без L и PP, pp_finished, pp_raw и pp_waste — готовая печать, сырьё и отходы рулонов. */
   part: stockPartSchema.optional(),
   q: z.string().max(80).optional(), sort: stockSortSchema.optional(), page: z.coerce.number().int().min(1).max(1000).default(1),
 })

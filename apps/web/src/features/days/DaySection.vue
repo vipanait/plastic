@@ -5,7 +5,7 @@ import DayCards from './DayCards.vue'
 import DayTable from './DayTable.vue'
 import type { Draft, Section } from './use-day.ts'
 
-const props = defineProps<{ section: Section; sizesL: string; busy: boolean; searching: boolean }>()
+const props = defineProps<{ section: Section; sizesL: string; busy: boolean; searching: boolean; hint?: string | undefined }>()
 defineEmits<{ edit: [id: string, change: Partial<Draft>]; details: [id: string] }>()
 /** Между телефоном и широким экраном таблице тесно: в полях не видно чисел. Там тоже карточки. */
 const { lgAndUp } = useDisplay()
@@ -14,7 +14,7 @@ const { lgAndUp } = useDisplay()
 const STEP = 50
 const all = ref(false)
 const limit = ref(STEP)
-const short = computed(() => (props.section.key === 'lem' || props.section.key === 'roll') && !props.searching && !all.value)
+const short = computed(() => (props.section.key === 'lem' || props.section.key === 'roll' || props.section.key === 'printing') && !props.searching && !all.value)
 const found = computed(() => (short.value ? props.section.rows.filter((row) => row.listed) : props.section.rows))
 const shown = computed(() => found.value.slice(0, limit.value))
 
@@ -30,10 +30,10 @@ defineExpose({
 
 <template>
   <div>
-    <p v-if="section.key === 'pp_waste'" class="text-body-medium text-medium-emphasis py-2">{{ $t('dayForm.ppWaste') }}</p>
+    <p v-if="hint" class="text-body-medium text-medium-emphasis py-2">{{ hint }}</p>
     <p v-if="short && found.length === 0" class="py-4">{{ $t('dayForm.findSize') }}</p>
     <component
-      :is="lgAndUp ? DayTable : DayCards" v-else :rows="shown" :sizes-l="sizesL" :busy="busy"
+      :is="lgAndUp ? DayTable : DayCards" v-else :rows="shown" :sizes-l="sizesL" :busy="busy" :printing="section.key === 'printing'"
       @edit="(id: string, change: Partial<Draft>) => $emit('edit', id, change)" @details="(id: string) => $emit('details', id)"
     />
     <v-btn v-if="short && found.length < section.rows.length" variant="text" color="primary" @click="all = true">

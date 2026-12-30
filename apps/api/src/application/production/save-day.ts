@@ -1,5 +1,6 @@
 import {
-  checkAmounts, checkDayOpen, type DayAmounts, emptyAmounts, findWarnings, firstShortage, keepsBalance, ProductionError, type Role, sameAmounts, sumOfSizesL,
+  checkAmounts, checkDayOpen, checkInks, type DayAmounts, emptyAmounts, findWarnings, firstShortage, type Inks, keepsBalance, noInks, ProductionError, type Role, sameAmounts, sameInks,
+  sumOfSizesL,
 } from '@plastic/domain'
 import type { DayChange, DayProduct } from './day-ports.ts'
 import { type DayIssue, DayRejected } from './day-rejected.ts'
@@ -12,6 +13,8 @@ export interface SaveDayInput {
   entries: { productId: string; version: number; amounts: DayAmounts }[]
   /** Предупреждения, которые человек уже подтвердил. */
   confirmed: Omit<DayIssue, 'date'>[]
+  /** before — что человек видел до правки. */
+  inks?: { before: Inks; after: Inks } | undefined
 }
 
 export const saveDay =
@@ -22,14 +25,16 @@ export const saveDay =
     return uow.run(async ({ days, audit }) => {
       const lines = await days.lock(date, input.entries.map((entry) => entry.productId))
       const changes = findChanges(lines, input, await days.sizesL(date))
-      if (changes.length > 0) {
+      const savedInks = (await days.info(date))?.inks ?? noInks
+      const inks = findInks(savedInks, input.inks)
+      if (changes.length > 0 || inks) {
         const confirmed = confirmIssues(date, changes, input.confirmed, isLimited(member.role))
-        const dayId = await days.save(date, member.id, changes)
+        const dayId = await days.save(date, member.id, changes, inks)
         await audit.record({
           actor: { kind: 'member', id: member.id }, action: 'day.saved', entity: 'work_day', entityId: dayId,
-          before: { work_date: date, entries: changes.map((change) => toAudit(change, change.before)) },
+          before: { work_date: date, entries: changes.map((change) => toAudit(change, change.before)), ...(inks ? { inks: inksToAudit(savedInks) } : {}) },
           after: {
-            work_date: date, entries: changes.map((change) => toAudit(change, change.after)),
+            work_date: date, entries: changes.map((change) => toAudit(change, change.after)), ...(inks ? { inks: inksToAudit(inks) } : {}),
             confirmed: confirmed.map(({ productId, code, column }) => ({ product_id: productId, code, ...(column ? { column } : {}) })),
           },
         })
@@ -118,6 +123,17 @@ function confirmIssues(date: string, changes: DayChange[], confirmed: SaveDayInp
   return issues
 }
 
+/** Новые числа краски. Пусто, если менять нечего. */
+function findInks(saved: Inks, wanted: SaveDayInput['inks']): Inks | undefined {
+  if (!wanted) return undefined
+  const after = checkInks(wanted.after)
+  if (sameInks(saved, after)) return undefined
+  // Позиции у этих чисел нет, поэтому список расхождений пуст: форма перечитает день и сравнит сама.
+  if (!sameInks(saved, checkInks(wanted.before))) throw new DayRejected('VERSION_CONFLICT', [])
+  return after
+}
+
+const inksToAudit = ({ inkKg, thinnerL }: Inks) => ({ ink_kg: inkKg, thinner_l: thinnerL })
 const toAudit = ({ line }: DayChange, amounts: DayAmounts) => ({
   product_id: line.product.state.id, in: amounts.in, returned: amounts.returned, out: amounts.out, out_other: amounts.outOther,
   out_reason: amounts.outReason, in_is_auto: amounts.inIsAuto,
