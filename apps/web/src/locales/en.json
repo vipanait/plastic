@@ -521,15 +521,15 @@
     "roll": "Roll PP",
     "sablon": "Sablon (printing)",
     "lem": "Mesin Lem",
-    "raw": "Raw material and semi-finished",
-    "goods": "Finished goods and waste"
+    "raw": "Pipet Setengah Jadi (semi-finished)",
+    "goods": "PIPET (finished)"
   },
   "stageShort": {
     "roll": "Roll PP",
     "sablon": "Sablon",
     "lem": "Mesin Lem",
-    "raw": "Raw material",
-    "goods": "Finished goods"
+    "raw": "Pipet Setengah Jadi",
+    "goods": "PIPET"
   },
   "stageStatus": {
     "done": "Done",

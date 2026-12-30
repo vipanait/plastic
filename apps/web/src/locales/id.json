@@ -521,15 +521,15 @@
     "roll": "Roll PP",
     "sablon": "Sablon",
     "lem": "Mesin Lem",
-    "raw": "Bahan baku dan setengah jadi",
-    "goods": "Barang jadi dan limbah"
+    "raw": "Pipet Setengah Jadi",
+    "goods": "PIPET"
   },
   "stageShort": {
     "roll": "Roll PP",
     "sablon": "Sablon",
     "lem": "Mesin Lem",
-    "raw": "Bahan baku",
-    "goods": "Barang jadi"
+    "raw": "Pipet Setengah Jadi",
+    "goods": "PIPET"
   },
   "stageStatus": {
     "done": "Selesai",
