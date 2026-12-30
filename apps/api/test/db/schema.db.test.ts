@@ -17,7 +17,7 @@ it('RLS включена на всех таблицах схемы app', async (
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'app' and c.relkind = 'r' order by 1`
   expect([...tables]).toEqual(
-    ['audit_log', 'day_entries', 'imports', 'members', 'products', 'stock_counts', 'work_days'].map((name) => ({ name, rls: true })),
+    ['audit_log', 'day_entries', 'day_stages', 'imports', 'members', 'products', 'stock_counts', 'work_days'].map((name) => ({ name, rls: true })),
   )
 })
 

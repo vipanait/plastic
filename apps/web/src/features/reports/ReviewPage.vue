@@ -39,7 +39,7 @@ const days = computed(() => (all.value ? props.review?.days : props.review?.days
         <v-list class="pt-0">
           <v-list-item
             v-for="day in days" :key="day.date" :to="periodLink({ from: day.date, to: day.date }, { product: undefined })" :active="false" min-height="48" :append-icon="mdiChevronRight"
-            :title="formatDayBrief(day.date, locale as Locale, to)" :subtitle="day.status === 'empty' ? $t('review.empty') : $t('review.missing', { parts: day.missing.map((part) => partNames[part]).join(', ') })"
+            :title="formatDayBrief(day.date, locale as Locale, to)" :subtitle="day.status === 'empty' ? $t('review.empty') : day.stages.length > 0 ? $t('review.stages', { parts: day.stages.map((stage) => $t(`stage.${stage}`)).join(', ') }) : $t('review.missing', { parts: day.missing.map((part) => partNames[part]).join(', ') })"
           />
         </v-list>
         <v-card-actions v-if="review!.days.length > SHORT">

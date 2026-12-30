@@ -62,7 +62,8 @@
     "waste": "Limbah",
     "roll": "Ukuran roll PP",
     "pp_raw": "Bahan PP",
-    "pp_waste": "Limbah PP"
+    "pp_waste": "Limbah PP",
+    "pp_finished": "Hasil sablon"
   },
   "line": {
     "flexible": "Flexible",
@@ -162,7 +163,10 @@
     "productShown": "Barang kembali ke formulir",
     "daySaved": "Data disimpan",
     "countSaved": "Saldo dikoreksi",
-    "countCancelled": "Koreksi dibatalkan"
+    "countCancelled": "Koreksi dibatalkan",
+    "stageMarked": "Tahap ditandai selesai",
+    "stageUnmarked": "Tanda dihapus",
+    "stageNone": "Ditandai: tidak ada kerja"
   },
   "error": {
     "INVALID_NAME": "Masukkan nama",
@@ -211,15 +215,15 @@
     "today": "Hari ini",
     "fill": "Isi",
     "continue": "Lanjutkan",
-    "last": "7 hari terakhir",
     "other": "Hari lain",
     "askAdmin": "Untuk hari yang lebih lama, hubungi administrator.",
-    "filled": "Mesin\u00a0Lem:\u00a0{lem} · Jenis\u00a0Barang:\u00a0{jenis} · Roll\u00a0PP:\u00a0{roll}"
+    "filled": "Mesin Lem: {lem} · Jenis Barang: {jenis} · Roll PP: {roll}"
   },
   "dayStatus": {
     "full": "Terisi",
     "partial": "Terisi sebagian",
-    "empty": "Kosong"
+    "empty": "Kosong",
+    "title": "Status hari"
   },
   "dayForm": {
     "searchPlaceholder": "Nama atau ukuran, misalnya 10X20",
@@ -503,13 +507,71 @@
     "more": "Tampilkan lagi ({n} dari {total})",
     "noDays": "Tidak ada hari seperti itu dalam periode ini",
     "noRecords": "{n} hari tanpa catatan",
-    "missing": "Belum diisi: {parts}"
+    "missing": "Belum diisi: {parts}",
+    "stages": "Tahap belum selesai: {parts}"
   },
   "rollTotal": {
     "produced": "Dihasilkan",
     "used": "Ke mesin lem",
     "out_other": "Keluar lainnya",
     "closing": "Saldo",
-    "items": "Bahan dan limbah PP"
+    "items": "Bahan, hasil sablon, dan limbah PP"
+  },
+  "stage": {
+    "roll": "Roll PP",
+    "sablon": "Sablon",
+    "lem": "Mesin Lem",
+    "raw": "Bahan baku dan setengah jadi",
+    "goods": "Barang jadi dan limbah"
+  },
+  "stageShort": {
+    "roll": "Roll PP",
+    "sablon": "Sablon",
+    "lem": "Mesin Lem",
+    "raw": "Bahan baku",
+    "goods": "Barang jadi"
+  },
+  "stageStatus": {
+    "done": "Selesai",
+    "none": "Tidak ada kerja",
+    "started": "Ada data",
+    "empty": "Belum diisi"
+  },
+  "stages": {
+    "title": "Tahap",
+    "all": "Semua barang",
+    "day": "Hari",
+    "board": "7 hari terakhir",
+    "toFinish": "Hari yang belum selesai",
+    "ready": "{n} dari {total} tahap selesai",
+    "open": "Buka hari ini",
+    "markedBy": "{name}, {time}",
+    "dayOff": "Hari libur: tidak ada kerja",
+    "dayOffTitle": "Tandai sebagai hari libur?",
+    "dayOffText": "Semua tahap akan ditandai “Tidak ada kerja”. Tanda ini bisa dihapus nanti.",
+    "saveLater": "Simpan dulu",
+    "saveDone": "Simpan, selesai",
+    "done": "Selesai",
+    "none": "Tidak ada kerja",
+    "unmark": "Tandai belum selesai",
+    "next": "Lanjut: {stage}",
+    "toDays": "Ke daftar hari",
+    "packWaits": "Mesin Lem belum diisi, jadi Masuk PP PACK masih 0. Jumlahnya akan terisi otomatis.",
+    "lemWaste": "BS Mesin Lem",
+    "toPrint": "Ke sablon",
+    "outAll": "Total keluar",
+    "printing": "Roll ke mesin sablon",
+    "printingHint": "Berat roll untuk sablon sudah termasuk dalam Keluar di Roll PP. Jangan dihitung dua kali.",
+    "rollHint": "Keluar adalah total semua roll yang keluar, termasuk yang ke sablon.",
+    "printTaken": "Hari ini roll ini sudah punya Keluar lainnya dengan alasan lain. Ubah di tahap Roll PP.",
+    "inks": "Bahan sablon",
+    "inksHint": "Isi jumlah yang keluar hari ini. Saldo tidak dicatat.",
+    "ink_kg": "CAT (kg)",
+    "thinner_l": "TINER (liter)",
+    "printRejected": "Belum disimpan. Roll ini sudah punya Keluar lainnya dengan alasan lain: {names}",
+    "left": "Tahap yang belum selesai",
+    "oldData": "Data dari Excel",
+    "noneTitle": "Tidak ada kerja?",
+    "noneText": "Tahap ini akan ditandai selesai tanpa kerja. Tanda ini bisa dihapus nanti."
   }
 }

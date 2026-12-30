@@ -29,7 +29,7 @@ const errors = reactive<Record<Field, string | null>>({ name: null, line: null, 
 const failure = ref<string | null>(null)
 
 /** Линии, из которых можно выбрать. У сырья и отходов это только производство рулонов (PRD-15). */
-const linesOf: Partial<Record<ProductKind, readonly ProductLine[]>> = { semi: ['flexible', 'warna', 'pop_ice'], finished: ['flexible', 'warna', 'pop_ice'], raw: ['pp'], waste: ['pp'] }
+const linesOf: Partial<Record<ProductKind, readonly ProductLine[]>> = { semi: ['flexible', 'warna', 'pop_ice'], finished: ['flexible', 'warna', 'pop_ice', 'pp'], raw: ['pp'], waste: ['pp'] }
 
 const showWeight = (weight: string) => n(Number(weight), { maximumFractionDigits: 2 })
 const clearErrors = () => Object.assign(errors, { name: null, line: null, kg_per_pack: null })

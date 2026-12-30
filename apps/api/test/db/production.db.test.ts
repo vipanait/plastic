@@ -28,7 +28,7 @@ describe('справочник', () => {
     { kind: 'roll', size_width: 10, size_thickness: 0.3, size_mark: 'L' },
     { kind: 'roll', size_width: 10, size_thickness: 0.3, unit: 'pack', kg_per_pack: 2 },
     { kind: 'roll', size_width: 10, size_thickness: 0.3, line: 'pp' },
-    { kind: 'finished', line: 'pp' },
+    { kind: 'semi', line: 'pp' },
   ])('не принимает %o', async (bad) => {
     await expect(insertProduct(bad)).rejects.toMatchObject(rejected)
   })
@@ -40,6 +40,7 @@ describe('справочник', () => {
     await insertRoll('10X0.10')
     await insertProduct({ name: 'PPF', line: 'pp', unit: 'pack', kg_per_pack: 25 })
     await insertProduct({ name: 'BS PP', kind: 'waste', line: 'pp' })
+    await insertProduct({ name: 'HASIL SABLON', kind: 'finished', line: 'pp' })
   })
   it('название уникально, PP PACK один', async () => {
     await insertProduct({ name: 'PP PACK', is_pp_pack: true })

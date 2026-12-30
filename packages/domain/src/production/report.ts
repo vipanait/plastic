@@ -113,7 +113,7 @@ export function periodTotals(items: readonly ItemPeriod[]): PeriodTotals {
   const reasons = outReasons.map((reason) => ({ reason, kg: sum(rows.map((row) => toKg(row, row.reasons[reason]))) }))
     .filter(({ kg }) => !kg.isZero()).map(({ reason, kg }) => ({ reason, kg: kg.toFixed() }))
 
-  const processing = productLines.flatMap((line): Processing[] => {
+  const processing = productLines.filter((line) => line !== 'pp').flatMap((line): Processing[] => {
     const of = (kind: 'semi' | 'finished') => rows.filter(({ product }) => product.line === line && product.kind === kind)
     const taken = sum(of('semi').map((row) => toKg(row, row.used)))
     const produced = sum(of('finished').map((row) => toKg(row, row.made)))

@@ -9,6 +9,7 @@ import LoadingState from '../../shared/LoadingState.vue'
 import { useQuantity } from '../../shared/numbers.ts'
 import { useSession } from '../auth/session.ts'
 import { useChangeLines } from './change-lines.ts'
+import { inkNames, type InkField } from './use-day.ts'
 
 const props = defineProps<{ date: string; productId?: string | undefined }>()
 const open = defineModel<boolean>({ required: true })
@@ -37,9 +38,13 @@ onMounted(load)
 const events = computed(() => {
   if (!history.value) return []
   const { changes, counts } = history.value
-  return [...changes.map((change) => ({ ...change, blocks: change.items.map((item) => ({ name: item.name, lines: [...changed(item), ...item.confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))] })) })),
+  return [...changes.map((change) => ({ ...change, blocks: [...change.items.map((item) => ({ name: item.name, lines: [...changed(item), ...item.confirmed.map((code) => t('history.confirmed', { what: t(`warning.${code}`) }))] })), ...inkBlocks(change.inks)] })),
     ...counts.map((count) => ({ ...count, blocks: [{ name: count.name, lines: countLines(count) }] }))].sort((a, b) => b.at.localeCompare(a.at))
 })
+
+const inkBlocks = (inks: DayHistory['changes'][number]['inks']) => (inks === null ? [] : (Object.keys(inkNames) as InkField[])
+  .filter((field) => inks.before[field] !== inks.after[field])
+  .map((field) => ({ name: inkNames[field], lines: [`${t('dayForm.out')}: ${format(inks.before[field])} → ${format(inks.after[field])}`] })))
 
 function countLines({ cancelled, before, after, previous_note, note }: DayHistory['counts'][number]): string[] {
   if (cancelled) return [t('history.countCancelled', { qty: format(after) })]

@@ -7,6 +7,19 @@ import { productKindSchema, productLineSchema, productStatusSchema, productUnitS
 export const dayStatusSchema = z.enum(['full', 'partial', 'empty'])
 export const outReasonSchema = z.enum(['longsong', 'remelt', 'defect', 'sablon', 'other'])
 export const dayParamsSchema = z.object({ date: requestedDate })
+export const dayStageSchema = z.enum(['roll', 'sablon', 'lem', 'raw', 'goods'])
+export const stageMarkSchema = z.enum(['done', 'none'])
+export const dayStageParamsSchema = z.object({ date: requestedDate, stage: dayStageSchema })
+/** Пусто — снять отметку. */
+export const markStageSchema = z.strictObject({ mark: stageMarkSchema.nullable() })
+const stageSchema = z.object({
+  /** started — числа есть, но этап не отмечен. */
+  status: z.enum(['done', 'none', 'started', 'empty']),
+  filled: z.int().nonnegative(),
+  marked_at: z.iso.datetime().nullable(),
+  marked_by: z.string().nullable(),
+})
+export const dayStagesSchema = z.object({ roll: stageSchema, sablon: stageSchema, lem: stageSchema, raw: stageSchema, goods: stageSchema })
 
 const MAX_PERIOD_DAYS = 62
 /** Без параметров — последние 7 дней. */
@@ -24,6 +37,7 @@ export const workDaySchema = z.object({
   status: dayStatusSchema,
   /** Сколько позиций внесено в каждой части. Автоматический приход PP PACK не считается. */
   filled: z.object({ lem: z.int().nonnegative(), jenis: z.int().nonnegative(), roll: z.int().nonnegative() }),
+  stages: dayStagesSchema,
   updated_at: z.iso.datetime(),
   /** Имя. Пусто — день перенесён из Excel. */
   updated_by: z.string().nullable(),
@@ -67,11 +81,15 @@ export const dayProductSchema = z.object({
     in_max: z.string(), in_count: z.int(), out_max: z.string(), out_count: z.int(), entries: z.int(), in_filled: z.int(), out_filled: z.int(),
   }),
 })
+/** Расход краски (кг) и растворителя (л) на печать за день. */
+export const inksSchema = z.strictObject({ ink_kg: z.string(), thinner_l: z.string() })
 export const daySchema = z.object({
   date: z.iso.date(),
   today: z.iso.date(),
   updated_at: z.iso.datetime().nullable(),
   updated_by: z.string().nullable(),
+  stages: dayStagesSchema,
+  inks: inksSchema,
   products: z.array(dayProductSchema),
 })
 
@@ -86,6 +104,7 @@ export const dayHistorySchema = z.object({
       /** Коды предупреждений, которые человек подтвердил. */
       confirmed: z.array(z.string()),
     })),
+    inks: z.object({ before: inksSchema, after: inksSchema }).nullable(),
   })),
   /** Пересчёты склада за этот день, их исправления и отмены. От новых к старым. */
   counts: z.array(z.object({
@@ -103,13 +122,20 @@ export const saveDaySchema = z.strictObject({
   /** Только изменённые позиции. */
   entries: z
     .array(z.strictObject({ product_id: z.uuid(), version: z.int().nonnegative(), ...amounts }))
-    .min(1).max(MAX_ENTRIES)
+    .max(MAX_ENTRIES)
     .refine((entries) => new Set(entries.map((entry) => entry.product_id)).size === entries.length, 'Позиция указана дважды'),
   /** Предупреждения, которые человек подтвердил. */
   confirmed: z.array(dayWarningSchema).max(MAX_ENTRIES * 5),
-})
+  /** before — что человек видел до правки: если в базе уже другое, сохранение отклоняется. */
+  inks: z.strictObject({ before: inksSchema, after: inksSchema }).optional(),
+}).refine(({ entries, inks }) => entries.length > 0 || inks !== undefined, { path: ['entries'] })
 
 export type SaveDay = z.infer<typeof saveDaySchema>
+export type Inks = z.infer<typeof inksSchema>
+export type DayStage = z.infer<typeof dayStageSchema>
+export type DayStages = z.infer<typeof dayStagesSchema>
+export type StageInfo = DayStages[keyof DayStages]
+export type StageMark = z.infer<typeof stageMarkSchema>
 export type DayStatus = z.infer<typeof dayStatusSchema>
 export type OutReason = z.infer<typeof outReasonSchema>
 export type WorkDay = z.infer<typeof workDaySchema>

@@ -29,7 +29,9 @@ const limited = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> =>
 /** Перенос оставляет автора пустым, а версию первой. */
 async function countIn(tx: Tx): Promise<PersonData> {
   const [row] = await tx.execute<Record<keyof PersonData, string>>(sql`select
-    (select count(*) from app.day_entries where updated_by is not null or version > 1) as entries,
+    (select count(*) from app.day_entries where updated_by is not null or version > 1)
+      + (select count(*) from app.work_days where ink_kg > 0 or thinner_l > 0)
+      + (select count(*) from app.day_stages where mark is not null) as entries,
     (select count(*) from app.products where created_by is not null or version > 1) as products,
     (select count(*) from app.stock_counts where source = 'person' or version > 1) as counts`)
   return { entries: Number(row!.entries), products: Number(row!.products), counts: Number(row!.counts) }
@@ -43,12 +45,12 @@ export async function replaceProduction(db: Db, plan: ImportPlan, checksums: str
   let ready = false
   await limited(db, async (tx) => {
     // Пока идёт перенос, сайт ждёт: иначе чужая запись потерялась бы между проверкой и удалением.
-    await tx.execute(sql`lock table app.products, app.work_days, app.day_entries, app.stock_counts, app.imports in access exclusive mode`)
+    await tx.execute(sql`lock table app.products, app.work_days, app.day_stages, app.day_entries, app.stock_counts, app.imports in access exclusive mode`)
     const now = await countIn(tx)
     if (now.entries !== confirmed.entries || now.products !== confirmed.products || now.counts !== confirmed.counts) {
       throw new ImportProblem(['Пока вы подтверждали, в базе появились новые данные. Запустите команду ещё раз'])
     }
-    await tx.execute(sql`truncate app.imports, app.stock_counts, app.day_entries, app.work_days, app.products`)
+    await tx.execute(sql`truncate app.imports, app.stock_counts, app.day_entries, app.day_stages, app.work_days, app.products`)
 
     await insertAll(plan.products, (rows) =>
       tx.insert(products).values(rows.map((state) => ({ ...toRow(Product.restore(state)), id: state.id, isPpPack: state.isPpPack, sortOrder: state.sortOrder }))))

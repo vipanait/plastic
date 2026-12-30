@@ -47,9 +47,9 @@ it('правки двух людей от новых к старым: кто, р
     changes: [
       {
         at: expect.stringMatching(/Z$/), by: { name: 'Dewi', role: 'admin' },
-        items: [{ product_id: id, name: 'BIJI', before: amounts({ out: '25' }), after: amounts({ in: '6000', out: '250' }), confirmed: ['UNUSUALLY_LARGE'] }],
+        inks: null, items: [{ product_id: id, name: 'BIJI', before: amounts({ out: '25' }), after: amounts({ in: '6000', out: '250' }), confirmed: ['UNUSUALLY_LARGE'] }],
       },
-      { at: expect.stringMatching(/Z$/), by: { name: 'Budi', role: 'worker' }, items: [{ product_id: id, name: 'BIJI', before: amounts(), after: amounts({ out: '25' }), confirmed: [] }] },
+      { at: expect.stringMatching(/Z$/), by: { name: 'Budi', role: 'worker' }, inks: null, items: [{ product_id: id, name: 'BIJI', before: amounts(), after: amounts({ out: '25' }), confirmed: [] }] },
     ],
   })
   expect(JSON.stringify(result.body)).not.toContain('@')

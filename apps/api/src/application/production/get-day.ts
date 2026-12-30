@@ -1,9 +1,11 @@
-import { checkDayOpen, compareProducts, type Role, sizeCode } from '@plastic/domain'
-import type { DayProduct, DayRepository, WorkDayInfo } from './day-ports.ts'
+import { checkDayOpen, compareProducts, type DayStage, dayStages, type Inks, noInks, type Role, sizeCode } from '@plastic/domain'
+import type { DayProduct, DayRepository, StageInfo, WorkDayInfo } from './day-ports.ts'
 import { isLimited } from './list-days.ts'
 import type { ProductionUnitOfWork } from './ports.ts'
 
-export interface DayDto { date: string; today: string; info: WorkDayInfo | null; products: (DayProduct & { sizeCode: string | null })[] }
+export interface DayDto { date: string; today: string; info: WorkDayInfo | null; stages: Record<DayStage, StageInfo>; inks: Inks; products: (DayProduct & { sizeCode: string | null })[] }
+export const emptyStages = (): Record<DayStage, StageInfo> =>
+  Object.fromEntries(dayStages.map((stage) => [stage, { status: 'empty', filled: 0, mark: null, markedAt: null, markedBy: null }])) as Record<DayStage, StageInfo>
 
 /** Просмотр ничего не создаёт: день появляется при первом сохранении. */
 export const getDay =
@@ -19,5 +21,6 @@ export async function readDay(days: DayRepository, date: string, today: string):
   const products = await days.read(date)
   products.sort((a, b) => compareProducts(a.product.state, b.product.state))
   const withCode = products.map((item) => ({ ...item, sizeCode: item.product.state.size && sizeCode(item.product.state.size) }))
-  return { date, today, info: await days.info(date), products: withCode }
+  const [listed] = await days.list(date, date)
+  return { date, today, info: listed ?? null, stages: listed?.stages ?? emptyStages(), inks: listed?.inks ?? noInks, products: withCode }
 }

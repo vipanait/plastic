@@ -45,7 +45,7 @@ export function formatReport(report: ImportReport): string {
     ...(new Set(periods.map((period) => period.last)).size > 1
       ? ['ВНИМАНИЕ: таблицы кончаются в разные дни. Проверьте, что все файлы скачаны сегодня.']
       : []),
-    ...report.countSheets.map(({ sheet, numbers }) => `ВНИМАНИЕ: лист пересчёта ${sheet} не перенесён, чисел на нём: ${numbers}. Внесите пересчёт на сайте.`),
+    ...report.countSheets.map(({ sheet, numbers }) => `ВНИМАНИЕ: лист ${sheet} не перенесён, чисел на нём: ${numbers}. Если это пересчёт склада, внесите его на сайте.`),
     `Дней с записями: ${report.days}`,
     `Позиций: ${report.products}, из них сразу скрыто: ${report.hidden.length}`,
     `Записей: ${sheetKinds.map((kind) => `${kindNames[kind]} — ${report.entries[kind]}`).join(', ')}`,

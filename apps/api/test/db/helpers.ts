@@ -28,7 +28,7 @@ export async function asRole<T>(role: string, run: (sql: postgres.TransactionSql
 }
 
 export async function resetDb(): Promise<void> {
-  await admin`truncate app.audit_log, app.imports, app.stock_counts, app.day_entries, app.work_days, app.products, app.members
+  await admin`truncate app.audit_log, app.imports, app.stock_counts, app.day_entries, app.day_stages, app.work_days, app.products, app.members
               restart identity cascade`
 }
 

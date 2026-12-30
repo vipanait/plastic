@@ -1,17 +1,30 @@
-import { addDays, dayStatus, emptyFilled, toQuantity, type Usual } from '@plastic/domain'
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, min, or, sql } from 'drizzle-orm'
+import { addDays, dayStatus, type DayStage, dayStages, emptyFilled, filledInks, type Inks, stageStatus, toQuantity, type Usual } from '@plastic/domain'
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, min, or, sql } from 'drizzle-orm'
 import type { DayProduct, DayRecord, DayRepository } from '../../application/production/day-ports.ts'
+import { emptyStages } from '../../application/production/get-day.ts'
 import { balancesAt } from './balances.ts'
 import type { Tx } from './client.ts'
-import { productPart, toProduct } from './product-repository.ts'
-import { auditLog, dayEntries, members, products, stockCounts, workDays } from './schema.ts'
+import { dayStage, productPart, toProduct } from './product-repository.ts'
+import { auditLog, dayEntries, dayStageMarks, members, products, stockCounts, workDays } from './schema.ts'
 
 const filled = or(gt(dayEntries.qtyIn, '0'), gt(dayEntries.qtyOut, '0'))!
+/** Приход PP PACK, который посчитала система, — не работа человека. */
+const byHand = sql`(${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto})`
+const inStage = (stage: DayStage) => {
+  const printed = sql`${dayEntries.outReason} is not distinct from 'sablon'`
+  // Рулон, который только печатали, вносил этап Sablon: работой Roll PP он не считается.
+  const own = stage === 'sablon' ? sql`(${dayStage} = 'sablon' or ${printed})`
+    : stage === 'roll' ? sql`(${dayStage} = 'roll' and not (${printed} and ${dayEntries.qtyIn} = 0 and ${dayEntries.qtyOut} = ${dayEntries.qtyOutOther}))`
+    : sql`${dayStage} = ${stage}`
+  return sql<number>`(count(*) filter (where ${own} and ${byHand}))::int`
+}
 /** По скольким последним записям видно, что для позиции обычно (PRD-7). */
 const RECENT = 60
 
 export function createDayRepository(tx: Tx): DayRepository {
-  const info = () => tx.select({ date: workDays.workDate, updatedAt: workDays.updatedAt, updatedBy: members.fullName }).from(workDays).leftJoin(members, eq(members.id, workDays.updatedBy))
+  const info = () => tx.select({ date: workDays.workDate, updatedAt: workDays.updatedAt, updatedBy: members.fullName, inkKg: workDays.inkKg, thinnerL: workDays.thinnerL }).from(workDays).leftJoin(members, eq(members.id, workDays.updatedBy))
+
+  const toInks = ({ inkKg, thinnerL }: Inks): Inks => ({ inkKg: toQuantity(inkKg), thinnerL: toQuantity(thinnerL) })
 
   const repository: DayRepository = {
     async list(from, to) {
@@ -21,18 +34,32 @@ export function createDayRepository(tx: Tx): DayRepository {
         .select({
           date: dayEntries.workDate,
           lem: sql<number>`(count(*) filter (where ${productPart} = 'lem'))::int`,
-          jenis: sql<number>`(count(*) filter (where ${productPart} = 'jenis' and (${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto})))::int`,
+          jenis: sql<number>`(count(*) filter (where ${productPart} = 'jenis' and ${byHand}))::int`,
           roll: sql<number>`(count(*) filter (where ${productPart} = 'roll'))::int`,
+          imported: sql<boolean>`bool_or(${dayEntries.updatedBy} is null)`,
+          stageRoll: inStage('roll'), stageSablon: inStage('sablon'), stageLem: inStage('lem'), stageRaw: inStage('raw'), stageGoods: inStage('goods'),
         })
         .from(dayEntries)
         .innerJoin(products, eq(products.id, dayEntries.productId))
         .where(and(gte(dayEntries.workDate, from), lte(dayEntries.workDate, to), filled))
         .groupBy(dayEntries.workDate)
       const byDate = new Map(parts.map(({ date, ...counts }) => [date, counts]))
+      const marks = await tx
+        .select({ date: dayStageMarks.workDate, stage: dayStageMarks.stage, mark: dayStageMarks.mark, at: dayStageMarks.updatedAt, by: members.fullName })
+        .from(dayStageMarks).innerJoin(members, eq(members.id, dayStageMarks.updatedBy))
+        .where(and(gte(dayStageMarks.workDate, from), lte(dayStageMarks.workDate, to), isNotNull(dayStageMarks.mark)))
       const firstRoll = await repository.firstRoll()
-      return days.map((day) => {
-        const own = byDate.get(day.date) ?? emptyFilled
-        return { ...day, status: dayStatus(day.date, own, firstRoll), filled: own }
+      return days.map(({ inkKg, thinnerL, ...day }) => {
+        const inks = toInks({ inkKg, thinnerL })
+        const own = byDate.get(day.date)
+        const stages = emptyStages()
+        const counts = own && { roll: own.stageRoll, sablon: own.stageSablon, lem: own.stageLem, raw: own.stageRaw, goods: own.stageGoods }
+        for (const stage of dayStages) stages[stage].filled = counts?.[stage] ?? 0
+        stages.sablon.filled += filledInks(inks)
+        for (const { stage, mark, at, by } of marks.filter((item) => item.date === day.date)) Object.assign(stages[stage], { mark, markedAt: at, markedBy: by })
+        for (const stage of dayStages) stages[stage].status = stageStatus(stages[stage])
+        const progress = { filled: own ? { lem: own.lem, jenis: own.jenis, roll: own.roll } : emptyFilled, imported: own?.imported ?? false, stages }
+        return { ...day, inks, ...progress, status: dayStatus(day.date, progress, firstRoll) }
       })
     },
 
@@ -43,7 +70,7 @@ export function createDayRepository(tx: Tx): DayRepository {
 
     async info(date) {
       const [day] = await info().where(eq(workDays.workDate, date))
-      return day ? { updatedAt: day.updatedAt, updatedBy: day.updatedBy } : null
+      return day ? { updatedAt: day.updatedAt, updatedBy: day.updatedBy, inks: toInks(day) } : null
     },
 
     async read(date, productIds) {
@@ -112,11 +139,11 @@ export function createDayRepository(tx: Tx): DayRepository {
         .innerJoin(products, eq(products.id, dayEntries.productId))
         .where(and(eq(dayEntries.workDate, date), eq(products.sizeMark, 'L'))),
 
-    async save(date, memberId, changes) {
+    async save(date, memberId, changes, inks) {
       const touched = { updatedBy: memberId, updatedAt: sql`now()` }
       const [day] = await tx
-        .insert(workDays).values({ workDate: date, updatedBy: memberId })
-        .onConflictDoUpdate({ target: workDays.workDate, set: touched }).returning({ id: workDays.id })
+        .insert(workDays).values({ workDate: date, updatedBy: memberId, ...inks })
+        .onConflictDoUpdate({ target: workDays.workDate, set: { ...touched, ...inks } }).returning({ id: workDays.id })
       for (const { line, after, version } of changes) {
         const values = {
           qtyIn: after.in, qtyReturned: after.returned, qtyOut: after.out, qtyOutOther: after.outOther, outReason: after.outReason,
@@ -127,6 +154,23 @@ export function createDayRepository(tx: Tx): DayRepository {
           .onConflictDoUpdate({ target: [dayEntries.productId, dayEntries.workDate], set: { ...values, ...touched } })
       }
       return day!.id
+    },
+
+    async mark(date, memberId, stage, mark) {
+      const touched = { updatedBy: memberId, updatedAt: sql`now()` }
+      // Сначала строка дня: она же не даёт двум отметкам одного дня пройти одновременно.
+      const [day] = await tx
+        .insert(workDays).values({ workDate: date, updatedBy: memberId })
+        .onConflictDoUpdate({ target: workDays.workDate, set: { workDate: date } }).returning({ id: workDays.id })
+      const [old] = await tx.select({ mark: dayStageMarks.mark }).from(dayStageMarks).where(and(eq(dayStageMarks.workDate, date), eq(dayStageMarks.stage, stage)))
+      const before = old?.mark ?? null
+      if (before !== mark) {
+        await tx.update(workDays).set(touched).where(eq(workDays.workDate, date))
+        await tx
+          .insert(dayStageMarks).values({ workDate: date, stage, mark, updatedBy: memberId })
+          .onConflictDoUpdate({ target: [dayStageMarks.workDate, dayStageMarks.stage], set: { mark, ...touched } })
+      }
+      return { dayId: day!.id, before }
     },
 
     async records(date) {

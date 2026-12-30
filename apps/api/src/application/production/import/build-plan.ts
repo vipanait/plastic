@@ -1,7 +1,7 @@
 import { compareProducts, parseRoll, parseSize, Product, type ProductDetails, ProductionError, type ProductState } from '@plastic/domain'
 import { cleanJenisName, jenisBarang, latin, PP_PACK, sizeAliases } from './jenis-barang.ts'
 import type { ImportReport } from './report.ts'
-import { rollMaterials } from './roll-pp.ts'
+import { printedRolls, rollMaterials } from './roll-pp.ts'
 import { ImportProblem, place, type Sheet, type SheetDay, type SheetKind, sheetKinds } from './sheets.ts'
 
 export interface PlannedEntry { productId: string; date: string; in: string; out: string; inIsAuto: boolean }
@@ -122,7 +122,9 @@ export function buildPlan(sheets: readonly Sheet[], newId: () => string = () => 
     const product = Product.create(id, details, { sortOrder, createdBy: null, isPpPack: name === PP_PACK })
     if (!moved.has(name) && (balances.get(name) ?? 0) === 0 && name !== PP_PACK) product.hide('0')
     return product.state
-  }).sort(compareProducts)
+  })
+  if (sheets.some((sheet) => sheet.kind === 'roll')) products.push(Product.create(crypto.randomUUID(), printedRolls, { sortOrder: 1, createdBy: null }).state)
+  products.sort(compareProducts)
   const order = new Map(products.map((product, index) => [product.name, index]))
 
   const sizesL = new Map<string, number>()

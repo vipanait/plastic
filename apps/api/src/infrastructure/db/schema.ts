@@ -1,6 +1,6 @@
 import {
-  type Locale, locales, type MemberStatus, memberStatuses, outReasons, type ProductKind, productKinds, type ProductLine, productLines,
-  type ProductStatus, productStatuses, type ProductUnit, productUnits, type Role, roles, type SizeMark, sizeMarks,
+  dayStages, type Locale, locales, type MemberStatus, memberStatuses, outReasons, type ProductKind, productKinds, type ProductLine, productLines,
+  type ProductStatus, productStatuses, type ProductUnit, productUnits, type Role, roles, type SizeMark, sizeMarks, stageMarks,
 } from '@plastic/domain'
 import { bigint, boolean, date, integer, jsonb, numeric, pgSchema, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
@@ -52,14 +52,24 @@ export const products = app.table('products', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const dayStageMarks = app.table('day_stages', {
+  workDate: date('work_date').notNull(),
+  stage: text({ enum: dayStages }).notNull(),
+  mark: text({ enum: stageMarks }),
+  updatedBy: uuid('updated_by').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.workDate, table.stage] })])
+
+const quantity = (name: string) => numeric(name, { precision: 12, scale: 2 }).notNull().default('0')
+
 export const workDays = app.table('work_days', {
   id: uuid().primaryKey().defaultRandom(),
   workDate: date('work_date').notNull(),
   updatedBy: uuid('updated_by'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  inkKg: quantity('ink_kg'),
+  thinnerL: quantity('thinner_l'),
 })
-
-const quantity = (name: string) => numeric(name, { precision: 12, scale: 2 }).notNull().default('0')
 
 export const dayEntries = app.table(
   'day_entries',

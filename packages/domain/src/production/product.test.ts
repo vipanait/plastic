@@ -120,9 +120,9 @@ describe('рулоны PP', () => {
     expect(() => create({ line: 'pp' }, roll)).toThrowError(code('INVALID_PRODUCT', 'line'))
     expect(() => create({}, roll).edit({ name: '10X0.4' }, true)).toThrowError(code('PRODUCT_HAS_ENTRIES', 'name'))
   })
-  it('линия pp бывает только у сырья и отходов', () => {
-    for (const kind of ['raw', 'waste'] as const) expect(create({ kind, line: 'pp' }).state.line).toBe('pp')
-    for (const kind of ['semi', 'finished'] as const) expect(() => create({ kind, line: 'pp' })).toThrowError(code('INVALID_PRODUCT', 'line'))
+  it('линия pp бывает у сырья, печати и отходов', () => {
+    for (const kind of ['raw', 'finished', 'waste'] as const) expect(create({ kind, line: 'pp' }).state.line).toBe('pp')
+    expect(() => create({ kind: 'semi', line: 'pp' })).toThrowError(code('INVALID_PRODUCT', 'line'))
   })
   it('стоят после Jenis Barang: рулоны, сырьё, отходы', () => {
     const make = (name: string, kind: ProductDetails['kind'], line: ProductDetails['line']) => create({ name, kind, line, unit: 'kg', kgPerPack: null }).state

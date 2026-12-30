@@ -2,6 +2,7 @@ import type { DayList, WorkDay } from '@plastic/contracts'
 import { addDays, WORKER_DAYS } from '@plastic/domain'
 import { computed, ref } from 'vue'
 import type { Api } from '../../shared/api-client.ts'
+import { noStages } from './stages.ts'
 import { errorKey } from '../../shared/error-key.ts'
 
 export function useDays(api: Pick<Api, 'listDays'>) {
@@ -21,13 +22,13 @@ export function useDays(api: Pick<Api, 'listDays'>) {
     }
   }
 
-  /** Последние 7 дней от сегодняшнего к старым. День без записей тоже в списке: пропуск должно быть видно. */
+  /** Последние 7 дней от старых к новым, сегодняшний последний. День без записей тоже в списке: пропуск должно быть видно. */
   const recent = computed(() => {
     if (!list.value) return []
     const { today, days } = list.value
     const known = new Map(days.map((day) => [day.date, day]))
-    return Array.from({ length: WORKER_DAYS }, (_, back) => addDays(today, -back))
-      .map((date): Partial<WorkDay> & Pick<WorkDay, 'date' | 'status'> => known.get(date) ?? { date, status: 'empty' })
+    return Array.from({ length: WORKER_DAYS }, (_, place) => addDays(today, place + 1 - WORKER_DAYS))
+      .map((date): Partial<WorkDay> & Pick<WorkDay, 'date' | 'status' | 'stages'> => known.get(date) ?? { date, status: 'empty', stages: noStages })
   })
   return { list, recent, loading, error, load }
 }

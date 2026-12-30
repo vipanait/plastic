@@ -53,7 +53,7 @@ export function stockItem(product: ProductState, closing: string, entries: Param
 }
 
 /** Разделы формы дня. finished — вместе с Pop Ice, raw — вместе с сырьём рулонов, lem_sale — размеры на продажу без L и PP: те же группы, что у главных чисел отчёта. */
-export const stockParts = ['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_raw', 'pp_waste'] as const
+export const stockParts = ['lem', 'lem_sale', 'raw', 'semi', 'finished', 'pop_ice', 'waste', 'roll', 'pp_finished', 'pp_raw', 'pp_waste'] as const
 export type StockPart = (typeof stockParts)[number]
 export const stockShows = ['all', 'low', 'zero', 'idle'] as const
 export type StockShow = (typeof stockShows)[number]

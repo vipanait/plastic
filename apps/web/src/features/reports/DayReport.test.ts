@@ -223,7 +223,7 @@ it('история показывает пересчёты вместе с пр�
     api: {
       [`GET /v1/days/${TODAY}/history`]: () => json({
         imported: false,
-        changes: [{ at: '2026-03-10T07:00:00.000Z', by, items: [{ product_id: roll.id, name: 'ROLL', before: zero, after: { ...zero, in: '60' }, confirmed: [] }] }],
+        changes: [{ at: '2026-03-10T07:00:00.000Z', by, inks: null, items: [{ product_id: roll.id, name: 'ROLL', before: zero, after: { ...zero, in: '60' }, confirmed: [] }] }],
         counts: [
           { ...common, at: '2026-03-10T09:00:00.000Z', cancelled: true, before: '24', after: '24', previous_note: null, note: null },
           { ...common, at: '2026-03-10T06:00:00.000Z', cancelled: false, before: '22.5', after: '24', previous_note: 'Gudang', note: 'Gudang' },

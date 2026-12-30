@@ -559,7 +559,7 @@ it('таблица Roll PP: коды, сырьё и отходы; позиция
   const cells = [...document.querySelectorAll<HTMLElement>('#table-roll tr')].map((line) => [...line.children].map((cell) => cell.textContent!.trim()))
   expect(cells).toEqual([
     ['Size code', 'Produced, kg', 'To gluing machine, kg', 'Other out, kg', 'Balance, kg'], ['R3', '1,200.5', '900', '50', '250.5'], ['Total', '1,200.5', '900', '50', '250.5'],
-    ['PP materials and waste', 'In', 'Out', 'Balance'], ['BIJI PPF', '8 packs', '2 packs', '6 packs'],
+    ['PP materials, printed rolls and waste', 'In', 'Out', 'Balance'], ['BIJI PPF', '8 packs', '2 packs', '6 packs'],
   ])
   expect(document.querySelector('#table-roll a')!.getAttribute('href')).toContain('mode=days&section=roll')
 })

@@ -29,6 +29,9 @@ async function get(path: string, user = worker) {
   return { status: response.status, body: (await response.json()) as any }
 }
 const failure = (status: number, code: string) => ({ status, body: { error: { code } } })
+/** Этапы дня без отметок: сколько внесено в каждом. */
+const unmarked = (filled: Record<string, number> = {}) => Object.fromEntries(['roll', 'sablon', 'lem', 'raw', 'goods'].map((stage) =>
+  [stage, { status: filled[stage] ? 'started' : 'empty', filled: filled[stage] ?? 0, marked_at: null, marked_by: null }]))
 const find = (body: any, id: string) => body.products.find((item: any) => item.id === id)
 
 describe('список дней', () => {
@@ -41,7 +44,7 @@ describe('список дней', () => {
       status: 200,
       body: {
         today: TODAY, first_open: '2026-03-04',
-        days: [{ date: '2026-03-04', status: 'partial', filled: { lem: 0, jenis: 1, roll: 0 }, updated_at: expect.stringMatching(/^2\d{3}-.*Z$/), updated_by: 'Dewi' }],
+        days: [{ date: '2026-03-04', status: 'partial', filled: { lem: 0, jenis: 1, roll: 0 }, stages: unmarked({ raw: 1 }), updated_at: expect.stringMatching(/^2\d{3}-.*Z$/), updated_by: 'Dewi' }],
       },
     })
     expect((await get('/v1/days', boss)).body.first_open).toBeNull()
@@ -101,7 +104,7 @@ describe('день', () => {
     const { status, body } = await get('/v1/days/2026-03-09')
     expect(status).toBe(200)
     expect(body).toEqual({
-      date: '2026-03-09', today: TODAY, updated_at: expect.any(String), updated_by: null,
+      date: '2026-03-09', today: TODAY, updated_at: expect.any(String), updated_by: null, stages: unmarked({ goods: 1 }), inks: { ink_kg: '0', thinner_l: '0' },
       products: [{
         id, kind: 'finished', line: 'warna', name: 'WARNA', unit: 'pack', kg_per_pack: '5.35', size_code: null, size_mark: null, is_pp_pack: false, status: 'active',
         opening: '36', count: null,

@@ -14,7 +14,7 @@ const biji = { id: '00000000-0000-4000-8000-00000000b111', name: 'BIJI', unit: '
 const pack = { id: '00000000-0000-4000-8000-00000000bac0', name: 'PP PACK', unit: 'kg' as const, kind: 'raw' as const }
 const review = (change: Partial<Review> = {}): Review => ({
   from: '2026-03-01', to: TODAY, low: 2, changes: 3,
-  days: [{ date: '2026-03-08', status: 'empty', missing: ['lem', 'jenis'] }, { date: '2026-03-07', status: 'partial', missing: ['lem', 'roll'] }, { date: '2026-03-04', status: 'partial', missing: ['jenis'] }], ...change,
+  days: [{ date: '2026-03-08', status: 'empty', missing: ['lem', 'jenis'], stages: [] }, { date: '2026-03-07', status: 'partial', missing: ['lem', 'roll'], stages: [] }, { date: '2026-03-04', status: 'partial', missing: ['jenis'], stages: [] }], ...change,
 })
 const zero = { in: '0', returned: '0', out: '0', out_other: '0', out_reason: null, in_is_auto: false }
 const item = (id: string, change: Partial<Changes['items'][number]> = {}): Changes['items'][number] => ({
@@ -126,7 +126,7 @@ it('ссылка к изменениям ждёт список дней: ина�
 })
 
 it('раскрытый список дней остаётся раскрытым после «Назад»', async () => {
-  const days = Array.from({ length: 12 }, (_, index) => ({ date: `2026-02-${String(28 - index).padStart(2, '0')}`, status: 'empty' as const, missing: ['lem' as const] }))
+  const days = Array.from({ length: 12 }, (_, index) => ({ date: `2026-02-${String(28 - index).padStart(2, '0')}`, status: 'empty' as const, missing: ['lem' as const], stages: [] }))
   const site = await open(LIST, { [REVIEW]: () => json(review({ days })), 'GET /v1/reports/day?date=2026-02-17': () => json(dayReport([])) })
   await click(button('View all'))
   await click(link('Feb 17')!)

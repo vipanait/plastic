@@ -32,6 +32,7 @@ describe('plastic_api', () => {
     'delete from app.products',
     'delete from app.work_days',
     'delete from app.day_entries',
+    'delete from app.day_stages',
     'delete from app.stock_counts',
     'delete from app.imports',
     'truncate app.day_entries',
@@ -58,7 +59,7 @@ describe('plastic_api', () => {
 
 describe.each(['anon', 'authenticated'])('%s', (role) => {
   it.each([
-    ...['members', 'audit_log', 'products', 'work_days', 'day_entries', 'stock_counts', 'imports'].map((table) => `select * from app.${table}`),
+    ...['members', 'audit_log', 'products', 'work_days', 'day_entries', 'day_stages', 'stock_counts', 'imports'].map((table) => `select * from app.${table}`),
     "select app.normalize_email('a')", "select app.before_user_created('{}')",
   ])(
     'не может: %s',
