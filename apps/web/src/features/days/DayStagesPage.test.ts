@@ -27,7 +27,7 @@ it.each([1280, 390])('день: этапы по порядку производ�
     api: { 'GET /v1/me': () => json(budi), [ONE]: one({ roll: 'done', sablon: 'none', lem: 'started' }), [GET]: () => json(day([])) },
   })
   const rows = [...document.querySelectorAll<HTMLElement>('main .v-list-item')]
-  expect(rows.map((row) => row.querySelector('.v-list-item-title')!.textContent)).toEqual(['Roll PP', 'Sablon (printing)', 'Mesin Lem', 'Raw material and semi-finished', 'Finished goods and waste'])
+  expect(rows.map((row) => row.querySelector('.v-list-item-title')!.textContent)).toEqual(['Roll PP', 'Sablon (printing)', 'Mesin Lem', 'Pipet Setengah Jadi (semi-finished)', 'PIPET (finished)'])
   expect(rows[0]!.textContent).toMatch(/Budi Santoso.*Done/)
   expect(rows[1]!.textContent).toContain('No work')
   expect(rows[2]!.textContent).toMatch(/Filled: 1.*Has data/)
@@ -104,8 +104,8 @@ it('этап: только свои позиции; «Сохранить, гот
   expect(site.calls.filter((call) => call.method !== 'GET').map((call) => call.method)).toEqual(['PATCH', 'PUT'])
   expect(marks(site)).toEqual([['lem', 'done']])
   expect(text()).toContain('Stage marked as done')
-  expect(footer()).toEqual(['Mark as not done', 'Next: Raw material'])
-  await click(button('Next: Raw material'))
+  expect(footer()).toEqual(['Mark as not done', 'Next: Pipet Setengah Jadi'])
+  await click(button('Next: Pipet Setengah Jadi'))
   expect(site.path()).toBe(`/days/${TODAY}/raw`)
 })
 
