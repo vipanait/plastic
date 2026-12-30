@@ -55,7 +55,8 @@ export interface Section {
 }
 
 export interface Conflict { productId: string; name: string; column: Column; mine: string; minePart: string; theirs: string; theirsPart: string }
-export type SaveResult = 'saved' | 'invalid' | 'confirm' | 'shortage' | 'conflict'
+/** taken — у рулона появился расход по другой причине, и печать в него не внести. */
+export type SaveResult = 'saved' | 'taken' | 'invalid' | 'confirm' | 'shortage' | 'conflict'
 
 const read = (text: string): string => (text.trim() === '' ? '0' : parseQuantity(text))
 const readable = (text: string): boolean => {
@@ -102,6 +103,8 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
   const issues = ref<DayIssue[]>([])
   const confirmed = ref<DayWarning[]>([])
   const conflicts = ref<Conflict[]>([])
+  /** Рулоны, в которые печать не внести: названия для сообщения. */
+  const taken = ref<string[]>([])
   let theirs: Record<string, Draft> = {}
 
   const toText = (value: string) => (value === '0' ? '' : format(value))
@@ -111,7 +114,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
   })
 
   function printed(product: DayProduct, text: string): Draft {
-    const draft = toDraft(readable(text) ? withPrinting(stored(product), read(text)) : stored(product))
+    const draft = toDraft(readable(text) ? withPrinting(stored(product), read(text), day.value?.stages.roll.status === 'done') : stored(product))
     return { ...draft, outOther: text }
   }
 
@@ -202,6 +205,13 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
     return isPrinting(row.product) ? 'printing' : sectionOf(row.product)
   }
 
+  /** Куда вести, если сервер назвал позицию другого этапа: приход PP PACK, например, меняют размеры L. */
+  function inStage(id: string): string | undefined {
+    if (own.value.some((row) => row.product.id === id)) return id
+    const mine = own.value.filter((row) => row.changed)
+    return (mine.find((row) => row.product.size_mark === 'L') ?? mine[0])?.product.id
+  }
+
   async function load(): Promise<void> {
     loading.value = true
     try {
@@ -270,6 +280,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
       }
       if (cause.code === 'VERSION_CONFLICT' || cause.code === 'PRODUCT_NOT_FOUND') await merge()
       if (cause.code !== 'VERSION_CONFLICT') throw cause
+      if (taken.value.length > 0) return 'taken'
       if (conflicts.value.length > 0) return 'conflict'
       if (!mayRepeat) throw cause
       return send(false)
@@ -287,6 +298,19 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
     }
   }
 
+  /**
+   * Пока я вносил общий расход рулона, этап Sablon внёс или исправил печать. Это часть расхода, поэтому мой расход остаётся, а печать берётся его.
+   * settled — кроме печати там ничего не меняли, и спрашивать не о чем.
+   */
+  function addPrinting(before: Draft, mine: Draft, now: Draft): { draft: Draft; settled: boolean } | null {
+    const maybePrinted = [before, now].every(({ outReason }) => outReason === null || outReason === 'sablon')
+    const partIsMine = !sameField('outOther', mine, before) || mine.outReason !== before.outReason
+    if (!maybePrinted || partIsMine || sameField('outOther', now, before) || !readable(mine.out)) return null
+    const print = (draft: Draft, keepTotal: boolean) =>
+      withPrinting({ ...emptyAmounts, out: read(draft.out), outOther: read(draft.outOther), outReason: draft.outReason }, read(now.outOther), keepTotal)
+    return { draft: toDraft(print(mine, true)), settled: [true, false].some((keepTotal) => print(before, keepTotal).out === read(now.out)) }
+  }
+
   /** Перечитывает день и накладывает на него мои числа. Вопрос остаётся, только если одну колонку изменили оба. */
   async function merge(): Promise<void> {
     const old = new Map((day.value?.products ?? []).map((product) => [product.id, toDraft(stored(product))]))
@@ -294,6 +318,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
     const found: Conflict[] = []
     const next: Record<string, Draft> = {}
     theirs = {}
+    taken.value = []
     for (const product of fresh.products) {
       const mine = drafts.value[product.id]
       const before = old.get(product.id)
@@ -301,6 +326,11 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
       if (print !== undefined && before) {
         // Общий расход мог внести другой человек: он пересчитается сам. Вопрос — только если изменили и печать.
         const now = toDraft(stored(product))
+        if (now.outReason !== null && now.outReason !== 'sablon') {
+          delete prints.value[product.id]
+          taken.value.push(product.name)
+          continue
+        }
         const changedPart = !(sameField('outOther', now, before) && now.outReason === before.outReason)
         if (changedPart && !sameField('outOther', now, { ...now, outOther: print })) {
           found.push({ productId: product.id, name: product.name, column: 'out', mine: print || '0', minePart: '', theirs: now.outOther || '0', theirsPart: '' })
@@ -310,13 +340,15 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
       if (!mine || !before) continue
       const now = toDraft(stored(product))
       const draft = { ...mine }
+      const printing = addPrinting(before, mine, now)
+      if (printing) Object.assign(draft, pick(printing.draft, 'out'))
       for (const column of ['in', 'out'] as const) {
         const same = (a: Draft, b: Draft) => columnFields[column].every((field) => sameField(field, a, b))
         if (same(now, before) || same(now, mine)) continue
         if (same(mine, before)) Object.assign(draft, pick(now, column))
-        else {
+        else if (column === 'in' || !printing?.settled) {
           const part = partField[column]
-          found.push({ productId: product.id, name: product.name, column, mine: mine[column] || '0', minePart: mine[part], theirs: now[column] || '0', theirsPart: now[part] })
+          found.push({ productId: product.id, name: product.name, column, mine: draft[column] || '0', minePart: draft[part], theirs: now[column] || '0', theirsPart: now[part] })
         }
       }
       next[product.id] = draft
@@ -337,7 +369,7 @@ export function useDay(api: Pick<Api, 'getDay' | 'saveDay' | 'markStage'>, date:
   }
 
   return {
-    day, rows, sections, inks, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, editInk, save, mark, reveal,
+    day, rows, sections, inks, changes, dirty, loading, busy, error, query, onlyFilled, issues, conflicts, sizesL, mistakes, hiddenByFilter, load, edit, editInk, save, mark, reveal, inStage, taken,
     /** Человек подтвердил все заданные вопросы. */
     confirm(): Promise<SaveResult> {
       confirmed.value = [...confirmed.value, ...issues.value.map(({ product_id, code, column }) => ({ product_id, code, ...(column ? { column } : {}) }))]

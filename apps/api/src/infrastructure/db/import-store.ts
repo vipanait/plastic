@@ -30,7 +30,8 @@ const limited = <T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> =>
 async function countIn(tx: Tx): Promise<PersonData> {
   const [row] = await tx.execute<Record<keyof PersonData, string>>(sql`select
     (select count(*) from app.day_entries where updated_by is not null or version > 1)
-      + (select count(*) from app.work_days where ink_kg > 0 or thinner_l > 0) as entries,
+      + (select count(*) from app.work_days where ink_kg > 0 or thinner_l > 0)
+      + (select count(*) from app.day_stages where mark is not null) as entries,
     (select count(*) from app.products where created_by is not null or version > 1) as products,
     (select count(*) from app.stock_counts where source = 'person' or version > 1) as counts`)
   return { entries: Number(row!.entries), products: Number(row!.products), counts: Number(row!.counts) }

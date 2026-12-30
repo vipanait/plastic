@@ -25,6 +25,7 @@ export const saveDay =
     return uow.run(async ({ days, audit }) => {
       const lines = await days.lock(date, input.entries.map((entry) => entry.productId))
       const changes = findChanges(lines, input, await days.sizesL(date))
+      // lock всегда занимает PP PACK, поэтому два сохранения дня сюда вместе не попадут.
       const savedInks = (await days.info(date))?.inks ?? noInks
       const inks = findInks(savedInks, input.inks)
       if (changes.length > 0 || inks) {

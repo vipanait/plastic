@@ -132,3 +132,13 @@ it('краска и растворитель: только расход за д�
   expect((await call('GET', `/v1/days/${DAY}`)).body.inks).toEqual(some)
   expect((await save([])).status).toBe(400)
 })
+
+it('рулон только напечатали: «работы не было» в Roll PP остаётся', async () => {
+  const roll = await insertRoll('10X0.3')
+  await insertEntry({ product_id: roll, work_date: '2026-03-01', qty_in: 100 })
+  await mark('roll', 'none')
+  await save([{ ...amounts, product_id: roll, out: '20', out_other: '20', out_reason: 'sablon' }])
+  expect((await listed()).stages).toMatchObject({ roll: { status: 'none', filled: 0 }, sablon: { status: 'started', filled: 1 } })
+  await save([{ ...amounts, product_id: roll, version: 1, out: '30', out_other: '20', out_reason: 'sablon' }])
+  expect((await listed()).stages.roll).toEqual({ status: 'started', filled: 1, marked_at: null, marked_by: null })
+})

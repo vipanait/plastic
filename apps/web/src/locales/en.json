@@ -165,7 +165,8 @@
     "countSaved": "Balance corrected",
     "countCancelled": "Correction cancelled",
     "stageMarked": "Stage marked as done",
-    "stageUnmarked": "Mark removed"
+    "stageUnmarked": "Mark removed",
+    "stageNone": "Marked: no work"
   },
   "error": {
     "INVALID_NAME": "Enter a name",
@@ -514,7 +515,7 @@
     "used": "To gluing machine",
     "out_other": "Other out",
     "closing": "Balance",
-    "items": "PP materials and waste"
+    "items": "PP materials, printed rolls and waste"
   },
   "stage": {
     "roll": "Roll PP",
@@ -566,6 +567,7 @@
     "inks": "Printing materials",
     "inksHint": "Enter how much was used on this day. Stock is not kept.",
     "ink_kg": "CAT, ink (kg)",
-    "thinner_l": "TINER, thinner (litres)"
+    "thinner_l": "TINER, thinner (litres)",
+    "printRejected": "Not saved. These rolls already have other out for another reason: {names}"
   }
 }

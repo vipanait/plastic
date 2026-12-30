@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import QuantityField from './QuantityField.vue'
-import { type InkField, inkNames, type InkRow, placeId } from './use-day.ts'
+import { type InkField, type InkRow, placeId } from './use-day.ts'
 
 defineProps<{ inks: InkRow[]; busy: boolean }>()
 defineEmits<{ edit: [field: InkField, text: string] }>()
@@ -13,7 +13,7 @@ defineEmits<{ edit: [field: InkField, text: string] }>()
       <v-row density="comfortable">
         <v-col v-for="ink in inks" :key="ink.field" cols="12" sm="6">
           <QuantityField
-            :id="placeId(ink.field, 'out')" :model-value="ink.text" :title="$t(`stages.${ink.field}`)" :label="`${inkNames[ink.field]}: ${$t('dayForm.out')}`" :wrong="ink.wrong" :busy="busy" column="out"
+            :id="placeId(ink.field, 'out')" :model-value="ink.text" :title="$t(`stages.${ink.field}`)" :label="$t(`stages.${ink.field}`)" :wrong="ink.wrong" :busy="busy" column="out"
             @update:model-value="$emit('edit', ink.field, $event)"
           />
         </v-col>

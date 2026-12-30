@@ -72,11 +72,14 @@ describe('день по этапам', () => {
 
 it('печать — часть расхода рулона, в каком бы порядке ни вносили', () => {
   const amounts = (out: string, outOther = '0', outReason: DayAmounts['outReason'] = null) => ({ ...emptyAmounts, out, outOther, outReason })
-  expect(withPrinting(amounts('100'), '20')).toEqual(amounts('100', '20', 'sablon'))
-  expect(withPrinting(amounts('0'), '20')).toEqual(amounts('20', '20', 'sablon'))
-  expect(withPrinting(amounts('10'), '20')).toEqual(amounts('20', '20', 'sablon'))
+  expect(withPrinting(amounts('100'), '20', false)).toEqual(amounts('100', '20', 'sablon'))
+  expect(withPrinting(amounts('0'), '20', false)).toEqual(amounts('20', '20', 'sablon'))
+  expect(withPrinting(amounts('10'), '20', false)).toEqual(amounts('20', '20', 'sablon'))
   // Весь расход был печатью: исправление меняет его вместе с ней.
-  expect(withPrinting(amounts('20', '20', 'sablon'), '15')).toEqual(amounts('15', '15', 'sablon'))
-  expect(withPrinting(amounts('100', '20', 'sablon'), '0')).toEqual(amounts('100'))
-  expect(withPrinting(amounts('20', '20', 'sablon'), '0')).toEqual(amounts('0'))
+  expect(withPrinting(amounts('20', '20', 'sablon'), '15', false)).toEqual(amounts('15', '15', 'sablon'))
+  expect(withPrinting(amounts('100', '20', 'sablon'), '0', false)).toEqual(amounts('100'))
+  expect(withPrinting(amounts('20', '20', 'sablon'), '0', false)).toEqual(amounts('0'))
+  // Этап Roll PP закончен: его общий расход печать не уменьшает.
+  expect(withPrinting(amounts('20', '20', 'sablon'), '15', true)).toEqual(amounts('20', '15', 'sablon'))
+  expect(withPrinting(amounts('20', '20', 'sablon'), '25', true)).toEqual(amounts('25', '25', 'sablon'))
 })

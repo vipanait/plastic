@@ -146,7 +146,7 @@ async function mark(value: StageMark | null) {
   if (busy.value) return
   try {
     await form.mark(value)
-    notice.show(value === null ? 'toast.stageUnmarked' : 'toast.stageMarked')
+    notice.show(value === null ? 'toast.stageUnmarked' : value === 'none' ? 'toast.stageNone' : 'toast.stageMarked')
   } catch (cause) {
     notice.fail(cause)
   }
@@ -166,6 +166,10 @@ async function save(send: () => Promise<SaveResult>) {
         finishing = false
         await mark('done')
       }
+    }
+    if (result === 'taken') {
+      finishing = false
+      notice.show('stages.printRejected', { names: form.taken.value.join(', ') })
     }
     if (result === 'invalid') {
       finishing = false
@@ -196,18 +200,24 @@ function clearSearch() {
 }
 
 const saveButton = ref<ComponentPublicInstance | null>(null)
+async function focusSave() {
+  await nextTick()
+  saveButton.value?.$el.focus({ preventScroll: true })
+}
 async function closeQuestion() {
   finishing = false
   asking.value = null
-  await nextTick()
-  saveButton.value?.$el.focus({ preventScroll: true })
+  await focusSave()
 }
 /** «Исправить» в вопросе сервера: ведёт к первой позиции из списка. */
 async function fix() {
   finishing = false
   asking.value = null
   const [issue] = issues.value
-  if (issue) await goTo({ id: issue.product_id, field: issue.column })
+  const id = issue && form.inStage(issue.product_id)
+  // У другой позиции этого этапа колонка своя, поэтому ведём просто к строке.
+  if (id) await goTo(id === issue.product_id ? { id, field: issue.column } : { id })
+  else await focusSave()
 }
 
 /** Окно закрыли — фокус снова на кнопке, которая его открыла. */

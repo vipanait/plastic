@@ -20,7 +20,11 @@ export interface DayDeps {
 const everyone = ['worker', 'admin'] as const
 const failed = { default: json(errorSchema, 'Ошибка') }
 
-const toStage = ({ status, filled, markedAt, markedBy }: StageInfo) => ({ status, filled, marked_at: markedAt?.toISOString() ?? null, marked_by: markedBy })
+/** Отметку «работы не было» числа отменяют, тогда и её автора показывать не нужно. */
+const toStage = ({ status, filled, markedAt, markedBy }: StageInfo) => {
+  const isMarked = status === 'done' || status === 'none'
+  return { status, filled, marked_at: isMarked ? markedAt!.toISOString() : null, marked_by: isMarked ? markedBy : null }
+}
 const toStages = ({ roll, sablon, lem, raw, goods }: DayDto['stages']): DayStages =>
   ({ roll: toStage(roll), sablon: toStage(sablon), lem: toStage(lem), raw: toStage(raw), goods: toStage(goods) })
 

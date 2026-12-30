@@ -11,8 +11,11 @@ const filled = or(gt(dayEntries.qtyIn, '0'), gt(dayEntries.qtyOut, '0'))!
 /** Приход PP PACK, который посчитала система, — не работа человека. */
 const byHand = sql`(${dayEntries.qtyOut} > 0 or not ${dayEntries.inIsAuto})`
 const inStage = (stage: DayStage) => {
-  // Рулон, ушедший на печать, виден в двух этапах: его вносят в Sablon, а лежит он среди рулонов.
-  const own = stage === 'sablon' ? sql`(${dayStage} = 'sablon' or ${dayEntries.outReason} = 'sablon')` : sql`${dayStage} = ${stage}`
+  const printed = sql`${dayEntries.outReason} is not distinct from 'sablon'`
+  // Рулон, который только печатали, вносил этап Sablon: работой Roll PP он не считается.
+  const own = stage === 'sablon' ? sql`(${dayStage} = 'sablon' or ${printed})`
+    : stage === 'roll' ? sql`(${dayStage} = 'roll' and not (${printed} and ${dayEntries.qtyIn} = 0 and ${dayEntries.qtyOut} = ${dayEntries.qtyOutOther}))`
+    : sql`${dayStage} = ${stage}`
   return sql<number>`(count(*) filter (where ${own} and ${byHand}))::int`
 }
 /** По скольким последним записям видно, что для позиции обычно (PRD-7). */

@@ -41,11 +41,12 @@ export const sameAmounts = (a: DayAmounts, b: DayAmounts): boolean =>
 
 /**
  * Сколько рулона ушло на печать. Это часть общего расхода, поэтому неважно, кто внёс число первым: этап Roll PP или Sablon (PRD-16).
- * Расход растёт, только если печать больше него, а если весь расход и был печатью — меняется вместе с ней.
+ * Расход растёт, если печать больше него. Если весь расход и был печатью, он меняется вместе с ней, но не уменьшается, когда
+ * общий расход уже подтверждён (keepTotal).
  */
-export function withPrinting(amounts: DayAmounts, qty: string): DayAmounts {
+export function withPrinting(amounts: DayAmounts, qty: string, keepTotal: boolean): DayAmounts {
   const printed = amounts.outReason === 'sablon' ? amounts.outOther : '0'
-  const out = new Decimal(amounts.out).eq(printed) ? new Decimal(qty) : Decimal.max(amounts.out, qty)
+  const out = !keepTotal && new Decimal(amounts.out).eq(printed) ? new Decimal(qty) : Decimal.max(amounts.out, qty)
   return { ...amounts, out: out.toFixed(), outOther: qty, outReason: new Decimal(qty).isZero() ? null : 'sablon' }
 }
 

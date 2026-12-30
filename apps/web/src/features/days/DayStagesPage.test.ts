@@ -1,5 +1,5 @@
 import type { Day, DayProduct } from '@plastic/contracts'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { day, entry, item, listed, size, stages, TODAY, type } from '../../../test/days.ts'
 import { budi, button, click, dewi, failure, json, openSite, text } from '../../../test/site.ts'
 
@@ -11,6 +11,8 @@ type Api = NonNullable<NonNullable<Parameters<typeof openSite>[0]>['api']>
 const one = (change: Parameters<typeof stages>[0] | null) => () =>
   json({ today: TODAY, first_open: '2026-03-04', days: change ? [{ ...listed(TODAY, 'partial'), stages: stages(change) }] : [] })
 const field = (label: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+const focused = () => document.activeElement as HTMLElement
+const until = (check: () => void) => vi.waitFor(check, { timeout: 2000 })
 const footer = () => [...document.querySelectorAll<HTMLElement>('.v-footer button')].map((found) => found.textContent!.trim())
 const openStage = (stage: string, products: DayProduct[], options: { api?: Api; change?: Partial<Day>; width?: number } = {}) =>
   openSite({
@@ -44,6 +46,31 @@ it('пустой день можно отметить выходным: посл
   await click(button('No work'))
   expect(marks(site)).toEqual(['roll', 'sablon', 'lem', 'raw', 'goods'].map((stage) => [stage, 'none']))
   expect(text()).toContain('5 of 5 stages done')
+})
+
+it('выходной оборвался посередине: кнопка осталась и отмечает только остальные этапы', async () => {
+  const site = await openSite({
+    path: `/days/${TODAY}`, api: { 'GET /v1/me': () => json(budi), [ONE]: one(null), [put('roll')]: () => json(day([])), [put('sablon')]: () => failure('INTERNAL_ERROR', 500) },
+  })
+  await click(button('Day off: no work'))
+  site.handlers[ONE] = one({ roll: 'none' })
+  await click(button('No work'))
+  for (const stage of ['sablon', 'lem', 'raw', 'goods']) site.handlers[put(stage)] = () => json(day([]))
+  await click(button('Day off: no work'))
+  await click(button('No work'))
+  expect(marks(site).map(([stage]) => stage)).toEqual(['roll', 'sablon', 'sablon', 'lem', 'raw', 'goods'])
+})
+
+it('нехватка PP PACK из этапа Mesin Lem: «Исправить» ведёт к изменённому размеру L', async () => {
+  const [sizeL, pack] = [size('10X20 L', { opening: '50' }), item('PP PACK', { is_pp_pack: true })]
+  await openStage('lem', [size('8X15'), sizeL, pack], {
+    api: { [PATCH]: () => json({ error: { code: 'NOT_ENOUGH_STOCK', items: [{ product_id: pack.id, code: 'NOT_ENOUGH_STOCK', date: TODAY }] } }, 409) },
+  })
+  await type(field('Search'), '10X20')
+  await type(field('10X20 L: In'), '5')
+  await click(button('Save for now'))
+  await click(button('Fix'))
+  await until(() => expect(focused()).toBe(button('10X20 L: Details')))
 })
 
 it('из отчёта: назад возвращает в отчёт и со страницы дня, и через этап', async () => {
@@ -155,10 +182,10 @@ it.each([1280, 390])('Sablon: рулоны на печать одним поле
   expect(field('10X0.3: In')).toBeNull()
   expect(field('LAIN: To printing').disabled).toBe(true)
   await type(field('10X0.3: To printing'), '4')
-  await type(field('CAT: Out'), 'x')
+  await type(field('CAT, ink (kg)'), 'x')
   await click(button('Save for now'))
   expect(site.calls.some((call) => call.method === 'PATCH')).toBe(false)
-  await type(field('CAT: Out'), '1.5')
+  await type(field('CAT, ink (kg)'), '1.5')
   await click(button('Save for now'))
   expect(site.calls.find((call) => call.method === 'PATCH')!.body).toMatchObject({
     entries: [{ product_id: roll.id, out: '10', out_other: '4', out_reason: 'sablon' }], inks: { before: { ink_kg: '0', thinner_l: '0' }, after: { ink_kg: '1.5', thinner_l: '0' } },

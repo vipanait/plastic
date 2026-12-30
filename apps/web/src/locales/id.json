@@ -165,7 +165,8 @@
     "countSaved": "Saldo dikoreksi",
     "countCancelled": "Koreksi dibatalkan",
     "stageMarked": "Tahap ditandai selesai",
-    "stageUnmarked": "Tanda dihapus"
+    "stageUnmarked": "Tanda dihapus",
+    "stageNone": "Ditandai: tidak ada kerja"
   },
   "error": {
     "INVALID_NAME": "Masukkan nama",
@@ -514,7 +515,7 @@
     "used": "Ke mesin lem",
     "out_other": "Keluar lainnya",
     "closing": "Saldo",
-    "items": "Bahan dan limbah PP"
+    "items": "Bahan, hasil sablon, dan limbah PP"
   },
   "stage": {
     "roll": "Roll PP",
@@ -566,6 +567,7 @@
     "inks": "Bahan printing",
     "inksHint": "Isi jumlah yang keluar hari ini. Saldo tidak dicatat.",
     "ink_kg": "CAT (kg)",
-    "thinner_l": "TINER (liter)"
+    "thinner_l": "TINER (liter)",
+    "printRejected": "Belum disimpan. Roll ini sudah punya Keluar lainnya dengan alasan lain: {names}"
   }
 }

@@ -1,6 +1,6 @@
 import type { Day, DayIssue, DayStage, SaveDay, StageMark } from '@plastic/contracts'
 import { expect, it, vi } from 'vitest'
-import { day, entry, item, size, TODAY, usual } from '../../../test/days.ts'
+import { day, entry, item, size, stages, TODAY, usual } from '../../../test/days.ts'
 import { ApiError } from '../../shared/api-client.ts'
 import { useDay } from './use-day.ts'
 
@@ -331,4 +331,55 @@ it('краска: отправляется с прежними числами; �
   expect(form.conflicts.value).toMatchObject([{ productId: 'ink_kg', name: 'CAT', mine: '4', theirs: '7' }])
   expect(await form.resolve(['theirs'])).toBe('saved')
   expect(form.dirty.value).toBe(false)
+})
+
+const rollEntry = (out: string, out_other = '0', out_reason: 'sablon' | 'defect' | null = null, version = 1) => entry({ out, out_other, out_reason, version })
+/** Два человека вносят один рулон: я начал с before, а в базе уже now. */
+const together = async (stage: DayStage, before: ReturnType<typeof entry> | null, now: ReturnType<typeof entry>, done = false) => {
+  const roll = item('10X0.3', { kind: 'roll', opening: '500', entry: before })
+  const found = await setup(day([roll], done ? { stages: stages({ roll: 'done' }) } : {}), stage)
+  found.api.saveDay.mockRejectedValueOnce(reject('VERSION_CONFLICT', [{ product_id: roll.id, code: 'VERSION_CONFLICT' }]))
+  found.api.getDay.mockResolvedValue(day([{ ...roll, entry: now }]))
+  return { ...found, roll }
+}
+
+it('Roll PP сохраняет после Sablon: общий расход мой, печать остаётся, вопроса нет', async () => {
+  const { form, roll, sent } = await together('roll', null, rollEntry('20', '20', 'sablon'))
+  form.edit(roll.id, { out: '80' })
+  expect(await form.save()).toBe('saved')
+  expect(sent().entries).toMatchObject([{ version: 1, out: '80', out_other: '20', out_reason: 'sablon' }])
+})
+
+it('Sablon сохраняет после Roll PP: печать входит в общий расход', async () => {
+  const { form, roll, sent } = await together('sablon', null, rollEntry('80'))
+  form.edit(roll.id, { outOther: '20' })
+  expect(await form.save()).toBe('saved')
+  expect(sent().entries).toMatchObject([{ out: '80', out_other: '20', out_reason: 'sablon' }])
+})
+
+it('общий расход изменили оба, а печать внесли: вопрос есть, но печать не теряется при любом ответе', async () => {
+  const { form, roll, sent } = await together('roll', rollEntry('10'), rollEntry('50', '20', 'sablon', 2))
+  form.edit(roll.id, { out: '80' })
+  expect(await form.save()).toBe('conflict')
+  expect(form.conflicts.value).toMatchObject([{ mine: '80', minePart: '20', theirs: '50', theirsPart: '20' }])
+  await form.resolve(['mine'])
+  expect(sent().entries).toMatchObject([{ out: '80', out_other: '20', out_reason: 'sablon' }])
+})
+
+it.each(['5', '10'])('у рулона появился брак: печать %s его не заменяет', async (qty) => {
+  const { api, form, roll } = await together('sablon', rollEntry('30'), rollEntry('30', '5', 'defect', 2))
+  form.edit(roll.id, { outOther: qty })
+  expect(await form.save()).toBe('taken')
+  expect(form.taken.value).toEqual(['10X0.3'])
+  expect(form.dirty.value).toBe(false)
+  expect(api.saveDay).toHaveBeenCalledTimes(1)
+})
+
+it('исправление печати уменьшает общий расход, только пока Roll PP не закончен', async () => {
+  for (const [done, out] of [[false, '15'], [true, '20']] as const) {
+    const roll = item('10X0.3', { kind: 'roll', entry: rollEntry('20', '20', 'sablon') })
+    const { form, row } = await setup(day([roll], { stages: stages({ roll: done ? 'done' : 'started' }) }), 'sablon')
+    form.edit(roll.id, { outOther: '15' })
+    expect(row(roll.id).draft).toMatchObject({ out, outOther: '15' })
+  }
 })

@@ -121,6 +121,15 @@ it.each([
   ['исправленная позиция', async () => void (await insertProduct({ version: 2 }))],
   ['запись', async (member: string) => insertEntry({ product_id: await insertProduct(), work_date: '2026-03-01', qty_in: 1, updated_by: member })],
   ['пересчёт', async (member: string) => void (await insertCount({ product_id: await insertProduct(), count_date: '2026-03-01', qty: 1, created_by: member }))],
+  ['отметка этапа', async (member: string) => {
+    await insertProduct()
+    await admin`insert into app.work_days (work_date) values ('2026-03-01')`
+    await admin`insert into app.day_stages (work_date, stage, mark, updated_by) values ('2026-03-01', 'lem', 'none', ${member})`
+  }],
+  ['краска', async () => {
+    await insertProduct()
+    await admin`insert into app.work_days (work_date, ink_kg) values ('2026-03-01', 1)`
+  }],
 ])('внесено людьми (%s): без слова replace данные остаются', async (_, insert) => {
   await insert(await insertMember({ email: 'boss@example.com', role: 'admin' }))
   for (const answer of ['', 'yes\n']) {

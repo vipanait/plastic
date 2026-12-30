@@ -46,7 +46,8 @@ whenShown(load)
 
 const stages = computed(() => list.value?.days[0]?.stages ?? noStages)
 const closed = computed(() => closedCount(stages.value))
-const untouched = computed(() => dayStages.every((stage) => stages.value[stage].status === 'empty'))
+/** Чисел в дне нет. Часть этапов могла остаться без отметки, если связь оборвалась посередине. */
+const toMark = computed(() => (dayStages.every((stage) => ['empty', 'none'].includes(stages.value[stage].status)) ? dayStages.filter((stage) => stages.value[stage].status === 'empty') : []))
 
 const history = ref(false)
 const asking = ref(false)
@@ -54,7 +55,7 @@ const busy = ref(false)
 async function markDayOff() {
   busy.value = true
   try {
-    for (const stage of dayStages) await api.markStage(props.date, stage, 'none')
+    for (const stage of toMark.value) await api.markStage(props.date, stage, 'none')
     asking.value = false
   } catch (cause) {
     asking.value = false
@@ -86,7 +87,7 @@ async function markDayOff() {
       <StageList :date="date" :stages="stages" />
       <div class="d-flex flex-wrap ga-2 mt-4">
         <v-btn variant="text" color="primary" min-height="48" :prepend-icon="mdiFormatListBulleted" :to="{ path: `/days/${date}/all`, query: route.query }">{{ $t('stages.all') }}</v-btn>
-        <v-btn v-if="untouched" variant="text" color="primary" min-height="48" @click="asking = true">{{ $t('stages.dayOff') }}</v-btn>
+        <v-btn v-if="toMark.length > 0" variant="text" color="primary" min-height="48" @click="asking = true">{{ $t('stages.dayOff') }}</v-btn>
       </div>
     </template>
   </v-container>
