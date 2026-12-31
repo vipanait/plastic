@@ -54,9 +54,10 @@ const rollDigits = (thickness: string): string => (thickness === '0.1' ? '10' : 
 export const sizeCode = ({ width, height, thickness }: Pick<Size, 'width' | 'height' | 'thickness'>): string =>
   (height === null ? `R${rollDigits(thickness!)}` : width + (thickness ?? '0.3').replace('0.', ''))
 
+/** Рулоны стоят по толщине, внутри неё по ширине (PRD-15), размеры Mesin Lem — по ширине и длине. */
 export function compareSizes(a: Size, b: Size): number {
-  const thickness = (size: Size) => (size.height === null ? rollDigits(size.thickness!) : size.thickness)
-  const key = (size: Size) => [Number(size.width), Number(size.height), Number(thickness(size) ?? 0), size.mark ? sizeMarks.indexOf(size.mark) + 1 : 0]
+  const key = ({ width, height, thickness, mark }: Size) =>
+    (height === null ? [Number(rollDigits(thickness!)), Number(width)] : [Number(width), Number(height), Number(thickness ?? 0), mark ? sizeMarks.indexOf(mark) + 1 : 0])
   const [left, right] = [key(a), key(b)]
   const different = left.findIndex((value, index) => value !== right[index])
   return different === -1 ? 0 : left[different]! - right[different]!
