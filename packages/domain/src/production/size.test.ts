@@ -43,7 +43,7 @@ it.each(['', '10', '10X20', '10X20X0.3', '10X0.3 L', '0X0.3', '10X0.0', '10X1.3'
   expect(() => parseRoll(raw)).toThrowError(expect.objectContaining({ code: 'INVALID_SIZE' }))
 })
 
-it('рулоны идут по ширине, 0.10 толще 0.9', () => {
-  const names = ['10X0.10', '10X0.9', '9X0.4', '10X0.3', '9X0.14']
-  expect(names.map(parseRoll).sort(compareSizes).map((size) => size.name)).toEqual(['9X0.4', '9X0.14', '10X0.3', '10X0.9', '10X0.10'])
+it('рулоны идут по толщине, внутри неё по ширине; 0.10 толще 0.9', () => {
+  const names = ['10X0.10', '10X0.9', '9X0.4', '10X0.3', '9X0.14', '9X0.3']
+  expect(names.map(parseRoll).sort(compareSizes).map((size) => size.name)).toEqual(['9X0.3', '10X0.3', '9X0.4', '10X0.9', '10X0.10', '9X0.14'])
 })
